@@ -1,0 +1,98 @@
+# Audit
+
+What was looked for, what was found, and what was done. "Tested" means the problem was reproduced in the old version, or the fix was checked by running the game, or both. "From reading" means it was seen in the code and fixed, but not measured.
+
+Tools used: self-play for 28 minutes of game time, 5,000 random clicks, key presses and slider moves, scripted tests in Chrome, ESLint, html-validate, axe-core and Chrome's profiler. The test machine has no graphics chip, so nothing here is a frame rate for a real laptop or phone.
+
+## Bugs fixed: 37
+
+### Game rules
+
+1. Passengers who drifted out of reach during a police chase were never rescued, so the shift could not go on. Tested: still in the water after 240 seconds before, out after 35 seconds now.
+2. Leaving the boat just after a police rescue, then starting again, made a waiting passenger vanish. Tested.
+3. You could drive straight through the patrolling police boat. It is solid now, and ramming it starts a chase with its own line on the ticket. Tested.
+4. The police boat drove through houses. Tested: 228 of 11,352 frames before, 0 of 10,350 now.
+5. The police boat's stern sank at speed and left its engines floating behind it. Tested by picture.
+6. Being let off with a warning still counted as a police fine. Tested.
+7. A police rescue was counted as a police fine on the end card. From reading.
+8. The arrow and the distance pointed at the first person in the water, not the nearest. From reading.
+9. Holding Go while the boat flipped was forgotten, so you had to lift your thumb and press again. Tested.
+10. The first jobs were the same three on every visit. The third one now changes, and so do the destinations. Tested.
+11. Boats hidden while you load passengers could reappear on top of you. From reading.
+12. Swimming passengers under a house were hard to reach. They now paddle towards the boat when it is near. Tested in self-play.
+
+### Controls
+
+13. P and Escape paused the game but could not carry on. Tested.
+14. Ctrl+S, Ctrl+D, Ctrl+W and Ctrl+A were swallowed while driving. Tested.
+15. Ctrl and plus, for zooming the page, also zoomed the map. Tested.
+16. A key event without a key name, which some browsers send on autofill, threw an error. Tested.
+
+### Screen readers and keyboards
+
+17. Tab left the "Plan your visit" window. Tested.
+18. Tab left the game menu. Tested.
+19. Tab left the postcard window. Same fix as 17 and 18.
+20. The three windows were not marked as modal. Tested.
+21. Closing the start menu with Escape or by clicking outside lost the keyboard position. Tested.
+22. Closing the Places list with Escape did the same. Tested.
+23. White text on the red buttons was 4.45 to 1. The minimum is 4.5. Tested.
+24. White text on the orange life jacket button was 3.1 to 1. Tested.
+25. The HD and Back buttons had spoken names that did not match their labels. Tested.
+26. Parts of the page were outside any named region. Tested: axe-core now reports nothing on nine screens.
+27. The page had HTML errors: styles in the body, buttons without a type, empty headings, an image without a source, and one label for two controls. Tested: html-validate now reports nothing.
+
+### Picture and sound
+
+28. The sun jumped across the sky at 6:00 am and 6:42 pm, and so did every shadow. Tested.
+29. The tour camera turned nearly five times faster on a 144 Hz screen than on a 30 Hz one. Tested.
+30. The turn while docking, the small map's zoom and floating planks also depended on the screen's speed. From reading.
+31. Zooming the page, or moving it to another monitor, kept the old sharpness. Tested.
+32. Speech bubbles covered the big message. Tested by picture.
+33. The sound engine kept running after you left the boat. Tested.
+34. Mute was forgotten between shifts. Tested.
+
+### Loading and saving
+
+35. If three.js did not download, the page blamed the graphics card. Tested.
+36. If the map did not download, it said "Building the village…" for ever. Tested.
+37. The offline file had no button to save a postcard. Tested.
+
+## Speed and size: 16
+
+1. Place names were measured on every frame while driving, although they are hidden then.
+2. The instruments rewrote every number on every frame. They now write only what changed.
+3. The small map was redrawn on every frame. It is now redrawn 20 times a second.
+4. The bottom panel was measured on every frame. It is now measured when it changes size.
+5. All the people on the walkways were moved on every frame. Far ones now take turns.
+   Together, 1 to 5 cut script time while driving from about 0.84 to 0.21 ms a frame.
+6. The ground was one 410,652-triangle object, always drawn whole. It is now in tiles, so what is behind you is skipped.
+7. 27% of that ground was river bed deep under the brown water, where nobody can see it. It is gone.
+8. 21,204 house stilts were drawn with closed ends hidden in the floor or under water. The ends are gone.
+   Together, 6 to 8 cut the triangles drawn from 1.69 to 1.28 million in the whole view, and from 4.32 to 3.75 million on the river. Daytime pictures before and after match.
+9. 90 pieces of rubbish had 90 materials. They now share three.
+10. The game kept drawing at full speed while paused or behind a window. It now draws a third as often.
+11. On 120 and 144 Hz screens it drew every frame. It now aims for 60 to 72 a second, unless HD is on. Measured: 143 before, 72 now.
+12. Four loading steps were rewritten: the ripple picture, distances to paths, the small map and the route map. Loading fell from about 2.6 to 2.3 seconds. The route map is identical to before.
+13. Surface detail pictures are half size on phones and simple graphics chips: 142 MB of textures before, 132 MB now.
+14. Google's fonts held up the game on slow connections. They now load beside it.
+15. three.js came from another website. It is now part of the game.
+16. 24 leftovers flagged by ESLint (unused code and one test that was always true) were removed. It now reports nothing.
+
+## Small wins: 6
+
+1. Game controllers work.
+2. Phones that can vibrate do so on crashes, flips and fines.
+3. The camera view you chose is remembered.
+4. The page has a tab icon.
+5. Shared links have a title and a description.
+6. A message appears if JavaScript is off.
+
+## Known and not fixed
+
+- `app.js` is one file of nearly 16,000 lines. Splitting it into modules would make it easier to work on.
+- It uses the last three.js release that ships as a plain script. Moving to modules would allow upgrades.
+- Textures still take about 132 MB of graphics memory. Smaller tree and roof pictures would help old phones most.
+- There are no automated tests in this repository yet. The ones used here depend on the test machine.
+- Scores and settings stay in one browser. There is no shared leaderboard.
+- The Brunei Malay lines were written from published word lists and need checking by a native speaker.

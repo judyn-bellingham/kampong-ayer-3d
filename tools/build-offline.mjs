@@ -1,0 +1,15 @@
+// Puts the whole game in one file that opens without internet: dist/Kampong Ayer in 3D.html
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+
+const at = (p) => new URL('../' + p, import.meta.url);
+let page = await readFile(at('index.html'), 'utf8');
+for (const file of ['three.min.js', 'map-data.js', 'app.js']) {
+  const tag = `<script src="${file}"></script>`;
+  const code = await readFile(at(file), 'utf8');
+  if (page.split(tag).length !== 2) throw new Error(`Expected one tag for ${file}`);
+  if (code.includes('</script')) throw new Error(`${file} contains a closing script tag`);
+  page = page.replace(tag, () => `<script>${code}</script>`);
+}
+await mkdir(at('dist/'), { recursive: true });
+await writeFile(at('dist/Kampong Ayer in 3D.html'), page);
+console.log(`dist/Kampong Ayer in 3D.html (${(page.length / 1e6).toFixed(2)} MB)`);
