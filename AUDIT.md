@@ -133,7 +133,7 @@ Tools used: self-play for 28 minutes of game time, 5,000 random clicks, key pres
 - Straight or slightly crooked, nobody fell (216 passengers). Sideways, 4 m off the middle, 3.5 m short or stern first, everybody did.
 - With docking help on, the boat found its own way in from random places at all 59 stops, and never passed through a house.
 - Kapten Potong won 5 of 16 thefts against a simulated player who docks perfectly.
-- Found while testing: the push away from a jetty carried over into a new game, and the first-ride lesson could stay open after the first delivery. Both fixed.
+- Found while testing: the push away from a jetty carried over into a new game, the first-ride lesson could stay open after the first delivery, and on a phone held sideways the helper picture covered your own boat. All fixed.
 
 ## Known and not fixed
 
