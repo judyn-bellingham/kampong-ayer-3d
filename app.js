@@ -463,13 +463,27 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
     hideInMirror = [],
     tiny = [],
     small_ = []; // little things: hidden from far away, and left out of reflections
+  // how thick a set of long thin things is: posts, rails and planks vanish into less than a pixel far away
+  const tnV = new T.Vector3(),
+    tnM = new T.Matrix4();
+  function thinness(i, g) {
+    if (!g.boundingBox) g.computeBoundingBox();
+    const s = g.boundingBox.getSize(new T.Vector3());
+    let w = 0;
+    for (let k = 0; k < i.count; k += Math.max(1, i.count >> 3)) {
+      i.getMatrixAt(k, tnM);
+      const e = [0, 1, 2].map((a) => tnV.setFromMatrixColumn(tnM, a).length() * s.getComponent(a)).sort((a, b) => a - b);
+      w = Math.max(w, e[1]);
+    }
+    return w;
+  }
   function inst(g, m, n, f, o = {}) {
     const tri = (g.index ? g.index.count : g.attributes.position.count) / 3,
       c = new T.Color(),
       set = [],
       tile = new Map(),
       dyn = o.dyn || (!o.near && n * tri < 16000),
-      TS = small && o.near && tri > 70 ? 200 : o.near || n * tri > 300000 ? 480 : n * tri > 60000 ? 760 : 1200;
+      TS = small && o.near && tri > 70 ? 200 : tri > 300 && n > 40 ? 260 : o.near || n * tri > 300000 ? 480 : n * tri > 60000 ? 760 : 1200;
     for (let k = 0; k < n; k++) {
       O.position.set(0, 0, 0);
       O.rotation.set(0, 0, 0);
@@ -494,6 +508,11 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
       i.full = l.length;
       sc.add(i);
       set.push(i);
+      const w = o.near || dyn || tri > 32 ? 1e9 : thinness(i, g);
+      if (w < 0.5) {
+        i.tn = 1;
+        nearBy.push([i, Math.max(130, w * (small ? 1700 : 2600))]);
+      }
       if (o.near) {
         nearBy.push([i, small && tri > 300 ? Math.min(o.near, 190) : o.near]);
         if (!o.mir) hideInMirror.push(i);
@@ -606,32 +625,81 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
     g.globalAlpha = 1;
   };
   // parts: [geometry, colour, x, y, z, sx, sy, sz, rx, ry, rz]
+  // The corners of a shape as plain lists, one entry per triangle corner. Shared shapes (boxes, balls, posts) are worked out once.
+  const flatOf = new WeakMap(),
+    cornersOf = (g) => {
+      let f = flatOf.get(g);
+      if (f) return f;
+      const P = g.attributes.position.array,
+        N = g.attributes.normal.array,
+        I = g.index?.array;
+      if (!I) return { p: P, n: N };
+      f = { p: new Float32Array(I.length * 3), n: new Float32Array(I.length * 3) };
+      for (let i = 0; i < I.length; i++) {
+        const a = I[i] * 3,
+          b = i * 3;
+        f.p[b] = P[a];
+        f.p[b + 1] = P[a + 1];
+        f.p[b + 2] = P[a + 2];
+        f.n[b] = N[a];
+        f.n[b + 1] = N[a + 1];
+        f.n[b + 2] = N[a + 2];
+      }
+      flatOf.set(g, f);
+      return f;
+    };
+  const fuC = new T.Color(),
+    fuO = new T.Object3D(),
+    fuN = new T.Matrix3();
   function fuse(ps) {
-    const p = [],
-      n = [],
-      k = [],
-      c = new T.Color(),
-      o = new T.Object3D();
-    for (const [g0, col, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0] of ps) {
-      const g = g0.index ? g0.toNonIndexed() : g0.clone();
+    let L = 0;
+    const F = ps.map((q) => {
+        const f = cornersOf(q[0]);
+        L += f.p.length;
+        return f;
+      }),
+      p = new Float32Array(L),
+      n = new Float32Array(L),
+      k = new Float32Array(L);
+    let b = 0;
+    ps.forEach(([, col, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0], j) => {
+      const { p: P, n: N } = F[j],
+        m = P.length,
+        o = fuO;
       o.position.set(x, y, z);
       o.scale.set(sx, sy, sz);
       o.rotation.set(rx, ry, rz);
       o.updateMatrix();
-      g.applyMatrix4(o.matrix);
-      c.set(col);
-      const P = g.attributes.position.array,
-        N = g.attributes.normal.array;
-      for (let i = 0; i < P.length; i++) {
-        p.push(P[i]);
-        n.push(N[i]);
+      const e = o.matrix.elements,
+        q = fuN.getNormalMatrix(o.matrix).elements;
+      fuC.set(col);
+      const { r, g, b: u } = fuC;
+      for (let i = 0; i < m; i += 3, b += 3) {
+        const X = P[i],
+          Y = P[i + 1],
+          Z = P[i + 2],
+          A = N[i],
+          B = N[i + 1],
+          C = N[i + 2];
+        p[b] = e[0] * X + e[4] * Y + e[8] * Z + e[12];
+        p[b + 1] = e[1] * X + e[5] * Y + e[9] * Z + e[13];
+        p[b + 2] = e[2] * X + e[6] * Y + e[10] * Z + e[14];
+        const nx = q[0] * A + q[3] * B + q[6] * C,
+          ny = q[1] * A + q[4] * B + q[7] * C,
+          nz = q[2] * A + q[5] * B + q[8] * C,
+          l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        n[b] = nx / l;
+        n[b + 1] = ny / l;
+        n[b + 2] = nz / l;
+        k[b] = r;
+        k[b + 1] = g;
+        k[b + 2] = u;
       }
-      for (let i = 0; i < P.length; i += 3) k.push(c.r, c.g, c.b);
-    }
+    });
     const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-    g.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
-    g.setAttribute('color', new T.Float32BufferAttribute(k, 3));
+    g.setAttribute('position', new T.BufferAttribute(p, 3));
+    g.setAttribute('normal', new T.BufferAttribute(n, 3));
+    g.setAttribute('color', new T.BufferAttribute(k, 3));
     return g;
   }
   const ball = new T.SphereGeometry(1, 10, 8),
@@ -1090,7 +1158,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     e[6] = cv4.y;
     e[10] = cv4.z + 1 - 0.003;
     e[14] = cv4.w;
+    const wasS = small_.map((o) => o.visible);
     small_.forEach((o) => (o.visible = false));
+    LITE.mirror(1);
     river.visible = false;
     const was = hideInMirror.map((o) => o.visible);
     hideInMirror.forEach((o) => (o.visible = false));
@@ -1104,7 +1174,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     gl.setRenderTarget(null);
     sky.material.uniforms.disc.value = 1;
     gl.shadowMap.needsUpdate = sh;
-    small_.forEach((o) => (o.visible = !far_));
+    small_.forEach((o, i) => (o.visible = wasS[i]));
+    LITE.mirror(0);
     river.visible = true;
     hideInMirror.forEach((o, i) => (o.visible = was[i]));
     sky.position.copy(p);
@@ -1472,15 +1543,19 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           S.push(at(h, (-0.5 + i / (nx - 1)) * (h.L - 0.6), (-0.5 + j / (nz - 1)) * (h.B + e - 0.5) + (h.s * e) / 2));
     });
     const pole = new T.CylinderGeometry(0.19, 0.23, 6, 5, 1, true);
-    inst(
-      pole,
-      mat(0x7f6c59, { roughness: 1 }),
-      S.length,
-      (k, o) => {
-        o.position.set(S[k][0], 0.05, S[k][1]);
-        o.rotation.set((rnd() - 0.5) * 0.05, 0, (rnd() - 0.5) * 0.05);
-      },
-      small ? { cast: false, near: 620, mir: 1 } : { cast: false, keep: 1 },
+    LITE.low(
+      inst(
+        pole,
+        mat(0x7f6c59, { roughness: 1 }),
+        S.length,
+        (k, o) => {
+          o.position.set(S[k][0], 0.05, S[k][1]);
+          o.rotation.set((rnd() - 0.5) * 0.05, 0, (rnd() - 0.5) * 0.05);
+        },
+        small ? { cast: false, near: 620, mir: 1 } : { cast: false, keep: 1 },
+      ),
+      new T.CylinderGeometry(0.23, 0.23, 6, 3, 1, true),
+      110,
     );
     inst(
       new T.CylinderGeometry(0.24, 0.28, 1.2, 5, 1, true),
@@ -1489,7 +1564,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       (k, o) => {
         o.position.set(S[k][0], 0.35, S[k][1]);
       },
-      small ? { cast: false, near: 300 } : { cast: false },
+      { cast: false, near: small ? 200 : 320 },
     );
     // water tanks, dishes and steps down to the river
     const K = H.filter(() => rnd() < 0.5);
@@ -1653,19 +1728,28 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       V.forEach((h) => {
         if (rnd() < 0.36) for (let i = 0; i < 2 + rnd() * 4; i++) l.push([h, (rnd() - 0.5) * h.L * 0.86]);
       });
-      inst(
-        pot(c),
-        painted({ roughness: 1 }),
-        l.length,
-        (k, o) => {
-          const [h, u] = l[k];
-          place(h, o, u, h.s * (h.B / 2 + dp - 0.25));
-          o.position.y = DECK;
-          o.rotation.y = rnd() * 6;
-          const z = 0.85 + rnd() * 0.7;
-          o.scale.set(z, z, z);
-        },
-        { cast: false, near: small ? 170 : 420 },
+      const oc = new T.OctahedronGeometry(1, 0);
+      LITE.low(
+        inst(
+          pot(c),
+          painted({ roughness: 1 }),
+          l.length,
+          (k, o) => {
+            const [h, u] = l[k];
+            place(h, o, u, h.s * (h.B / 2 + dp - 0.25));
+            o.position.y = DECK;
+            o.rotation.y = rnd() * 6;
+            const z = 0.85 + rnd() * 0.7;
+            o.scale.set(z, z, z);
+          },
+          { cast: false, near: small ? 170 : 420 },
+        ),
+        fuse([
+          [cyl(0.24, 0.17, 0.36, 4, 1, true), '#a5583a', 0, 0.18, 0],
+          [oc, '#527f3f', 0.05, 0.6, 0.03, 0.46, 0.38, 0.46],
+          [oc, c, -0.05, 0.62, 0.02, 0.36, 0.3, 0.4],
+        ]),
+        45,
       );
     }
     // fishing nets hung from the floor beams to dry
@@ -1785,7 +1869,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     houseAt.forEach((q) => rect(X(q[0]), Z(q[1]), q.a, q.L + 1.4, q.B + 1.8 + (q.v ? 3.4 : 0), q.v ? q.s * 1.7 : 0));
     rect(X(1381), Z(1082), 0.18, 46, 44);
     rect(X(1354) - 8.8, Z(1481) + 9.1, 2.69, 54, 58);
-    rect(X(1354), Z(1481), 2.69, 56, 14, 17);
+    rect(X(1354), Z(1481), 2.69, 56, 11.4, 15.7);
     rect(X(867), Z(667), 0, 48, 14);
     for (const [l, o, b] of [
       [line(PROM, 5), 1.2, 12],
@@ -1796,15 +1880,15 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     rect(X(1357), Z(854), 0, 46, 17.4);
     rect(X(1358), Z(826.5), 0, 90, 34);
     rect(X(1136), Z(845), 0, 52, 16);
-    rect(X(1165) + 4, Z(865.5) + 7, 0, 18.6, 14);
+    rect(X(1165) + 4, Z(865.5) + 6, 0, 18.6, 12);
     rect(X(1106.6), Z(859.8), 0.588, 40, 26);
     rect(X(1050), Z(896.5), 0.588, 41, 27);
     rect(X(1082), Z(881), 0.588, 26, 24);
     for (const x of [1389, 1401, 1413, 1425, 1437]) rect(X(x), Z(854.7), 0, 1.4, 3.6);
     rect(X(KIOSK[0]), Z(KIOSK[1]), -0.466, 12, 12);
     rect(X(KIOSK[0]), Z(KIOSK[1]), -0.466, 8, 10, 9.5);
-    rect(X(1942) - 12, Z(1691), 0, 26, 18);
-    rect(X(757), Z(796), 0.1, 17, 5);
+    rect(X(1942) - 11.1, Z(1691), 0, 24.2, 18);
+    rect(X(757) + 1.8, Z(796), 0.1, 13.6, 5);
     for (const l of [
       [
         [698.5, 691],
@@ -2161,14 +2245,18 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       { cast: false, mir: 1 },
     );
     O.rotation.order = 'XYZ';
-    inst(
-      new T.CylinderGeometry(0.24, 0.26, 6, 6),
-      mat(0x6f675c),
-      pole.length,
-      (k, o) => {
-        o.position.set(pole[k][0], -0.1, pole[k][1]);
-      },
-      small ? { cast: false, near: 620, mir: 1 } : { cast: false, keep: 1 },
+    LITE.low(
+      inst(
+        new T.CylinderGeometry(0.24, 0.26, 6, 6, 1, true),
+        mat(0x6f675c),
+        pole.length,
+        (k, o) => {
+          o.position.set(pole[k][0], -0.1, pole[k][1]);
+        },
+        small ? { cast: false, near: 620, mir: 1 } : { cast: false, keep: 1 },
+      ),
+      new T.CylinderGeometry(0.24, 0.26, 6, 3, 1, true),
+      110,
     );
     inst(
       new T.CylinderGeometry(0.3, 0.33, 1.3, 6),
@@ -2177,7 +2265,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       (k, o) => {
         o.position.set(pole[k][0], 0.35, pole[k][1]);
       },
-      small ? { cast: false, near: 300 } : { cast: false },
+      { cast: false, near: small ? 200 : 320 },
     );
     const cb = pole.filter((p) => p.length > 2);
     inst(
@@ -2598,7 +2686,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       o.rotation.y = rnd() * 6.3;
       return gs[(rnd() * gs.length) | 0];
     });
-    trees.forEach((i) => far2.push([i, g, lg]));
+    const l1 = new flat();
+    for (const k in lg.attributes) {
+      const a = lg.attributes[k],
+        b = a.array.slice(0, 60 * a.itemSize);
+      if (k == 'position') for (let i = 0; i < b.length; i++) b[i] *= 1.22;
+      l1.setAttribute(k, new T.BufferAttribute(b, a.itemSize));
+    }
+    trees.forEach((i) => far2.push([i, g, lg, l1]));
     const pl = all.filter((q) => q[2] != 1 && hAt(q[0], q[1]) < 4 && rnd() < 0.3);
     palms(pl);
   }
@@ -4901,7 +4996,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       gap = (p) => {
         const x = p.x / M + OX,
           y = p.z / M + OY;
-        return Math.hypot(x - KIOSK[0], y - KIOSK[1]) < 10 || (x > 1930 && x < 1950 && (Math.abs(y - 1691) < 7 || (y > 1772 && y < 1837)));
+        return (
+          Math.hypot(x - 1845, y - 1070.3) < 2.6 ||
+          Math.hypot(x - KIOSK[0], y - KIOSK[1]) < 10 ||
+          (x > 1930 && x < 1950 && (Math.abs(y - 1691) < 7 || (y > 1772 && y < 1837)))
+        );
       };
     const py = 2.95,
       hh = (p) => hAt(p.x / M + OX, p.z / M + OY);
@@ -8301,13 +8400,92 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         e.x = e.s.w ? 7.3 : 9;
       } else e.x = e.k == 2 ? 13 : 5;
     }
+    // stops that used to float by themselves. Some have a real landing next to them; the others get a gangway from the nearest walkway, wall or bank
+    {
+      const at = (n) => STOPS.find((s) => s[0] == n),
+        near = (x, z) => {
+          let b = null,
+            m = 1e9;
+          for (const l of lines)
+            for (let i = 1; i < l.length; i++) {
+              const a = l[i - 1],
+                c = l[i],
+                u = c[0] - a[0],
+                v = c[1] - a[1],
+                k = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v || 1))),
+                p = [a[0] + u * k, a[1] + v * k],
+                d = Math.hypot(p[0] - x, p[1] - z);
+              if (d < m) {
+                m = d;
+                b = p;
+              }
+            }
+          return b;
+        };
+      // [name, way out over the water, where people wait, points down to the edge]
+      for (const [n, u, ...pts] of [
+        ['City waterfront', [0, 1], [-66, 0.68, -655.6], [-66, 0.68, -652.9]],
+        ['Temburong boat jetty', [-1, 0], [834.6, 1.02, 317.4], [831.4, 1.02, 317.4]],
+        ['Domed jetty', [-0.47, 0.883], [557.9, 0.76, -560.6], [556.4, 0.76, -557.8]],
+        ['Eco Corridor park', [-1, 0], [-557.6, 1.04, -746], [-560.8, 1.04, -746]],
+        ['Al-Muhtadee Billah Mosque', [0.447, -0.894], [149.3, 2.1, 46.6], [150.3, 1.1, 44.8], [151.2, 0.4, 43.1]],
+      ]) {
+        const s = at(n),
+          e = pts[pts.length - 1];
+        s.q = { pts, u };
+        s.y = pts[0][1] - 0.03;
+        s.land = [pts[0][0], pts[0][2]];
+        s[1] = (e[0] + u[0] * 8) / M + OX;
+        s[2] = (e[2] + u[1] * 8) / M + OY;
+      }
+      // [name, where the gangway starts, way out, height there, length of pier behind it]
+      for (const [n, p0, u, y0, l] of [
+        ['Handicraft Centre', [738.5, -420.9], [-0.81, 0.586], 2.95, 0],
+        ['Pulau Sibungor', [1112, 1301.5], [0, -1], 1.75, 5],
+        ['Sibungor south end', [1348, 1918.5], [0, 1], 1.75, 5],
+        ['Kota Batu side', [1512, 922], [0, 1], 2.35, 4],
+        ['Police station', [229.7, -6.6], [-0.16, 0.987], DECK, 0],
+        ['Buang Sakar', near(710, 1986), [0.82, -0.572], DECK, 0],
+        ['Kunyit 7 Lodge', near(12, -431), [0, 1], DECK, 0],
+        ['Bolkiah A', null, null, DECK, 0],
+      ]) {
+        const s = at(n);
+        let p = p0,
+          d = u;
+        if (!p) {
+          let m = 1e9;
+          for (const l of lines)
+            for (const [a, b] of [
+              [l[0], l[1]],
+              [l[l.length - 1], l[l.length - 2]],
+            ]) {
+              const q = Math.hypot(a[0] - 1437, a[1] - 2703);
+              if (q < m) {
+                m = q;
+                p = a;
+                const k = Math.hypot(a[0] - b[0], a[1] - b[1]);
+                d = [(a[0] - b[0]) / k, (a[1] - b[1]) / k];
+              }
+            }
+        }
+        const e = { m: [p[0] / M + OX, p[1] / M + OY], p, b: Math.atan2(-d[1], d[0]), k: 2, x: 13, y0, pier: l, stop: 1, link: 1 },
+          q = jw(e, 22, 0),
+          w = jw(e, 10.4, 0);
+        E.push(e);
+        s.e = e;
+        s.land = w;
+        s.y = 0.62;
+        s[1] = q[0] / M + OX;
+        s[2] = q[1] / M + OY;
+      }
+    }
     // water taxis call at the steps of the nearest jetty
     STOPS.forEach((s) => {
-      if (s[4] || s[5]) return;
+      if (s[4] || s.land) return;
       const c = E.filter((e) => !e.stop && (e.k > 0 || (e.k === 0 && s[6])))
         .map((e) => [Math.hypot(e.m[0] - s[1], e.m[1] - s[2]), e])
         .sort((a, b) => a[0] - b[0])[0];
-      if (!c || c[0] > 62) return;
+      if (!c || c[0] > (s[5] ? 34 : 62)) return;
       const e = c[1],
         q = e.k == 2 ? jw(e, 21, 0) : jw(e, e.x + 5, 0);
       s[1] = q[0] / M + OX;
@@ -8759,17 +8937,38 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       g.rotation.y = e.b;
       sc.add(g);
       const k = kit(g),
-        a = Math.atan2(DECK - 0.75, 8.2);
-      k.b(dull, '#c9c3b4', 0.4, DECK - 0.35, 0, 2.6, 0.3, 3);
-      for (const z of [-1.2, 1.2]) k.a(dull, cyl(0.22, 0.24, 6.4, 8), '#8e877a', 0.4, -0.2, z);
-      k.a(dull, box, '#b9bfc3', 4.9, (DECK + 0.7) / 2, 0, 8.7, 0.12, 1.7, 0, 0, -a);
+        D = e.y0 ?? DECK,
+        a = Math.atan2(D - 0.75, 8.2);
+      k.b(dull, '#c9c3b4', 0.4, D - 0.35, 0, 2.6, 0.3, 3);
+      for (const z of [-1.2, 1.2]) k.a(dull, cyl(0.22, 0.24, D + 3.2, 8), '#8e877a', 0.4, D / 2 - 1.8, z);
+      if (e.pier)
+        for (let i = 0, l = e.pier, n = Math.round(l / 0.3); i < n; i++)
+          k.b(
+            dull,
+            ['#a5825b', '#97754f', '#b08c64'][i % 3],
+            -0.9 - ((i + 0.5) * l) / n,
+            D - 0.2 + 0.06 * (i % 2) - (i / n) * 0.25,
+            0,
+            l / n - 0.03,
+            0.12,
+            2.4,
+          );
+      if (e.link) {
+        for (const u of [-1.9, 1.9]) for (const v of [-1.7, 1.7]) k.b(dull, '#e9e4d6', 11.4 + u, 0.62, v, 0.12, 2.5, 0.12);
+        for (const v of [1, -1]) {
+          k.a(dull, box, '#2f6fb0', 11.4, 3.42, v * 1, 4.9, 0.07, 2.2, v * 0.36, 0, 0);
+          k.a(dull, box, '#e9e4d6', 11.4, 3.02, v * 2.02, 5, 0.16, 0.06);
+        }
+        k.b(dull, '#245a92', 11.4, 3.74, 0, 4.9, 0.1, 0.16);
+      }
+      k.a(dull, box, '#b9bfc3', 4.9, (D + 0.7) / 2, 0, 8.7, 0.12, 1.7, 0, 0, -a);
       for (const z of [-0.85, 0.85]) {
-        k.a(dull, box, '#dfe3e5', 4.9, (DECK + 0.7) / 2 + 1, z, 8.7, 0.07, 0.06, 0, 0, -a).a(
+        k.a(dull, box, '#dfe3e5', 4.9, (D + 0.7) / 2 + 1, z, 8.7, 0.07, 0.06, 0, 0, -a).a(
           dull,
           box,
           '#dfe3e5',
           4.9,
-          (DECK + 0.7) / 2 + 0.5,
+          (D + 0.7) / 2 + 0.5,
           z,
           8.7,
           0.04,
@@ -8780,7 +8979,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         );
         for (let i = 0; i <= 8; i++) {
           const u = i / 8 - 0.5;
-          k.a(dull, box, '#cfd4d7', 4.9 + u * 8.4 * Math.cos(a), (DECK + 0.7) / 2 - u * 8.4 * Math.sin(a) + 0.5, z, 0.05, 1, 0.05);
+          k.a(dull, box, '#cfd4d7', 4.9 + u * 8.4 * Math.cos(a), (D + 0.7) / 2 - u * 8.4 * Math.sin(a) + 0.5, z, 0.05, 1, 0.05);
         }
       }
       raft(k, 11.4, 0, 6.4, 4.4);
@@ -9011,23 +9210,31 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           n = A.position.count,
           flip = m.determinant() < 0;
         nm.getNormalMatrix(m);
-        for (let i = 0; i < n; i++) {
-          v.fromBufferAttribute(A.position, i)
-            .applyMatrix4(m)
-            .toArray(P, (b + i) * 3);
-          v.fromBufferAttribute(A.normal, i)
-            .applyMatrix3(nm)
-            .normalize()
-            .toArray(N, (b + i) * 3);
-          if (U && A.uv) {
-            U[(b + i) * 2] = A.uv.getX(i);
-            U[(b + i) * 2 + 1] = A.uv.getY(i);
+        {
+          const e = m.elements,
+            q = nm.elements,
+            p = A.position.array,
+            o = A.normal.array;
+          for (let i = 0, k = b * 3; i < n * 3; i += 3, k += 3) {
+            const x = p[i],
+              y = p[i + 1],
+              z = p[i + 2],
+              a = o[i],
+              c = o[i + 1],
+              d = o[i + 2];
+            P[k] = e[0] * x + e[4] * y + e[8] * z + e[12];
+            P[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+            P[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+            const nx = q[0] * a + q[3] * c + q[6] * d,
+              ny = q[1] * a + q[4] * c + q[7] * d,
+              nz = q[2] * a + q[5] * c + q[8] * d,
+              l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+            N[k] = nx / l;
+            N[k + 1] = ny / l;
+            N[k + 2] = nz / l;
           }
-          if (C) {
-            C[(b + i) * 3] = A.color.getX(i);
-            C[(b + i) * 3 + 1] = A.color.getY(i);
-            C[(b + i) * 3 + 2] = A.color.getZ(i);
-          }
+          if (U && A.uv) U.set(A.uv.array.subarray(0, n * 2), b * 2);
+          if (C) C.set(A.color.array.subarray(0, n * 3), b * 3);
         }
         const c = g.index ? g.index.count : n;
         for (let i = 0; i < c; i += 3) {
@@ -9049,10 +9256,6 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       g.setIndex(new T.BufferAttribute(I, 1));
       g.computeBoundingSphere();
       g.computeBoundingBox();
-      for (const a of [...Object.values(g.attributes), g.index])
-        a.onUpload(function () {
-          this.array = null;
-        });
       const o2 = new T.Mesh(g, l.m);
       o2.castShadow = l.x.castShadow;
       o2.receiveShadow = l.x.receiveShadow;
@@ -9390,7 +9593,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     });
     const planks = relief(mat(0xffffff, { map: grain, side: T.DoubleSide, roughness: 0.8 }), { s: 1, q: (r, g, b, l) => 1 - 0.7 * l }),
       hullM = (c) => mat(c, { side: T.DoubleSide, roughness: 0.55 });
-    const calls = STOPS.map((s) => (s[5] ? [...dock(X(s[1]), Z(s[2])), 27] : [X(s[1]), Z(s[2]), 14])).concat(
+    const calls = STOPS.map((s) => (s[5] ? [...dock(X(s[1]), Z(s[2])), 27] : [X(s[1]), Z(s[2]), 16])).concat(
       SHOPS.map(([x, y, a]) => [X(x) + Math.cos(a) * 6, Z(y) - Math.sin(a) * 6, 24]),
     );
     moor = moor
@@ -11154,6 +11357,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   }
   function moveBoat(b, dt, t) {
     if (b.player) return;
+    if (b.ram) return PH.sail(b, dt);
     b.g.visible = !G.race && !(G.on && (G.busy() || !b.g.visible) && Math.hypot(b.g.position.x - G.x, b.g.position.z - G.z) < 13);
     if (b.r.inner && G.on && !(b.cool > t) && Math.hypot(b.g.position.x - G.x, b.g.position.z - G.z) < 13) {
       b.s = 2 * b.r.d - b.s;
@@ -11172,6 +11376,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       c = b.a ?? a;
     b.a = c + Math.atan2(Math.sin(a - c), Math.cos(a - c)) * Math.min(1, dt * 2 + (dt == 0));
     b.g.rotation.set(Math.sin(t * 1.7 + b.v) * (0.03 + WV.A * 0.35), b.a, 0.04 + Math.sin(t * 1.3 + b.v * 3) * WV.A * 0.12);
+    if (b.rk > 0) PH.back(b, dt);
   }
 
   // ---------- time of day
@@ -12154,6 +12359,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   ];
   const SV = (() => {
     const d = {
+      help: 0,
       cash: 500,
       fit: { boat: 0, engine: 0, hull: 0, keel: 0, paint: 0, roof: 0 },
       own: {},
@@ -12172,6 +12378,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
         for (const k in s.own || {}) d.own[k] = 1;
         for (const p of PARTS.extra) if (s.ex?.[p.id] != null && s.own?.['x' + p.id]) d.ex[p.id] = s.ex[p.id] ? 1 : 0;
+        d.help = s.help ? 1 : 0;
         if (s.hull > 0 && s.hull <= 100) d.hull = +s.hull;
         Object.assign(d.best, s.best);
         Object.assign(d.wins, s.wins);
@@ -12356,6 +12563,32 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   };
   // ---------- what people shout: [Brunei Malay, English]. Easy to change: edit the words between the quotes.
   const LINES = {
+    closer: [
+      ['Dakat lagi bah! Kaki ku pendek!', 'Come closer! My legs are short!'],
+      ['Jauh tu! Ku bukan belalang.', 'That’s far! I’m not a grasshopper.'],
+      ['Rapat sikit, bos. Ku inda pandai tarabang.', 'Closer, boss. I can’t fly.'],
+      ['Rapat bah! Seluar ku baru gosok!', 'Closer! I just ironed these trousers!'],
+    ],
+    miss: [
+      ['Eh? Mana parahu taaaa…', 'Eh? Where’s the boaaaa…'],
+      ['Ku ingat dakat tadiii!', 'I thought it was closeeer!'],
+      ['Parking apa ani?!', 'What kind of parking is this?!'],
+      ['Basah kuyup ku!', 'I’m soaked!'],
+    ],
+    ram: [
+      ['Woi! Mata di mana?!', 'Oi! Where are your eyes?!'],
+      ['Parahu ku baru cat tu bah!', 'I just painted that boat!'],
+      ['Bah, langgar lagi! Nada kerja lain?', 'Go on, hit me again! Nothing better to do?'],
+      ['Pusing kepala ku! Eh, parahu ku pun pusing!', 'My head is spinning! Wait, so is my boat!'],
+      ['Lesen mu dapat dari kotak cereal kah?', 'Did your licence come in a cereal box?'],
+      ['Adoi! Teh tarik ku tumpah!', 'Ouch! My teh tarik spilled!'],
+    ],
+    aduh: [
+      ['Adoi! Kepala ku!', 'Ouch! My head!'],
+      ['Bong! Bumbung atu karas bah!', 'Bong! That roof is hard!'],
+      ['Aduh, tulang ku!', 'Ouch, my bones!'],
+      ['Siapa simpan bumbung di sana?!', 'Who put a roof there?!'],
+    ],
     wait: [
       ['Bah, lakas tah!', 'Come on, hurry up!'],
       ['Batah sudah ku menunggu ani!', 'I’ve been waiting ages!'],
@@ -12950,7 +13183,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.stops = STOPS.map(([n, px, py, fact, only, inner], i) => {
         let x = X(px),
           z = Z(py);
-        if (inner) [x, z] = dock(x, z);
+        if (inner && !STOPS[i].land) [x, z] = dock(x, z);
         const g = new T.Group();
         g.position.set(x, 0, z);
         set.add(g);
@@ -13008,6 +13241,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           ring,
           man,
           e: J ? STOPS[i].e : null,
+          q: STOPS[i].q,
           ld: !J && land ? [land[0], DECK + 0.17 + lift0(...land), land[1]] : null,
         };
       });
@@ -13289,6 +13523,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             },
           ],
           ['Sit back and watch', () => auto()],
+          ['Controls', () => G.setup(() => G.menu())],
         ],
         `You have ${money(SV.cash)}${G.best ? `. Best shift: ${money(G.best)}` : ''}`,
       );
@@ -13507,6 +13742,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.ch2 = 5.4;
       G.foam.length = 0;
       G.reset();
+      setTimeout(PH.load, window.HOLD ? 0 : 1200);
       G.set.visible = true;
       G.rider.visible = false;
       G.junk.forEach((m) => G.drop(m));
@@ -13525,7 +13761,16 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.sound();
       size();
       cv.focus();
-      if (!tour) G.say(matchMedia('(pointer:coarse)').matches ? 'Hold Go and follow the dots' : 'Hold the up arrow and follow the dots', 5);
+      G.slack();
+      if (!tour)
+        G.say(
+          matchMedia('(pointer:coarse)').matches
+            ? G.ctl == 'rud'
+              ? 'Push the lever up, slide the rudder to steer'
+              : 'Hold Go and follow the dots'
+            : 'Hold the up arrow and follow the dots',
+          5,
+        );
     },
     drop(m) {
       const l = G.open[m.half],
@@ -13574,7 +13819,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       once(3, () => G.act());
       once(9, () => G.pause(true));
       G.padUp = b(7) || b(0);
-      return { up: G.padUp, down: b(6) || b(1), left: x < -0.35 || b(14), right: x > 0.35 || b(15), full: b(5) };
+      return { up: G.padUp, down: b(6) || b(1), x: Math.abs(x) > 0.12 ? x : 0, left: b(14), right: b(15), full: b(5) };
     },
     setView() {
       G.view = ((G.view || 0) + 1) % 3;
@@ -13614,15 +13859,26 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                 full: G.keys.full || pad.full,
               }
             : G.keys,
-        up = (K.up ? 1 : 0) - (K.down ? 1 : 0),
-        lr = (K.left ? 1 : 0) - (K.right ? 1 : 0);
+        hand = !G.busy() && !G.auto,
+        k0 = (K.up ? 1 : 0) - (K.down ? 1 : 0),
+        up = k0 || (hand ? Math.sign(G.thr) : 0),
+        pull = k0 || !hand || !G.thr ? 1 : Math.abs(G.thr),
+        lr = (K.left ? 1 : 0) - (K.right ? 1 : 0) || (hand ? -G.rud || -(pad?.x || 0) : 0);
+      if (!hand && !G.auto && (G.thr || G.rud)) G.slack();
       G.clock += dt;
       // the skipper eases off when houses are close; Full power overrides
       const side = (G.side = room(G.x, G.z)),
         fa = G.ahead(G.x, G.z, G.a + (G.tr || 0) * 0.3),
-        cap = K.full ? TOP : Math.max(6, Math.min(TOP, 5 + fa * 0.6, 6.5 + Math.max(0, side - 1.5) * 2.3)),
+        cap = K.full || (hand && !k0 && G.thr >= 1) ? TOP : Math.max(6, Math.min(TOP, 5 + fa * 0.6, 6.5 + Math.max(0, side - 1.5) * 2.3)),
         v0 = Math.abs(G.sp1);
-      const top = up > 0 ? (G.hull < 25 && Math.sin(t * 5.3) + Math.sin(t * 2.1) > 1.25 ? 5 : cap) : up < 0 ? -6 : 0,
+      const top =
+          up > 0
+            ? G.hull < 25 && Math.sin(t * 5.3) + Math.sin(t * 2.1) > 1.25
+              ? 5
+              : Math.max(1.6, cap * Math.pow(pull, 1.25))
+            : up < 0
+              ? -6 * pull
+              : 0,
         rate =
           up > 0
             ? G.sp1 < 0
@@ -13741,7 +13997,16 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             if (law && !G.tour) {
               G.say('You hit the police boat!', 2.4);
               if (b.k == 'pat') G.chase('ram');
-            } else G.say('Mind the other boats!', 2);
+            } else {
+              const v = Math.hypot(G.vx, G.vz),
+                c = Math.max(0, -(G.vx * dx + G.vz * dz) / q);
+              if (c > 5 && PH.ram(b, -dx / q, -dz / q, c)) {
+                G.vx += (dx / q) * c * 0.7;
+                G.vz += (dz / q) * c * 0.7;
+                G.sp1 *= Math.max(0.35, 1 - (c / v) * 0.55);
+              }
+              G.say('Mind the other boats!', 2);
+            }
             if (G.pass) G.pass.bump++;
             G.hit(Math.hypot(G.vx, G.vz), 0.7, -(dx * hx + dz * hz) / q, -(dx * -hz + dz * hx) > 0 ? 1 : -1);
           }
@@ -13943,15 +14208,17 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       for (const s of G.goal) {
         if (!s.ring) break;
-        const k = 1 + Math.sin(t * 4) * 0.06;
-        s.ring.scale.set(k, 1, k);
+        s.ring.scale.set(1, 1, 1);
+        s.ring.material.opacity = 0.7 + 0.25 * Math.sin(t * 4);
         s.man.arm.rotation.x = 0.35 + Math.sin(t * 9) * 0.45;
         s.beam.material.opacity = 0.2 + 0.08 * Math.sin(t * 4);
       }
       if (G.pass) G.pass.t += dt;
       const s = G.near(),
         q = G.gap(s);
-      if (!G.race && q < s.R && !G.busy() && !G.wet().length) {
+      if (!G.race && !G.tour && !G.auto && !SV.help) {
+        if (!G.busy() && !G.wet().length && G.on) G.moor(dt, s, v);
+      } else if (!G.race && q < s.R && !G.busy() && !G.wet().length) {
         if (v < 7) {
           if (G.tour) return G.arrive();
           G.pass ? G.land(s) : G.board(s);
@@ -14070,7 +14337,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
       G.camD += (free - G.camD) * e(free < G.camD ? 9 : 2.4);
       const D = G.camD;
-      let h = (n ? 6.4 : 5.3) + (want - D) * 0.42;
+      G.mk = (G.mk || 0) + ((G.mo && !G.busy() && G.mo.d < 17 && v < 13 ? 1 : 0) - (G.mk || 0)) * e(2);
+      let h = (n ? 6.4 : 5.3) + (want - D) * 0.42 + G.mk * 5;
       const cx = G.x + bx * D * 0.5,
         cz = G.z + bz * D * 0.5;
       for (const m of humps)
@@ -14080,7 +14348,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
       G.ch2 += (h - G.ch2) * e(4.5);
       cam.position.set(G.x + bx * D, G.ch2 + j, G.z + bz * D + j);
-      cam.lookAt(G.x - bx * 15, 2.1, G.z - bz * 15);
+      cam.lookAt(G.x - bx * (15 - 12 * G.mk), 2.1 - 1.6 * G.mk, G.z - bz * (15 - 12 * G.mk));
       if (!calm) cam.rotateZ(-G.W.ph * 0.1);
     },
     hud() {
@@ -14119,6 +14387,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.mT = (G.mT || 0) + (G.dt || 0.016);
       G.mNow = G.mT > 0.045;
       G.hud2();
+      G.moorCard();
       txt('goal', G.gl);
       if (!G.mNow) return;
       G.mT = 0;
@@ -14227,6 +14496,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                 ],
               ]
             : []),
+          ...(G.race ? [] : [['Controls', () => G.setup(() => G.pause(true))]]),
           [
             'Leave the boat',
             () => {
@@ -14325,6 +14595,578 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       });
     },
   };
+  // ---------- floppy physics (Jolt): people who fall overboard, the things they carry, broken planks and boats that get rammed
+  // Everything still works without it: if jolt.js can't load, falls use the simple animation below in people().
+  const PH = {
+    J: null,
+    go: 0,
+    dolls: [],
+    toys: [],
+    rams: [],
+    gid: 1,
+    idle: 1,
+    load() {
+      if (PH.go) return;
+      PH.go = 1;
+      const run = () =>
+        window
+          .JoltLite()
+          .then((J) => PH.init(J))
+          .catch((e) => console.warn('No physics engine here, so falls use the simple animation.', e));
+      if (window.JoltLite) run();
+      else {
+        const s = document.createElement('script');
+        s.src = 'jolt.js';
+        s.onload = run;
+        s.onerror = () => {
+          PH.go = 0;
+        };
+        document.head.append(s);
+      }
+    },
+    init(J) {
+      const V = (x = 0, y = 0, z = 0) => J.Vec3_Vec3_3(x, y, z),
+        E = (n) => J[n]();
+      // layers: 0 solid boats that are steered by the game, 1 loose things, 2 someone who has just left a seat, 3 boats knocked off course
+      const L = J.ObjectLayerPairFilterTable_ObjectLayerPairFilterTable_1(4);
+      for (const [a, b] of [
+        [1, 0],
+        [1, 1],
+        [1, 3],
+        [3, 0],
+        [3, 3],
+      ])
+        J.ObjectLayerPairFilterTable_EnableCollision_2(L, a, b);
+      const B = J.BroadPhaseLayerInterfaceTable_BroadPhaseLayerInterfaceTable_2(4, 2);
+      for (let i = 0; i < 4; i++)
+        J.BroadPhaseLayerInterfaceTable_MapObjectToBroadPhaseLayer_2(B, i, J.BroadPhaseLayer_BroadPhaseLayer_1(i ? 1 : 0));
+      const S = J.JoltSettings_JoltSettings_0();
+      J.JoltSettings_set_mMaxBodies_1(S, 192);
+      J.JoltSettings_set_mMaxBodyPairs_1(S, 1024);
+      J.JoltSettings_set_mMaxContactConstraints_1(S, 512);
+      J.JoltSettings_set_mObjectLayerPairFilter_1(S, L);
+      J.JoltSettings_set_mBroadPhaseLayerInterface_1(S, B);
+      J.JoltSettings_set_mObjectVsBroadPhaseLayerFilter_1(
+        S,
+        J.ObjectVsBroadPhaseLayerFilterTable_ObjectVsBroadPhaseLayerFilterTable_4(B, 2, L, 4),
+      );
+      PH.I = J.JoltInterface_JoltInterface_1(S);
+      PH.P = J.JoltInterface_GetPhysicsSystem_0(PH.I);
+      PH.BI = J.PhysicsSystem_GetBodyInterfaceNoLock_0(PH.P);
+      PH.J = J;
+      Object.assign(PH, {
+        v: [V(), V(), V(), V()],
+        q0: J.Quat_Quat_4(0, 0, 0, 1),
+        q1: J.Quat_Quat_4(0, 0, 0, 1),
+        up: V(0, 1, 0),
+        still: V(),
+        grav: V(0, -9.8, 0),
+        ON: E('EActivation_Activate'),
+        DYN: E('EMotionType_Dynamic'),
+        KIN: E('EMotionType_Kinematic'),
+        INE: E('EOverrideMassProperties_CalculateInertia'),
+      });
+      const ball = (r) => J.SphereShape_SphereShape_1(r),
+        cap = (h, r) => J.CapsuleShape_CapsuleShape_2(h, r);
+      // shapes measured from the same joints as the drawn figure: [shape, x, y, z]
+      PH.sh = {
+        body: PH.shape([PH.bx(0.12, 0.24, 0.15), 0, 0.27, 0]),
+        head: PH.shape([ball(0.165), 0, 0.2, 0]),
+        arm: PH.shape([cap(0.18, 0.055), 0, -0.28, 0]),
+        leg: PH.shape([cap(0.13, 0.08), 0, -0.2, 0]),
+        shin: PH.shape([cap(0.15, 0.065), 0, -0.21, 0], [PH.bx(0.1, 0.04, 0.05), 0.05, -0.42, 0]),
+        boat: PH.shape(
+          [PH.bx(4.8, 0.1, 0.9), 0, 0.12, 0],
+          [PH.bx(4.6, 0.4, 0.07), 0, 0.68, 1.02],
+          [PH.bx(4.6, 0.4, 0.07), 0, 0.68, -1.02],
+          [PH.bx(0.45, 0.35, 0.6), 5, 0.9, 0],
+          [PH.bx(0.1, 0.4, 0.9), -4.9, 0.7, 0],
+          [PH.bx(3.9, 0.14, 1.12), -1.1, 2.62, 0],
+        ),
+        ram: PH.shape([PH.bx(4.3, 0.42, 0.95), 0, 0.42, 0], [PH.bx(3.2, 0.1, 1), -1, 2.4, 0]),
+      };
+      PH.gf = J.GroupFilterTable_GroupFilterTable_1(8);
+      J.GroupFilterTable_AddRef_0(PH.gf);
+      for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) J.GroupFilterTable_DisableCollision_2(PH.gf, i, j);
+      // joints: where on the parent, where on the limb, which way it hangs, how far it swings
+      const swing = (at, hang, a, b, tw, lim) => {
+        const s = J.SwingTwistConstraintSettings_SwingTwistConstraintSettings_0(),
+          k = 'SwingTwistConstraintSettings_set_m',
+          l = Math.hypot(...hang),
+          h = hang.map((v) => v / l),
+          n = Math.abs(h[0]) < 0.9 ? [1 - h[0] * h[0], -h[0] * h[1], -h[0] * h[2]] : [0, 0, 1],
+          m = Math.hypot(...n);
+        J[k + 'Space_1'](s, 0);
+        J[k + 'Position1_1'](s, V(...at));
+        J[k + 'Position2_1'](s, V(...lim));
+        J[k + 'TwistAxis1_1'](s, V(...h));
+        J[k + 'TwistAxis2_1'](s, V(0, tw, 0));
+        J[k + 'PlaneAxis1_1'](s, V(...n.map((v) => v / m)));
+        J[k + 'PlaneAxis2_1'](s, V(1, 0, 0));
+        J[k + 'NormalHalfConeAngle_1'](s, a);
+        J[k + 'PlaneHalfConeAngle_1'](s, b);
+        J[k + 'TwistMinAngle_1'](s, -0.7);
+        J[k + 'TwistMaxAngle_1'](s, 0.7);
+        J[k + 'MaxFrictionTorque_1'](s, 0.6);
+        return [s, 'SwingTwist'];
+      };
+      const knee = () => {
+        const s = J.HingeConstraintSettings_HingeConstraintSettings_0(),
+          k = 'HingeConstraintSettings_set_m';
+        J[k + 'Space_1'](s, 0);
+        J[k + 'Point1_1'](s, V(0, -0.22, 0));
+        J[k + 'Point2_1'](s, V(0, PH.cs, 0));
+        for (const i of [1, 2]) {
+          J[k + 'HingeAxis' + i + '_1'](s, V(0, 0, 1));
+          J[k + 'NormalAxis' + i + '_1'](s, V(1, 0, 0));
+        }
+        J[k + 'LimitsMin_1'](s, -2.3);
+        J[k + 'LimitsMax_1'](s, 0.05);
+        J[k + 'MaxFrictionTorque_1'](s, 0.5);
+        return [s, 'Hinge'];
+      };
+      // positions are measured from each part's centre of mass
+      PH.cs = 0.237;
+      const c = 0.27;
+      PH.jt = [
+        [0, 1, swing([0, 0.53 - c, 0], [0, 1, 0], 0.75, 0.75, 1, [0, -0.2, 0])],
+        [0, 2, swing([0, 0.46 - c, 0.225], [0.25, -0.45, 0.8], 1.75, 1.75, -1, [0, 0.28, 0])],
+        [0, 3, swing([0, 0.46 - c, -0.225], [0.25, -0.45, -0.8], 1.75, 1.75, -1, [0, 0.28, 0])],
+        [0, 4, swing([0, -0.02 - c, 0.1], [0.6, -0.8, 0.12], 1.15, 0.6, -1, [0, 0.2, 0])],
+        [0, 5, swing([0, -0.02 - c, -0.1], [0.6, -0.8, -0.12], 1.15, 0.6, -1, [0, 0.2, 0])],
+        [4, 6, knee()],
+        [5, 7, knee()],
+      ];
+      PH.me = PH.body(PH.sh.boat, pv.set(0, -50, 0), camQ.identity(), 0, 0, { kin: 1 });
+    },
+    bx(x, y, z) {
+      return PH.J.BoxShape_BoxShape_2(PH.J.Vec3_Vec3_3(x, y, z), Math.min(0.02, x * 0.4, y * 0.4, z * 0.4));
+    },
+    shape(...l) {
+      const J = PH.J,
+        s = J.StaticCompoundShapeSettings_StaticCompoundShapeSettings_0();
+      for (const [h, x, y, z] of l) J.StaticCompoundShapeSettings_AddShapeShape_4(s, J.Vec3_Vec3_3(x, y, z), PH.q0, h, 0);
+      const r = J.StaticCompoundShapeSettings_Create_0(s),
+        h = J.ShapeResult_Get_0(r);
+      J.Shape_AddRef_0(h);
+      return h;
+    },
+    set(i, x, y, z) {
+      PH.J.Vec3_Set_3(PH.v[i], x, y, z);
+      return PH.v[i];
+    },
+    quat(q) {
+      PH.J.Quat_Set_4(PH.q1, q.x, q.y, q.z, q.w);
+      return PH.q1;
+    },
+    body(sh, p, q, layer, mass, o = {}) {
+      const J = PH.J,
+        k = 'BodyCreationSettings_set_m',
+        s = J.BodyCreationSettings_BodyCreationSettings_5(sh, PH.set(0, p.x, p.y, p.z), PH.quat(q), o.kin ? PH.KIN : PH.DYN, layer);
+      if (mass) {
+        J[k + 'OverrideMassProperties_1'](s, PH.INE);
+        J.MassProperties_set_mMass_1(J.BodyCreationSettings_get_mMassPropertiesOverride_0(s), mass);
+        J[k + 'InertiaMultiplier_1'](s, o.im || 1);
+        J[k + 'AngularDamping_1'](s, o.ad ?? 0.15);
+        J[k + 'Friction_1'](s, 0.45);
+        J[k + 'Restitution_1'](s, o.re ?? 0.25);
+        J[k + 'AllowSleeping_1'](s, 0);
+      }
+      if (o.v) J[k + 'LinearVelocity_1'](s, PH.set(1, ...o.v));
+      if (o.w) J[k + 'AngularVelocity_1'](s, PH.set(2, ...o.w));
+      if (o.g) J[k + 'CollisionGroup_1'](s, J.CollisionGroup_CollisionGroup_3(PH.gf, o.g[0], o.g[1]));
+      const b = J.BodyInterface_CreateBody_1(PH.BI, s);
+      J.BodyCreationSettings___destroy___0(s);
+      if (!b) return null;
+      const r = { b, id: J.Body_GetID_0(b), p: new T.Vector3(), q: new T.Quaternion(), f: o.f ?? 1, d: o.d ?? 1 };
+      J.BodyInterface_AddBody_2(PH.BI, r.id, PH.ON);
+      PH.read(r);
+      return r;
+    },
+    read(r) {
+      const J = PH.J,
+        f = J.f32,
+        a = J.Body_GetPosition_0(r.b) >> 2;
+      r.p.set(f[a], f[a + 1], f[a + 2]);
+      const c = J.Body_GetRotation_0(r.b) >> 2;
+      r.q.set(f[c], f[c + 1], f[c + 2], f[c + 3]);
+    },
+    vel(r) {
+      const f = PH.J.f32,
+        a = PH.J.Body_GetLinearVelocity_0(r.b) >> 2;
+      return [f[a], f[a + 1], f[a + 2]];
+    },
+    kick(r, x, y, z) {
+      PH.J.BodyInterface_AddLinearVelocity_2(PH.BI, r.id, PH.set(0, x, y, z));
+    },
+    kill(r) {
+      if (!r) return;
+      PH.J.BodyInterface_RemoveBody_1(PH.BI, r.id);
+      PH.J.BodyInterface_DestroyBody_1(PH.BI, r.id);
+    },
+    layer(r, l) {
+      PH.J.BodyInterface_SetObjectLayer_2(PH.BI, r.id, l);
+    },
+    // ---- a person goes floppy, starting from exactly the pose they were in
+    flop(p) {
+      if (!PH.J || p.doll) return;
+      const J = PH.J,
+        g = PH.gid++,
+        parts = [p.hip, p.head, p.arm[0], p.arm[1], p.leg[0], p.leg[1], p.shin[0], p.shin[1]],
+        S = PH.sh,
+        sh = [S.body, S.head, S.arm, S.arm, S.leg, S.leg, S.shin, S.shin],
+        m = [24, 5, 3, 3, 6, 6, 4, 4],
+        fl = [p.jacket ? 2.5 : 1.12, 1.2, 0.95, 0.95, 0.95, 0.95, 0.9, 0.9];
+      p.root.updateMatrixWorld(true);
+      const sp = p.sp * 0.55,
+        w = [
+          Math.cos(G.a) * sp * 0.6 + (Math.random() - 0.5) * 4,
+          (Math.random() - 0.5) * 5,
+          -Math.sin(G.a) * sp * 0.6 + (Math.random() - 0.5) * 4,
+        ],
+        b = parts.map((o, i) => {
+          o.getWorldPosition(pv);
+          o.getWorldQuaternion(camQ);
+          return PH.body(sh[i], pv, camQ, 2, m[i], {
+            v: p.v,
+            w: i < 2 ? w : [w[0] * 1.5, w[1], w[2] * 1.5],
+            g: [g, i],
+            f: fl[i],
+            im: 1.6,
+            ad: 0.3,
+            d: i ? 0.9 : 1.3,
+          });
+        });
+      if (b.some((x) => !x)) {
+        b.forEach(PH.kill);
+        return;
+      }
+      const c = PH.jt.map(([i, j, [s, k]]) => {
+        const q = J[k + 'ConstraintSettings_Create_2'](s, b[i].b, b[j].b);
+        J.PhysicsSystem_AddConstraint_1(PH.P, q);
+        return q;
+      });
+      p.doll = { b, c, t: 0, wet: 0, ph: Math.random() * 6, l: 2, hv: PH.vel(b[1]), bk: 0 };
+      PH.dolls.push(p);
+      if (p.skirt) p.skirt.visible = false;
+      p.mouth.scale.y = 0.075;
+      PH.toy(p);
+    },
+    // what they were holding flies off by itself
+    toy(p) {
+      const m = p.prop;
+      if (!m || p.loose || !m.visible) return;
+      const g = m.geometry;
+      g.computeBoundingBox();
+      const B = g.boundingBox,
+        c = B.getCenter(new T.Vector3()),
+        h = B.getSize(new T.Vector3()).multiplyScalar(0.5),
+        big = p.n == 'fridge',
+        sh = PH.J && PH.shape([PH.bx(Math.max(0.03, h.x), Math.max(0.03, h.y), Math.max(0.03, h.z)), c.x, c.y, c.z]);
+      m.updateWorldMatrix(true, false);
+      const o = { m, par: m.parent, lp: m.position.clone(), lr: m.rotation.clone(), t: 0, l: 2 };
+      G.set.attach(m);
+      const r = PH.body(sh, m.position, m.quaternion, 2, big ? 38 : 1.6, {
+        v: [p.v[0] * (1 + Math.random() * 0.5), p.v[1] * (big ? 0.8 : 1.35), p.v[2] * (1 + Math.random() * 0.5)],
+        w: [(Math.random() - 0.5) * 9, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 9],
+        f: p.n == 'office' ? 0.7 : big ? 1.9 : 1.7,
+        re: 0.4,
+      });
+      if (!r) {
+        o.par.add(m);
+        m.position.copy(o.lp);
+        m.rotation.copy(o.lr);
+        return;
+      }
+      o.r = r;
+      o.p = p;
+      p.loose = o;
+      PH.toys.push(o);
+    },
+    give(p) {
+      const o = p.loose;
+      if (!o) return;
+      p.loose = null;
+      PH.toys.splice(PH.toys.indexOf(o), 1);
+      PH.kill(o.r);
+      if (o.par) {
+        o.par.add(o.m);
+        o.m.position.copy(o.lp);
+        o.m.rotation.copy(o.lr);
+        o.m.scale.setScalar(1);
+      }
+    },
+    drop(p) {
+      const d = p.doll;
+      if (!d) return;
+      for (const c of d.c) PH.J.PhysicsSystem_RemoveConstraint_1(PH.P, c);
+      d.b.forEach(PH.kill);
+      p.doll = null;
+      PH.dolls.splice(PH.dolls.indexOf(p), 1);
+    },
+    // copy the simulated parts onto the drawn figure
+    show(p, dt) {
+      const d = p.doll,
+        b = d.b,
+        r = p.root,
+        q = camQ;
+      r.position.copy(b[0].p);
+      r.quaternion.copy(b[0].q);
+      p.hip.rotation.set(0, 0, 0);
+      const on = (o, c, a) => o.quaternion.copy(q.copy(a.q).invert().multiply(c.q));
+      on(p.head, b[1], b[0]);
+      for (const i of [0, 1]) {
+        on(p.arm[i], b[2 + i], b[0]);
+        on(p.leg[i], b[4 + i], b[0]);
+        on(p.shin[i], b[6 + i], b[4 + i]);
+      }
+      p.mouth.scale.y = 0.05 + Math.abs(Math.sin(d.t * 17)) * 0.03;
+      const h = waveH(r.position.x, r.position.z),
+        low = r.position.y < h + 0.12;
+      if (low) {
+        if (!d.wet) {
+          const v = PH.vel(b[0]);
+          G.splash(r.position.x, r.position.z, (p.n == 'fridge' ? 1.5 : 0.8) + Math.min(0.9, Math.abs(v[1]) * 0.09));
+        }
+        d.wet += dt;
+      }
+      if ((d.wet > 1.25 && r.position.y > h - 0.75) || d.wet > 2.4 || d.t > 7) PH.swim(p);
+    },
+    // floppy to swimming: the last pose melts into the swimming one
+    swim(p) {
+      const r = p.root,
+        v = PH.vel(p.doll.b[0]);
+      p.bk = { k: 1, r: r.quaternion.clone(), j: [p.head, ...p.arm, ...p.leg, ...p.shin].map((o) => [o, o.quaternion.clone()]) };
+      pv.set(1, 0, 0).applyQuaternion(r.quaternion);
+      p.a = -Math.atan2(pv.z, pv.x);
+      PH.drop(p);
+      p.st = 'swim';
+      p.t = 0;
+      p.v = [v[0] * 0.6, 0, v[2] * 0.6];
+      if (room(r.position.x, r.position.z) < 0.8) {
+        const k = cell(r.position.x, r.position.z);
+        if (k >= 0) [r.position.x, r.position.z] = cellXY(k);
+      }
+    },
+    melt(p, dt) {
+      const k = p.bk;
+      k.k -= dt * 1.5;
+      if (k.k <= 0) {
+        p.bk = null;
+        return;
+      }
+      const e = k.k * k.k * (3 - 2 * k.k);
+      p.root.quaternion.slerp(k.r, e);
+      for (const [o, q] of k.j) o.quaternion.slerp(q, e);
+    },
+    // ---- planks knocked off the boat
+    plank(d) {
+      const m = d.m;
+      d.r = PH.body((PH.shs ??= PH.shape([PH.bx(0.2, 0.03, 0.07), 0, 0, 0])), m.position, m.quaternion, 2, 1.2, {
+        v: d.v,
+        w: [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 16],
+        f: 1.8,
+        re: 0.35,
+      });
+      d.l = 0;
+    },
+    // ---- a boat rammed off its route: it spins and rocks for a while, then goes back to work
+    ram(b, nx, nz, v) {
+      if (!PH.J || b.ram || PH.rams.length > 3) return 0;
+      const g = b.g,
+        hx = Math.cos(g.rotation.y),
+        hz = -Math.sin(g.rotation.y),
+        tx = G.x - g.position.x,
+        tz = G.z - g.position.z,
+        off = Math.max(-3.5, Math.min(3.5, tx * hx + tz * hz)),
+        cl = (x, m) => Math.max(-m, Math.min(m, x)),
+        s = v * 0.7,
+        av = cl(-(off * hx * nz - off * hz * nx) * v * 0.03, 3),
+        ro = cl((nx * hz - nz * hx) * -v * 0.05, 1.5);
+      const r = PH.body(PH.sh.ram, g.position, g.quaternion, 3, 650, {
+        v: [hx * b.v * 0.5 + nx * s, 1 + Math.min(1.6, v * 0.05), hz * b.v * 0.5 + nz * s],
+        w: [hx * ro, av, hz * ro],
+        f: 5.4,
+        d: 0.3,
+        ad: 0.4,
+        re: 0.3,
+      });
+      if (!r) return 0;
+      b.ram = { r, t: 0 };
+      PH.rams.push(b);
+      G.splash((G.x + g.position.x) / 2, (G.z + g.position.z) / 2, 1.3);
+      G.bc = 0;
+      if (!b.who) {
+        const o = new T.Object3D();
+        o.position.set(-1.5, 2.2, 0);
+        g.add(o);
+        b.who = { root: g, head: o, n: 'driver', F: { p: 95 + Math.random() * 90 } };
+      }
+      G.talk(b.who, 'ram', 1);
+      return 1;
+    },
+    sail(b, dt) {
+      const m = b.ram,
+        g = b.g;
+      m.t += dt;
+      g.visible = !G.race;
+      g.position.copy(m.r.p);
+      g.rotation.order = 'YXZ';
+      g.quaternion.copy(m.r.q);
+      if (m.t > 4.2) PH.free(b);
+    },
+    free(b) {
+      const m = b.ram;
+      if (!m) return;
+      b.rk = 1;
+      b.rp = b.g.position.clone();
+      b.rq = b.g.quaternion.clone();
+      PH.kill(m.r);
+      b.ram = null;
+      PH.rams.splice(PH.rams.indexOf(b), 1);
+    },
+    back(b, dt) {
+      b.rk -= dt / 4.5;
+      if (b.rk <= 0) {
+        b.rk = 0;
+        return;
+      }
+      const e = b.rk * b.rk * (3 - 2 * b.rk);
+      b.g.position.lerp(b.rp, e);
+      b.g.quaternion.slerp(b.rq, e);
+    },
+    clear() {
+      if (!PH.J) return;
+      while (PH.dolls.length) PH.drop(PH.dolls[0]);
+      while (PH.toys.length) PH.give(PH.toys[0].p);
+      while (PH.rams.length) PH.free(PH.rams[0]);
+      for (const b of boats) b.rk = 0;
+      for (const d of G.deb)
+        if (d.r) {
+          PH.kill(d.r);
+          d.r = null;
+        }
+      for (const p of [...G.ppl, G.skp]) if (p) p.bk = null;
+    },
+    // ---- one frame: move the solid boat, float everything, keep it out from under the houses
+    step(dt) {
+      const J = PH.J;
+      if (!J || !(dt > 0)) return;
+      const loose = (PH.bods ??= []);
+      loose.length = 0;
+      for (const p of PH.dolls) loose.push(...p.doll.b);
+      for (const o of PH.toys) loose.push(o.r);
+      for (const b of PH.rams) loose.push(b.ram.r);
+      for (const d of G.deb) if (d.r) loose.push(d.r);
+      if (!loose.length) {
+        PH.idle = 1;
+        return;
+      }
+      const g = G.bo,
+        n = Math.max(1, Math.min(4, Math.ceil(dt * 60 - 0.2))),
+        h = dt / n,
+        gp = g.position,
+        BI = PH.BI;
+      if (PH.idle || PH.me.p.distanceTo(gp) > 6) {
+        J.BodyInterface_SetPositionAndRotation_4(BI, PH.me.id, PH.set(0, gp.x, gp.y, gp.z), PH.quat(g.quaternion), PH.ON);
+        PH.idle = 0;
+      }
+      PH.me.p.copy(gp);
+      for (const p of PH.dolls) {
+        const d = p.doll;
+        d.t += dt;
+        const b = d.b;
+        // clear of the boat's inside: from here on they can bounce off it
+        if (d.l == 2 && d.t > 0.12) {
+          pv.copy(b[0].p).sub(gp).applyQuaternion(camQ.copy(g.quaternion).invert());
+          if (Math.abs(pv.z) > 1.5 || Math.abs(pv.x) > 5.8 || pv.y > 3.1 || pv.y < -0.6 || d.t > 1.1) {
+            d.l = 1;
+            b.forEach((r) => PH.layer(r, 1));
+          }
+        }
+        // arms and legs thrash until they have been in the water for a moment
+        if (d.wet < 0.7) {
+          const s = Math.sin(d.t * 21 + d.ph) * 7 * dt,
+            z = pv.set(0, 0, 1).applyQuaternion(b[0].q);
+          for (const [i, k] of [
+            [2, 1],
+            [3, -1],
+            [4, 1.3],
+            [5, -1.3],
+          ])
+            J.BodyInterface_AddAngularImpulse_2(BI, b[i].id, PH.set(0, z.x * s * k, z.y * s * k, z.z * s * k));
+        }
+        // a hard knock on the way down
+        const v = PH.vel(b[1]),
+          e = Math.hypot(v[0] - d.hv[0], v[1] - d.hv[1], v[2] - d.hv[2]);
+        d.hv = v;
+        if (e > 4.5 && !d.wet && d.t > 0.15 && !d.bk) {
+          d.bk = 1;
+          G.ding([240, 150], 0.09, 'triangle');
+          G.noise(0.09, 500, 0.12);
+          G.buzz(30);
+          G.talk(p, 'aduh', 1);
+        }
+      }
+      for (const o of PH.toys) {
+        o.t += dt;
+        if (o.l == 2 && o.t > 0.45) {
+          o.l = 1;
+          PH.layer(o.r, 1);
+        }
+      }
+      for (const d of G.deb)
+        if (d.r && (d.l += dt) > 0.3 && d.l < 9) {
+          PH.layer(d.r, 1);
+          d.l = 9;
+        }
+      for (const r of loose) {
+        const q = room(r.p.x, r.p.z);
+        if (q < 1.6 && r.p.y < 2) {
+          const e = 1.4,
+            x = room(r.p.x + e, r.p.z) - room(r.p.x - e, r.p.z),
+            z = room(r.p.x, r.p.z + e) - room(r.p.x, r.p.z - e),
+            l = Math.hypot(x, z);
+          if (l > 0.01) {
+            const k = ((1.6 - q) * 9 * dt) / l;
+            PH.kick(r, x * k, 0, z * k);
+          }
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        J.BodyInterface_MoveKinematic_4(BI, PH.me.id, PH.set(0, gp.x, gp.y, gp.z), PH.quat(g.quaternion), h * (n - i));
+        for (const r of loose) {
+          const w = waveH(r.p.x, r.p.z);
+          if (r.p.y < w + 1.2)
+            J.BodyInterface_ApplyBuoyancyImpulse_9(
+              BI,
+              r.id,
+              PH.set(0, r.p.x, w, r.p.z),
+              PH.up,
+              r.f,
+              1.1 * r.d,
+              0.35 * r.d,
+              PH.still,
+              PH.grav,
+              h,
+            );
+        }
+        J.JoltInterface_Step_2(PH.I, h, 1);
+        for (const r of loose) PH.read(r);
+      }
+      if (loose.some((r) => !Number.isFinite(r.p.x + r.p.y + r.q.w) || r.p.y < -40)) {
+        console.warn('Physics reset');
+        PH.clear();
+      }
+    },
+    // drawn things follow their bodies
+    toysShow() {
+      for (const o of PH.toys) {
+        o.m.position.copy(o.r.p);
+        o.m.quaternion.copy(o.r.q);
+      }
+    },
+  };
   // ---------- the passenger game: boarding, wobbling, falling in, life jackets, damage and the marine police
   const NOK = {},
     SEAT = [
@@ -14408,6 +15250,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.raceInit();
       G.dmgInit();
       G.signs();
+      G.ring0();
+      G.helm();
       G.skp = mkP('skip');
       G.skp.vest.visible = true;
       G.skp.jacket = true;
@@ -14416,6 +15260,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.ppl0 = [G.skp];
     },
     reset() {
+      PH.clear();
       for (const p of G.ppl) p.root.removeFromParent();
       G.ppl = [];
       for (const s of G.stops) {
@@ -14658,6 +15503,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     // ---- where passengers wait at each stop and the way down to the water
     quay(s) {
       if (s.qp) return s.qp;
+      if (s.q) return (s.qp = s.q);
       const e = s.e,
         F = DECK + 0.17,
         P = (x, y) => {
@@ -14775,23 +15621,25 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       const E = q.u ? e : [s.x + u[0] * 2.3, 0.64, s.z + u[1] * 2.3],
         pa = -Math.atan2(u[1], u[0]) + Math.PI / 2;
-      let to = null;
-      for (const d of q.u ? [1.75, 2.3, 3, 3.9, 5, 6.4] : [2.1, 2.6, 3.3, 4.2, 5.4]) {
-        for (const o of (q.u
-          ? [0, Math.PI, 0.35, -0.35, Math.PI + 0.35, Math.PI - 0.35, Math.PI / 2, -Math.PI / 2]
-          : [0, Math.PI, 0.2, -0.2, Math.PI + 0.2, Math.PI - 0.2]
-        ).sort((a, b) => Math.abs(angD(G.a, pa + a)) - Math.abs(angD(G.a, pa + b)))) {
-          const x = E[0] + u[0] * d,
-            z = E[2] + u[1] * d,
-            a = pa + o;
-          if (!G.stuck(x, z, a)) {
-            to = [x, z, a];
-            break;
+      const Q = G.hand;
+      let to = Q ? Q.to : null;
+      if (!Q)
+        for (const d of q.u ? [1.75, 2.3, 3, 3.9, 5, 6.4] : [2.1, 2.6, 3.3, 4.2, 5.4]) {
+          for (const o of (q.u
+            ? [0, Math.PI, 0.35, -0.35, Math.PI + 0.35, Math.PI - 0.35, Math.PI / 2, -Math.PI / 2]
+            : [0, Math.PI, 0.2, -0.2, Math.PI + 0.2, Math.PI - 0.2]
+          ).sort((a, b) => Math.abs(angD(G.a, pa + a)) - Math.abs(angD(G.a, pa + b)))) {
+            const x = E[0] + u[0] * d,
+              z = E[2] + u[1] * d,
+              a = pa + o;
+            if (!G.stuck(x, z, a)) {
+              to = [x, z, a];
+              break;
+            }
           }
+          if (to) break;
         }
-        if (to) break;
-      }
-      if (to) {
+      if (to && !Q) {
         const da = angD(G.a, to[2]);
         for (let i = 1; i < 8; i++) {
           const f = i / 8;
@@ -14802,6 +15650,20 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
       }
       G.dk = { k, s, u, E, pts: q.u ? q.pts : [q.pts[0], E], t: 0, fr: [G.x, G.z, G.a], to };
+      G.mo = null;
+      {
+        const w = Q?.miss || 0,
+          C = G.crew();
+        C.forEach((p, i) => {
+          p.slip = w && Math.random() < (i ? w : Math.max(w * 1.25, 0.4)) ? (k == 'land' ? 'out' : 'in') : 0;
+        });
+        if (Q?.best && G.pass) {
+          G.pass.mood = Math.min(100, G.pass.mood + 8);
+          G.pay(50);
+          G.ding([700, 900, 1100], 0.07);
+          G.say('Bisai! Perfect parking, tip $0.50', 2.2);
+        }
+      }
       const c = to || [G.x, G.z];
       let b = null;
       const R = narrow() ? 14 : 9.5;
@@ -14844,8 +15706,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       const C = G.crew();
       if (D.k == 'board') {
-        if (C.every((p) => p.st == 'sit') || D.t > 15) {
-          for (const p of C) if (p.st != 'sit') G.seatIn(p);
+        const wet = (p) => p.st == 'fall' || p.st == 'swim';
+        if (C.every((p) => p.st == 'sit' || wet(p)) || D.t > 15) {
+          for (const p of C) if (p.st != 'sit' && !wet(p)) G.seatIn(p);
           G.dk = null;
           G.shotc = null;
           if (!G.hint) {
@@ -14870,9 +15733,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               G.cargo.visible = false;
               p.prop.visible = true;
             }
-            G.hop(p, [D.E[0], D.E[1] + HIP, D.E[2]]);
+            if (p.slip == 'out') {
+              p.go = 'miss';
+              G.hop(p, [G.x + (D.E[0] - G.x) * 0.6, 0.3, G.z + (D.E[2] - G.z) * 0.6], 0.55);
+            } else G.hop(p, [D.E[0], D.E[1] + HIP, D.E[2]]);
           }
-        if (C.every((p) => p.st != 'sit' && p.st != 'hop') || D.t > 12) {
+        if (C.every((p) => p.st != 'sit' && p.st != 'hop' && p.st != 'fall' && p.st != 'swim') || D.t > 18) {
           const s = D.s;
           G.dk = null;
           G.shotc = null;
@@ -15032,10 +15898,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       ringAt(G.x, G.z, 0.2);
       if (G.hull <= 0) G.sink();
+      else if (v > 25 && k == 1 && !G.race && !G.busy() && Math.random() < 0.55 && G.crew().some((p) => p.st == 'sit'))
+        G.over1(pick1(G.crew().filter((p) => p.st == 'sit')), 4.5);
       else if (d > 3) G.say(G.hull < 30 ? 'She’s falling apart! Find a workshop' : `Crunch! Hull ${Math.round(G.hull)}%`, 1.8);
     },
     // ---- overboard
-    fallOff(p, up = 1) {
+    fallOff(p, up = 1, fw = 0) {
       const W = G.W,
         s = Math.sign(W.ph) || (Math.random() < 0.5 ? -1 : 1),
         rx = Math.sin(G.a),
@@ -15054,12 +15922,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       ];
       p.sp = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 4);
       p.bt = Math.random() * 3;
+      if (fw) p.v = [Math.cos(G.a) * fw + rx * s * 1.4, 5.6, -Math.sin(G.a) * fw + rz * s * 1.4];
+      PH.flop(p);
     },
-    over1(p) {
+    over1(p, fw = 0) {
       G.fell++;
       G.pass.fell++;
       G.pass.mood -= 22;
-      G.fallOff(p);
+      G.fallOff(p, 1, fw);
       G.talk(p, 'fall', 1);
       G.shake = Math.max(G.shake, 0.25);
       const n = G.wet().length;
@@ -15246,11 +16116,15 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
     // ---- everyone's movements, every frame
     people(dt, t) {
+      PH.step(dt);
+      PH.toysShow();
       const W = G.W,
         v = Math.hypot(G.vx, G.vz),
         eff = G.wk ? 0 : Math.abs(W.ph) * 0.95 + Math.abs(W.pr) * 0.17 + W.jolt;
       G.eff = eff;
       for (const p of [...G.ppl, G.skp]) {
+        if (p.doll && p.st != 'fall') PH.drop(p);
+        if (p.loose && p.st != 'fall' && p.st != 'swim') PH.give(p);
         if (p.st == 'off') continue;
         const r = p.root;
         if (p.st == 'wait') {
@@ -15292,7 +16166,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         } else if (p.st == 'walk') {
           const g = p.path[p.i];
           if (!g) {
-            if (p.go == 'in') ((p.go = 'seat'), G.hop(p, null, 0.55 + 0.02 * Math.hypot(r.position.x - G.x, r.position.z - G.z)));
+            if (p.go == 'in' && p.slip && G.dk) {
+              p.go = 'miss';
+              const u = G.dk.u;
+              G.hop(p, [r.position.x + u[0] * 1.7, 0.35, r.position.z + u[1] * 1.7], 0.5);
+            } else if (p.go == 'in') ((p.go = 'seat'), G.hop(p, null, 0.55 + 0.02 * Math.hypot(r.position.x - G.x, r.position.z - G.z)));
             else {
               p.st = 'bye';
               p.t = 0;
@@ -15343,6 +16221,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           }
         } else if (p.st == 'hop') {
           p.ht = Math.min(1, p.ht + dt / p.hd);
+          if (p.go == 'miss' && p.ht > 0.6) {
+            G.miss(p);
+            continue;
+          }
           const u = p.ht;
           let T0;
           if (p.go == 'seat') {
@@ -15416,7 +16298,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             p.grip = Math.min(1, p.grip + (eff > th ? -dt * (1.1 + (eff - th) * 6) : dt * 0.3));
             if (p.grip <= 0) G.over1(p);
           }
-        } else if (p.st == 'fall') {
+        } else if (p.st == 'fall' && p.doll) PH.show(p, dt);
+        else if (p.st == 'fall') {
           const a = p.v;
           a[1] -= 9.8 * dt;
           r.position.x += a[0] * dt;
@@ -15493,6 +16376,19 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             },
             Math.min(1, dt * 12),
           );
+          if (p.bk) PH.melt(p, dt);
+          if (p.slip == 'out' && G.dk) {
+            if (p.t > 1.3) {
+              const E = G.dk.E;
+              p.slip = 0;
+              p.go = 'out';
+              p.mad = 1;
+              G.splash(r.position.x, r.position.z, 0.5);
+              G.hop(p, [E[0], E[1] + HIP, E[2]], 0.9);
+            }
+            continue;
+          }
+          p.slip = 0;
           if (p.mine && !G.wk) {
             const d = Math.hypot(G.x - r.position.x, G.z - r.position.z);
             if (Math.random() < dt * 0.4) G.talk(p, J ? 'swim' : Math.random() < 0.5 ? 'glug' : 'swim');
@@ -15557,7 +16453,22 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           }
         }
       for (const d of G.deb)
-        if (d.t < 8) {
+        if (d.t < 8 && PH.J) {
+          if (!d.r) PH.plank(d);
+          d.t += dt * 0.7;
+          if (!d.r) {
+            d.t = 9;
+            d.m.visible = false;
+            continue;
+          }
+          d.m.position.copy(d.r.p);
+          d.m.quaternion.copy(d.r.q);
+          if (d.t >= 8) {
+            PH.kill(d.r);
+            d.r = null;
+            d.m.visible = false;
+          }
+        } else if (d.t < 8) {
           d.t += dt;
           const m = d.m,
             h = waveH(m.position.x, m.position.z);
@@ -17153,7 +18064,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         m: J.m,
         say: 0,
       };
-      if (G.timed) G.time += tm * Math.max(0.55, 1.7 - 0.05 * G.done) + 5;
+      if (G.timed) G.time += tm * Math.max(0.55, 1.7 - 0.05 * G.done) + (SV.help ? 5 : 13);
       G.mark();
       G.dockAt('board', s);
       $('msg').hidden = true;
@@ -17186,13 +18097,16 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         base = p.each * n,
         quick = p.t < p.tm * 1.7 + 4 && !p.fell,
         tip = m > 68 ? Math.max(10, Math.round((base * (quick ? 0.3 : 0.12)) / 10) * 10) : 0,
-        cut = m <= 36 ? Math.round(base / 20) * 10 : 0;
+        cut = Math.min(
+          Math.round(base * 0.075) * 10,
+          (m <= 36 ? Math.round(base / 20) * 10 : 0) + Math.round((((p.slips || 0) / n) * base) / 40) * 10,
+        );
       G.pay(base - cut + tip);
       G.done += n;
       G.ding(cut ? [300, 240] : [620, 780, 1040]);
       G.say(
         cut
-          ? `${money(base - cut)}. They were so upset they paid half!`
+          ? `${money(base - cut)}. ${p.slips ? 'Wet passengers pay less!' : 'They were so upset they paid half!'}`
           : `Fare ${money(base)}${tip ? `, tip ${money(tip)}${quick ? ' for a quick, happy ride' : ''}` : ''}.${s.fact ? ' ' + s.fact : ''}`,
         s.fact ? 6 : 3.5,
       );
@@ -17217,7 +18131,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         })),
         w = innerWidth,
         h = innerHeight,
-        on = !G.pass && !G.busy() && !G.tour && !G.race && !G.paused,
+        on = !G.pass && !G.busy() && !G.tour && !G.race && !G.paused && !(G.mo && !SV.help && !G.auto),
         l = on
           ? G.goal
               .filter((s) => s.crew)
@@ -18224,6 +19138,374 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   window.visualViewport?.addEventListener('resize', resized);
   fullLabel();
 
+  // ---------- coming alongside: the boat has to lie next to the jetty, or people step into the river
+  Object.assign(G, {
+    mo: null,
+    // the parking bay of a stop: beside the last step, lengthways along the jetty
+    berth(s) {
+      if (s.bt) return s.bt;
+      const q = G.quay(s),
+        E = q.pts[q.pts.length - 1],
+        u = q.u || [1, 0],
+        A = -Math.atan2(u[1], u[0]) + Math.PI / 2,
+        t = [Math.cos(A), -Math.sin(A)];
+      let b = null;
+      for (const d of [1.75, 2.1, 2.6, 3.2, 4, 5, 6.2]) {
+        for (const o of [0, 0.17, -0.17, 0.35, -0.35]) {
+          for (const w of [0, 1.2, -1.2, 2.6, -2.6]) {
+            const x = E[0] + u[0] * d + t[0] * w,
+              z = E[2] + u[1] * d + t[1] * w;
+            if (!G.stuck(x, z, A + o) && !G.stuck(x + u[0] * 1.2, z + u[1] * 1.2, A + o)) {
+              b = { x, z, a: A + o, d };
+              break;
+            }
+          }
+          if (b) break;
+        }
+        if (b) break;
+      }
+      b ??= { x: s.x, z: s.z, a: A, d: 4 };
+      return (s.bt = Object.assign(b, { E, u }));
+    },
+    // how well the boat lies in it: o metres out, l metres along, r radians crooked, miss 0 (fine) to 1 (everyone gets wet)
+    fit(b) {
+      const c = Math.cos(b.a),
+        s = -Math.sin(b.a),
+        n = [b.u[0] - c * (b.u[0] * c + b.u[1] * s), b.u[1] - s * (b.u[0] * c + b.u[1] * s)],
+        k = Math.hypot(...n) || 1,
+        dx = G.x - b.x,
+        dz = G.z - b.z,
+        o = (dx * n[0] + dz * n[1]) / k,
+        l = dx * c + dz * s;
+      let r = angD(b.a, G.a);
+      if (Math.abs(r) > Math.PI / 2) r -= Math.sign(r) * Math.PI;
+      const miss =
+        Math.max(0, (o - 0.95) / 1.7) +
+        Math.max(0, (-o - 1.4) / 1) +
+        Math.max(0, (Math.abs(l) - 2.6) / 2.4) +
+        Math.max(0, (Math.abs(r) - 0.3) / 0.6);
+      return { o, l, r, miss: Math.min(1, miss), best: o < 0.5 && o > -0.8 && Math.abs(l) < 1.3 && Math.abs(r) < 0.13 };
+    },
+    // every frame while driving near a stop
+    moor(dt, s, v) {
+      const b = G.berth(s),
+        d = Math.hypot(G.x - b.x, G.z - b.z);
+      if (d > 30) {
+        if (G.mo) G.mo = null;
+        return;
+      }
+      s.beam.visible = d > 26 && G.goal.includes(s);
+      const M = G.mo?.s === s ? G.mo : (G.mo = { s, b, hold: 0, far: 0 }),
+        f = (M.f = G.fit(b));
+      M.d = d;
+      M.v = v;
+      const still = v < 1.25,
+        ok = f.miss <= 0 && d < 4.5;
+      M.ok = ok;
+      s.ring.material.color.set(ok ? 0xffffff : G.pass ? 0x57e08a : 0xffd34d);
+      M.hold = still && d < 8.5 ? M.hold + dt : 0;
+      M.far = still && d >= 8.5 && d < 22 ? M.far + dt : 0;
+      if (ok && still && M.hold > 0.3) {
+        G.hand = { to: [b.x, b.z, G.a - f.r], best: f.best, miss: 0 };
+        G.pass ? G.land(s) : G.board(s);
+        G.hand = null;
+        return;
+      }
+      if (M.hold > 2.2) {
+        G.hand = { to: null, miss: Math.max(0.25, f.miss) };
+        G.pass ? G.land(s) : G.board(s);
+        G.hand = null;
+        return;
+      }
+      if (M.far > 2.4) {
+        M.far = -5;
+        const p = G.pass ? pick1(G.crew()) : s.crew?.[0];
+        if (p) G.talk(p, 'closer', 1);
+      }
+      if (v > 8 && d < 16 && G.msgT < 0.3) G.say('Slow down to come alongside', 0.6);
+    },
+    // what to do next, in one short line
+    moorTip(M) {
+      const f = M.f,
+        m = (v) => (v < 1 ? 'a little' : `${Math.round(v)} m`);
+      if (M.ok) return M.v < 1.25 ? 'Hold it there' : 'Good. Now stop';
+      if (M.d > 13) return 'Come alongside the jetty';
+      if (Math.abs(f.r) > 0.3) return f.r > 0 ? 'Turn right to line up' : 'Turn left to line up';
+      if (f.o > 0.95) return `${m(f.o)} closer`;
+      if (Math.abs(f.l) > 2.6) {
+        const w = Math.sign(f.l) * Math.sign(Math.cos(angD(M.b.a, G.a)));
+        return `${m(Math.abs(f.l))} ${w > 0 ? 'back' : 'forward'}`;
+      }
+      return 'Ease away a little';
+    },
+    // the small picture from above: jetty at the top, bay dashed, your boat solid
+    moorCard() {
+      const M = G.mo,
+        on = !!M && !G.busy() && !G.wet().length && !G.auto && !G.tour && !G.race && !SV.help;
+      cls('moor', 'on', on);
+      cls('goal', 'off', on);
+      if (!on) return;
+      if (!G.mNow) return;
+      const c = $('moorc'),
+        g = (G.moq ??= c.getContext('2d')),
+        W = c.width,
+        H = c.height,
+        f = M.f,
+        k = W / 26;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = '#8fb4b8';
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = '#a5825b';
+      g.fillRect(W / 2 - 3.4 * k, 0, 6.8 * k, 2.6 * k);
+      g.fillStyle = '#7d6345';
+      g.fillRect(W / 2 - 3.4 * k, 2.6 * k - 3, 6.8 * k, 3);
+      const hull = () => {
+          g.beginPath();
+          g.moveTo(5.3 * k, 0);
+          g.quadraticCurveTo(2.6 * k, -1.15 * k, -1 * k, -1.1 * k);
+          g.lineTo(-5 * k, -0.9 * k);
+          g.lineTo(-5 * k, 0.9 * k);
+          g.lineTo(-1 * k, 1.1 * k);
+          g.quadraticCurveTo(2.6 * k, 1.15 * k, 5.3 * k, 0);
+          g.closePath();
+        },
+        y0 = (2.6 + M.b.d) * k;
+      g.save();
+      g.setLineDash([8, 6]);
+      g.lineWidth = 3.5;
+      g.strokeStyle = M.ok ? '#0f7a3f' : '#fffdf6';
+      g.strokeRect(W / 2 - 5.6 * k, y0 - 1.35 * k, 11.2 * k, 2.7 * k);
+      g.restore();
+      // jetty frame: along the jetty to the right, out over the water downwards
+      const flip = Math.sign(Math.cos(M.b.a) * M.b.u[1] + Math.sin(M.b.a) * M.b.u[0]) || 1,
+        ang = angD(M.b.a, G.a);
+      g.save();
+      g.translate(Math.max(8, Math.min(W - 8, W / 2 + f.l * k * flip)), Math.min(H - 8, y0 + f.o * k));
+      g.rotate(-ang);
+      if (flip < 0) g.scale(-1, 1);
+      hull();
+      g.fillStyle = M.ok ? '#1fa85a' : '#e4a52a';
+      g.fill();
+      g.lineWidth = 2;
+      g.strokeStyle = '#12302f';
+      g.stroke();
+      g.restore();
+      txt('moort', G.moorTip(M));
+      cls('moor', 'ok', M.ok);
+    },
+    // someone jumps for a boat that isn't there
+    miss(p) {
+      const D = G.dk,
+        u = D?.u || [0, 0],
+        k = p.slip == 'out' ? -1.3 : 1.7;
+      p.go = '';
+      p.st = 'fall';
+      p.t = 0;
+      p.v = [u[0] * k + (Math.random() - 0.5), 1.1, u[1] * k + (Math.random() - 0.5)];
+      p.sp = (Math.random() < 0.5 ? -1 : 1) * 6;
+      p.bt = 9;
+      if (p.n == 'fridge') p.prop.visible = true;
+      G.fell++;
+      if (G.pass) {
+        G.pass.fell++;
+        G.pass.slips = (G.pass.slips || 0) + 1;
+        G.pass.mood = Math.max(0, G.pass.mood - 24);
+      }
+      G.talk(p, 'miss', 1);
+      PH.flop(p);
+      G.say(p.slip == 'out' ? 'Not lined up! They missed the jetty' : 'Not lined up! They missed the boat', 2.6);
+    },
+    ring0() {
+      // the bay painted on the water, in place of the old circle
+      const L = [],
+        z = 1.75,
+        x = 5.9;
+      for (const s of [1, -1]) {
+        L.push([box, '#fff', 0, 0, s * z, 2 * x, 0.01, 0.24]);
+        L.push([box, '#fff', s * x, 0, 0, 0.24, 0.01, 2 * z + 0.24]);
+        for (const o of [-1, 0, 1]) L.push([box, '#fff', o * 2.6 + 0.35, 0, s * 0.32, 1.05, 0.01, 0.2, 0, s * 0.62]);
+      }
+      const g = fuse(L);
+      for (const s of G.stops) {
+        if (s.only) continue;
+        const b = G.berth(s);
+        s.ring.geometry = g;
+        s.ring.position.set(b.x - s.x, 0.34, b.z - s.z);
+        s.ring.rotation.y = b.a;
+        s.beam.position.x = b.x - s.x;
+        s.beam.position.z = b.z - s.z;
+      }
+    },
+  });
+  // ---------- steering on a touch screen: a rudder that springs back to the middle and a throttle lever that stays where you leave it
+  const touchy = () => matchMedia('(pointer:coarse)').matches;
+  Object.assign(G, {
+    thr: 0,
+    rud: 0,
+    ctl: stored('ka-ctl') == 'btn' ? 'btn' : 'rud',
+    helm() {
+      const R = $('rud'),
+        L = $('thr'),
+        kr = R.querySelector('b'),
+        kl = L.querySelector('b'),
+        put = () => {
+          const w = R.clientWidth / 2 - 34,
+            h = L.clientHeight / 2;
+          kr.style.transform = `translateX(${(G.rud * w).toFixed(1)}px)`;
+          const t = G.thr;
+          kl.style.transform = `translateY(${(t >= 0 ? h * 0.36 - t * (h * 1.36 - 30) : h * 0.36 - t * (h * 0.64 - 30)).toFixed(1)}px)`;
+          R.setAttribute('aria-valuenow', Math.round(G.rud * 100));
+          L.setAttribute('aria-valuenow', Math.round(t * 100));
+          L.setAttribute('aria-valuetext', G.gearName());
+          const n = G.gearName();
+          if (L.dataset.n !== n) {
+            if (L.dataset.n) G.buzz(12);
+            L.dataset.n = n;
+            L.querySelector('span').textContent = n;
+          }
+        };
+      G.helmPut = put;
+      // a thumb can land anywhere on the rudder: what counts is how far it moves from there
+      let rp = null,
+        x0 = 0;
+      R.onpointerdown = (e) => {
+        e.preventDefault();
+        rp = e.pointerId;
+        x0 = e.clientX;
+        try {
+          R.setPointerCapture(rp);
+        } catch (_) {}
+        R.classList.add('on');
+      };
+      R.onpointermove = (e) => {
+        if (e.pointerId !== rp) return;
+        const v = Math.max(-1, Math.min(1, (e.clientX - x0) / 58));
+        G.rud = Math.sign(v) * Math.pow(Math.abs(v), 1.35);
+        put();
+      };
+      const r0 = (e) => {
+        if (e.pointerId !== rp) return;
+        rp = null;
+        G.rud = 0;
+        R.classList.remove('on');
+        put();
+      };
+      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) R.addEventListener(n, r0);
+      let lp = null;
+      const lev = (y) => {
+        const h = L.clientHeight,
+          v = (h * 0.68 - y) / (h * 0.68 - 30);
+        return y < h * 0.68 ? Math.max(0, Math.min(1, v)) : Math.max(-1, (h * 0.68 - y) / (h * 0.32 - 22));
+      };
+      L.onpointerdown = (e) => {
+        e.preventDefault();
+        lp = e.pointerId;
+        try {
+          L.setPointerCapture(lp);
+        } catch (_) {}
+        L.classList.add('on');
+        L.onpointermove(e);
+      };
+      L.onpointermove = (e) => {
+        if (e.pointerId !== lp) return;
+        let v = lev(e.clientY - L.getBoundingClientRect().top);
+        if (Math.abs(v) < 0.09) v = 0;
+        if (v > 0.94) v = 1;
+        G.thr = v;
+        put();
+      };
+      const l0 = (e) => {
+        if (e.pointerId !== lp) return;
+        lp = null;
+        L.classList.remove('on');
+        if (G.thr < 0) G.thr = 0;
+        put();
+      };
+      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) L.addEventListener(n, l0);
+      for (const e of [R, L]) e.oncontextmenu = (x) => x.preventDefault();
+      // the same two controls from a keyboard, for switch and screen reader users
+      R.onkeydown = (e) => {
+        const v = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (v != null) {
+          G.rud = v * 0.7;
+          put();
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      };
+      R.onkeyup = () => {
+        G.rud = 0;
+        put();
+      };
+      L.onkeydown = (e) => {
+        const v = { ArrowUp: 0.2, ArrowDown: -0.2 }[e.key];
+        if (v != null) {
+          G.thr = Math.max(-1, Math.min(1, Math.round((G.thr + v) * 5) / 5));
+          put();
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      };
+      G.setCtl(G.ctl);
+      addEventListener('resize', () => setTimeout(put, 80));
+      addEventListener('blur', () => {
+        G.rud = 0;
+        put();
+      });
+    },
+    gearName() {
+      const t = G.thr;
+      return t < 0 ? 'Back' : t == 0 ? 'Stop' : t < 0.4 ? 'Slow' : t < 1 ? 'Fast' : 'Boost';
+    },
+    setCtl(c) {
+      G.ctl = c;
+      store('ka-ctl', c);
+      document.body.classList.toggle('helm', c == 'rud');
+      G.keys = {};
+      G.slack();
+    },
+    slack() {
+      G.thr = 0;
+      G.rud = 0;
+      G.helmPut?.();
+    },
+    // steering and docking choices, from the pause menu
+    setup(back) {
+      const again = () => G.setup(back);
+      G.card(
+        'Controls',
+        touchy()
+          ? G.ctl == 'rud'
+            ? 'Slide the rudder to steer. The lever stays where you leave it, so one thumb can drive. All the way up is Boost.'
+            : 'Hold Go, tap the arrows to steer.'
+          : 'Arrow keys or W A S D to drive. Hold Shift for full power near houses.',
+        [
+          ...(touchy()
+            ? [
+                [
+                  `Steering: ${G.ctl == 'rud' ? 'rudder and lever' : 'buttons'}`,
+                  () => {
+                    G.setCtl(G.ctl == 'rud' ? 'btn' : 'rud');
+                    again();
+                  },
+                ],
+              ]
+            : []),
+          [
+            `Docking: ${SV.help ? 'the boat parks itself' : 'you line it up'}`,
+            () => {
+              SV.help = SV.help ? 0 : 1;
+              save();
+              again();
+            },
+          ],
+          ['Done', back],
+        ],
+      );
+      $('gk').hidden = true;
+    },
+  });
+
   let last = 0,
     shT = 0,
     shP = new T.Vector3(1e9, 0, 0);
@@ -18318,12 +19600,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     sky.position.copy(cam.position);
     for (const [o, m] of nearBy) {
       const b = o.boundingSphere;
-      o.visible = q2.copy(b.center).distanceTo(cam.position) < b.radius + m * QL[lv].n;
+      o.visible = !(far_ && o.tn) && q2.copy(b.center).distanceTo(cam.position) < b.radius + m * QL[lv].n;
     }
+    if (LITE.l.length) LITE.pick();
     const L = small ? QL[lv].f - 420 : QL[lv].f;
-    for (const [o, a, c] of far2) {
-      const b = o.boundingSphere;
-      o.geometry = q2.copy(b.center).distanceTo(cam.position) < b.radius + L ? a : c;
+    for (const [o, a, c, e] of far2) {
+      const b = o.boundingSphere,
+        d = q2.copy(b.center).distanceTo(cam.position) - b.radius;
+      o.geometry = d < L ? a : e && d > (small ? 420 : 850) ? e : c;
     }
     {
       const b = boats[19].g,
@@ -18342,19 +19626,449 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     labels();
   }
   const q2 = new T.Vector3();
+  // ---------- lighter shapes (meshoptimizer), made in the background after the village is up
+  // A worker joins repeated corners, stores directions and colours in fewer bytes, and makes simpler versions for when a thing is far away.
+  // Each version is allowed to be wrong by less than about one pixel at the distance where it takes over.
+  const LITE = {
+    on: 0,
+    l: [],
+    at: [70, 210, 560],
+    err: [0.007, 0.05, 0.17, 0.5],
+    saved: [0, 0],
+    worker: function () {
+      const V = self;
+      V.onmessage = async (e) => {
+        const S = V.MeshoptSimplifier;
+        await S.ready;
+        S.useExperimentalFeatures = true;
+        const { id, p, n, c, uv, ix, err, base } = e.data,
+          N = p.length / 3,
+          cnt = ix ? ix.length : N;
+        // join corners that are the same in every way
+        const pi = new Uint32Array(p.buffer, p.byteOffset, p.length),
+          ui = uv && new Uint32Array(uv.buffer, uv.byteOffset, uv.length),
+          q = new Uint32Array(N),
+          qc = c && new Uint32Array(N),
+          b = (v, m) => Math.max(-m, Math.min(m, Math.round(v * m))) & 255,
+          cs = c ? c.length / N : 0;
+        for (let i = 0; i < N; i++) {
+          q[i] = b(n[i * 3], 127) | (b(n[i * 3 + 1], 127) << 8) | (b(n[i * 3 + 2], 127) << 16);
+          if (c) qc[i] = b(c[i * cs], 255) | (b(c[i * cs + 1], 255) << 8) | (b(c[i * cs + 2], 255) << 16) | (255 << 24);
+        }
+        let z = 1;
+        while (z < N * 2) z *= 2;
+        const T = new Int32Array(z).fill(-1),
+          map = new Uint32Array(N),
+          src = new Uint32Array(N),
+          used = new Uint8Array(N);
+        let M = 0;
+        if (ix) for (let i = 0; i < cnt; i++) used[ix[i]] = 1;
+        else used.fill(1);
+        for (let i = 0; i < N; i++) {
+          if (!used[i]) continue;
+          let h =
+            Math.imul(pi[i * 3], 73856093) ^
+            Math.imul(pi[i * 3 + 1], 19349663) ^
+            Math.imul(pi[i * 3 + 2], 83492791) ^
+            Math.imul(q[i], 2654435761) ^
+            (c ? Math.imul(qc[i], 40503) : 0);
+          if (uv) h ^= Math.imul(ui[i * 2], 2246822519) ^ Math.imul(ui[i * 2 + 1], 3266489917);
+          h ^= h >>> 15;
+          h &= z - 1;
+          for (;;) {
+            const j = T[h];
+            if (j < 0) {
+              T[h] = M;
+              src[M] = i;
+              map[i] = M++;
+              break;
+            }
+            const s = src[j];
+            if (
+              pi[s * 3] == pi[i * 3] &&
+              pi[s * 3 + 1] == pi[i * 3 + 1] &&
+              pi[s * 3 + 2] == pi[i * 3 + 2] &&
+              q[s] == q[i] &&
+              (!c || qc[s] == qc[i]) &&
+              (!uv || (ui[s * 2] == ui[i * 2] && ui[s * 2 + 1] == ui[i * 2 + 1]))
+            ) {
+              map[i] = j;
+              break;
+            }
+            h = (h + 1) & (z - 1);
+          }
+        }
+        const P = new Float32Array(M * 3),
+          Q = new Uint32Array(M),
+          C = c && new Uint32Array(M),
+          U = uv && new Float32Array(M * 2),
+          A = new Float32Array(M * (c ? 6 : 3)),
+          w = c ? 6 : 3;
+        for (let j = 0; j < M; j++) {
+          const s = src[j];
+          P[j * 3] = p[s * 3];
+          P[j * 3 + 1] = p[s * 3 + 1];
+          P[j * 3 + 2] = p[s * 3 + 2];
+          Q[j] = q[s];
+          A[j * w] = n[s * 3];
+          A[j * w + 1] = n[s * 3 + 1];
+          A[j * w + 2] = n[s * 3 + 2];
+          if (c) {
+            C[j] = qc[s];
+            A[j * w + 3] = c[s * cs];
+            A[j * w + 4] = c[s * cs + 1];
+            A[j * w + 5] = c[s * cs + 2];
+          }
+          if (uv) {
+            U[j * 2] = uv[s * 2];
+            U[j * 2 + 1] = uv[s * 2 + 1];
+          }
+        }
+        let I = new Uint32Array(cnt),
+          m = 0;
+        for (let i = 0; i < cnt; i += 3) {
+          const x = map[ix ? ix[i] : i],
+            y = map[ix ? ix[i + 1] : i + 1],
+            v = map[ix ? ix[i + 2] : i + 2];
+          if (x != y && y != v && x != v) {
+            I[m] = x;
+            I[m + 1] = y;
+            I[m + 2] = v;
+            m += 3;
+          }
+        }
+        I = I.slice(0, m);
+        // simpler versions, each from the full shape
+        const L = [],
+          full = m;
+        let last = m;
+        err.forEach((e, i) => {
+          let r = I;
+          if (i || base)
+            try {
+              const a = e * (i ? 0.3 : 0.8);
+              r = S.simplifyWithAttributes(I, P, 3, A, w, c ? [a, a, a, e, e, e] : [a, a, a], null, 0, e, [
+                'ErrorAbsolute',
+                'Permissive',
+                'Prune',
+              ])[0];
+            } catch (x) {}
+          if (!i) {
+            if (r.length && r.length < m * 0.9) {
+              I = r;
+              last = m = r.length;
+            }
+          } else if (r.length < last * 0.72) {
+            L.push(r);
+            last = r.length;
+          } else L.push(null);
+        });
+        const fit = (a) => a && (M < 65536 ? Uint16Array.from(a) : a),
+          O = [fit(I), ...L.map(fit)],
+          tr = [P.buffer, Q.buffer, ...O.filter(Boolean).map((a) => a.buffer)];
+        if (C) tr.push(C.buffer);
+        if (U) tr.push(U.buffer);
+        V.postMessage({ id, P, Q, C, U, O, M, N, full }, tr);
+      };
+    },
+    async start() {
+      if (LITE.on) return;
+      LITE.on = 1;
+      try {
+        const own = $('meshopt'),
+          code = own ? own.textContent : await (await fetch('meshopt.js')).text(),
+          url = URL.createObjectURL(
+            new Blob([code + ';self.MeshoptSimplifier=MeshoptSimplifier;(' + LITE.worker + ')()'], { type: 'text/javascript' }),
+          ),
+          W = (LITE.W = new Worker(url));
+        // which shapes: anything solid that never changes its corners. Biggest first
+        const by = new Map(),
+          skip = new Set();
+        G.set.traverse((o) => skip.add(o));
+        for (const m of hideInMirror) skip.add(m);
+        sc.traverse((m) => {
+          const g = m.geometry,
+            a = g?.attributes;
+          if (
+            !m.isMesh ||
+            skip.has(m) ||
+            m === river ||
+            m === sky ||
+            !a.position?.array ||
+            !a.normal?.array ||
+            a.position.isInterleavedBufferAttribute ||
+            a.position.array.length != a.position.count * 3 ||
+            g.morphAttributes?.position
+          )
+            return;
+          for (const k in a) if (!['position', 'normal', 'color', 'uv'].includes(k)) return;
+          if (g.drawRange.count != Infinity || (g.groups.length && Array.isArray(m.material))) return;
+          let l = by.get(g);
+          if (!l) by.set(g, (l = []));
+          l.push(m);
+        });
+        const users = new Map();
+        for (const g of by.keys())
+          for (const k in g.attributes) {
+            const a = g.attributes[k];
+            users.set(a, (users.get(a) || 0) + 1);
+          }
+        const q = [...by]
+          .map(([g, l]) => ({
+            g,
+            l,
+            n: (g.index || g.attributes.position).count / 3,
+            s: l.reduce((v, m) => v + (m.isInstancedMesh ? m.count : 1), 0),
+            share: Object.values(g.attributes).some((a) => users.get(a) > 1),
+          }))
+          .filter((j) => j.n >= 40 && !j.share)
+          .sort((a, b) => b.n * b.s - a.n * a.s);
+        let i = 0;
+        const v3 = new T.Vector3(),
+          next = () => {
+            const j = q[i];
+            if (!j) {
+              W.terminate();
+              URL.revokeObjectURL(url);
+              LITE.on = 2;
+              return;
+            }
+            const g = j.g,
+              a = g.attributes;
+            if (
+              !a.position.array ||
+              !a.normal.array ||
+              (a.color && !a.color.array) ||
+              (a.uv && !a.uv.array) ||
+              (g.index && !g.index.array)
+            ) {
+              i++;
+              next();
+              return;
+            }
+            // instances can be drawn bigger than the shape itself, so the error allowed shrinks to match
+            let k = 1;
+            for (const m of j.l)
+              if (m.isInstancedMesh)
+                for (let t = 0; t < m.count; t += Math.max(1, m.count >> 4)) {
+                  m.getMatrixAt(t, O.matrix);
+                  k = Math.max(
+                    k,
+                    v3.setFromMatrixColumn(O.matrix, 0).length(),
+                    v3.setFromMatrixColumn(O.matrix, 1).length(),
+                    v3.setFromMatrixColumn(O.matrix, 2).length(),
+                  );
+                }
+              else k = Math.max(k, m.matrixWorld.getMaxScaleOnAxis());
+            W.postMessage({
+              id: i,
+              p: a.position.array,
+              n: a.normal.array,
+              c: a.color?.array,
+              uv: a.uv?.array,
+              ix: g.index?.array,
+              err: LITE.err.map((e) => e / k),
+              base: j.n >= 150 && !a.uv,
+            });
+          };
+        W.onmessage = ({ data: d }) => {
+          const j = q[d.id],
+            g = j.g,
+            free = function () {
+              this.array = null;
+            },
+            at = (a, n, norm) => {
+              const b = norm ? new T.InterleavedBufferAttribute(new T.InterleavedBuffer(a, 4), 3, 0, true) : new T.BufferAttribute(a, n);
+              (norm ? b.data : b).onUpload(free);
+              return b;
+            },
+            A = { position: at(d.P, 3), normal: at(new Int8Array(d.Q.buffer), 3, 1) };
+          if (d.C) A.color = at(new Uint8Array(d.C.buffer), 3, 1);
+          if (d.U) A.uv = at(d.U, 2);
+          if (!g.boundingSphere) g.computeBoundingSphere();
+          const G2 = [];
+          let last = null;
+          for (const x of d.O) {
+            if (!x) {
+              G2.push(last);
+              continue;
+            }
+            const h = new flat();
+            for (const k in A) h.setAttribute(k, A[k]);
+            const b = new T.BufferAttribute(x, 1);
+            b.onUpload(free);
+            h.setIndex(b);
+            h.boundingSphere = g.boundingSphere;
+            h.boundingBox = g.boundingBox;
+            h.userData = g.userData;
+            G2.push((last = h));
+          }
+          for (const m of j.l) {
+            m.geometry = G2[0];
+            if (G2[3] !== G2[0] && !far2.some((f) => f[0] === m) && !m.isInstancedMesh) {
+              m.updateWorldMatrix(true, false);
+              LITE.l.push({
+                m,
+                g: G2,
+                c: g.boundingSphere.center.clone().applyMatrix4(m.matrixWorld),
+                r: g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis(),
+                mv: LITE.moves(m),
+              });
+            } else if (m.isInstancedMesh && G2[3] !== G2[0] && m.boundingSphere && !far2.some((f) => f[0] === m))
+              LITE.l.push({ m, g: G2, c: m.boundingSphere.center, r: m.boundingSphere.radius });
+          }
+          for (const f of far2) {
+            if (f[1] === g) f[1] = G2[0];
+            if (f[2] === g) f[2] = G2[0];
+          }
+          for (const l of LITE.l) if (l.at) l.g = l.g.map((x) => (x === g ? G2[0] : x));
+          LITE.saved[0] += d.N;
+          LITE.saved[1] += d.M;
+          g.dispose();
+          dirty = 1;
+          i++;
+          setTimeout(next, small ? 24 : 8);
+        };
+        W.onerror = (e) => {
+          console.warn('Lighter shapes skipped', e.message);
+          LITE.on = 3;
+        };
+        next();
+      } catch (e) {
+        console.warn('Lighter shapes skipped', e);
+        LITE.on = 3;
+      }
+    },
+    // a hand-made simple version, for sets whose shapes are too basic for the optimiser
+    low(set, lo, d) {
+      for (const m of set)
+        if (m.boundingSphere)
+          LITE.l.push({ m, g: [m.geometry, lo, lo, lo], c: m.boundingSphere.center, r: m.boundingSphere.radius, at: d });
+    },
+    moves(m) {
+      for (let o = m; o; o = o.parent) if (boats.some((b) => b.g === o) || o === G.cop?.g || G.rivals?.some((r) => r.g === o)) return o;
+      return null;
+    },
+    // pick a version for each thing by how far it is; a quarter of them each frame
+    pick() {
+      const n = LITE.l.length,
+        k = (LITE.t = ((LITE.t || 0) + 1) % 4),
+        s = ((small ? 0.62 : 1) * (lv > 3 ? 1.5 : 1) * Math.tan(0.42)) / Math.tan((cam.fov * Math.PI) / 360),
+        p = cam.position;
+      for (let i = k; i < n; i += 4) {
+        const l = LITE.l[i];
+        if (l.mv) l.c.copy(l.mv.position);
+        const d = (l.c.distanceTo(p) - l.r) / s,
+          a = LITE.at,
+          v = l.at ? (d > l.at ? 1 : 0) : d > a[2] ? 3 : d > a[1] ? 2 : d > a[0] ? 1 : 0,
+          g = l.g[v];
+        if (l.m.geometry !== g) l.m.geometry = g;
+      }
+    },
+    // the reflection is wavy and brown, so it gets the simple versions
+    mirror(on) {
+      for (const l of LITE.l)
+        if (on) {
+          l.k = l.m.geometry;
+          if (l.k === l.g[0] || l.k === l.g[1]) l.m.geometry = l.g[2];
+        } else l.m.geometry = l.k;
+    },
+  };
+  // ---------- starting up: build in steps so the bar can move, then let the graphics chip prepare its programs in the background
+  const step1 = async (k, t) => {
+    const e = $('load');
+    if (e) {
+      e.querySelector('b').style.transform = `scaleX(${k})`;
+      if (t) e.firstChild.data = t;
+    }
+    await Promise.race([new Promise((r) => requestAnimationFrame(() => setTimeout(r))), new Promise((r) => setTimeout(r, 80))]);
+  };
+  // nothing can be pressed until it is built
+  $('bar').inert = true;
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (!ready) e.stopImmediatePropagation();
+    },
+    true,
+  );
+  cv.style.pointerEvents = 'none';
+  // Phones: big painted pictures at half size, and every painted canvas is emptied once the graphics chip has its copy. iPhones limit canvas memory.
+  function slim() {
+    const by = new Map();
+    sc.traverse((o) => {
+      for (const m of [].concat(o.material || []))
+        for (const k in m) {
+          const t = m[k];
+          if (t?.isTexture && t.image instanceof HTMLCanvasElement) {
+            let l = by.get(t.source);
+            if (!l) by.set(t.source, (l = new Set()));
+            l.add(t);
+          }
+        }
+    });
+    for (const [s, l] of by) {
+      const c = s.data;
+      if (small && c.width * c.height > 9e5) {
+        const d = document.createElement('canvas');
+        d.width = c.width >> 1;
+        d.height = c.height >> 1;
+        const x = d.getContext('2d');
+        x.imageSmoothingQuality = 'high';
+        x.drawImage(c, 0, 0, d.width, d.height);
+        c.width = c.height = 0;
+        s.data = d;
+        s.needsUpdate = true;
+      }
+      const left = new Set(l);
+      for (const t of l) {
+        const was = t.onUpdate;
+        t.onUpdate = () => {
+          was?.(t);
+          t.onUpdate = was;
+          left.delete(t);
+          if (!left.size)
+            setTimeout(() => {
+              const q = s.data;
+              if (q instanceof HTMLCanvasElement) q.width = q.height = 0;
+            }, 0);
+        };
+      }
+    }
+  }
+  async function warmUp() {
+    try {
+      if (!gl.getContext().getExtension('KHR_parallel_shader_compile')) return;
+      if (POST) {
+        fxSize();
+        gl.setRenderTarget(F.S);
+      }
+      const p = gl.compileAsync(sc, cam);
+      gl.setRenderTarget(null);
+      await Promise.race([p, new Promise((r) => setTimeout(r, 6000))]);
+    } catch (e) {
+      console.warn(e);
+    }
+  }
   Promise.all([img(MAP.height), img(MAP.ground)])
-    .then(([h, g]) => {
+    .then(async ([h, g]) => {
+      await step1(0.08);
       ground(h, g);
+      await step1(0.2);
       village();
       {
         const l = MAP.paths.map((p) => p.map((q) => [X(q[0]), Z(q[1])]));
         findShelters(l);
         planJetties(l);
       }
+      await step1(0.32);
       navgrid();
+      await step1(0.42);
       walks();
       city();
+      await step1(0.5, 'Painting the mosques…');
       landmarks();
+      await step1(0.76, 'Tuning the engines…');
       fleet();
       particles();
       boats.forEach((b) => moveBoat(b, 0, 0));
@@ -18363,10 +20077,17 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       detail(stored('ka-hd') == '1');
       clamp();
       setTime(16.6);
-      ready = 1;
-      $('load').remove();
+      await step1(0.86);
       G.init();
       G.init2();
+      slim();
+      await step1(0.93, 'Nearly there…');
+      if (!window.HOLD) await warmUp();
+      ready = 1;
+      $('bar').inert = false;
+      cv.style.pointerEvents = '';
+      $('load').remove();
+      setTimeout(() => LITE.start(), window.HOLD ? 0 : 900);
       window.KA = {
         WV,
         waveH,
@@ -18384,6 +20105,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         q: () => ({ lv, fps, weak, auto_ }),
         quality,
         tempo,
+        PH,
+        LITE,
+        SV,
         sc,
         NV,
         flood,

@@ -10,6 +10,15 @@ for (const file of ['three.min.js', 'map-data.js', 'app.js']) {
   if (code.includes('</script')) throw new Error(`${file} contains a closing script tag`);
   page = page.replace(tag, () => `<script>${code}</script>`);
 }
+// the two helpers that the page normally fetches later on
+const head = page.lastIndexOf('<script>');
+const safe = (code, file) => {
+  if (code.includes('</script')) throw new Error(`${file} contains a closing script tag`);
+  return code;
+};
+const meshopt = safe(await readFile(at('meshopt.js'), 'utf8'), 'meshopt.js');
+const jolt = safe(await readFile(at('jolt.js'), 'utf8'), 'jolt.js');
+page = page.slice(0, head) + `<script type="text/plain" id="meshopt">${meshopt}</script><script>${jolt}</script>` + page.slice(head);
 // one file has no icons or app description beside it
 page = page.replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n/g, '');
 await mkdir(at('dist/'), { recursive: true });

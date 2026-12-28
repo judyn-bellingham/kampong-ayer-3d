@@ -5,6 +5,8 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - Explore the village, change the time of day, and read about the landmarks.
 - Take a guided boat tour with seven stops.
 - Drive a water taxi. Passengers wait at 60 stops across the village. Each group shows where it wants to go and what it will pay: $2 a kilometre, $1 minimum, per person. They complain in Brunei Malay, fall in, and need rescuing. Forget their life jackets and the marine police will fine you.
+- Park beside the jetty, inside the painted bay. Stop too far out or crooked and people step into the river. A small picture shows how the boat lies. The Controls menu can turn this off.
+- People, handbags, chickens and broken planks fall and float with real physics. Boats that get rammed spin away.
 - Damage shows on the boat: scrapes, holes, a torn roof, smoke. Five floating workshops fix it.
 - Spend your money on two more boats, engines, armour, balance, paint, roofs and extras. Money and parts are kept in the browser.
 - Race three rivals on four courses for prize money.
@@ -38,14 +40,16 @@ To put it online with GitHub Pages: Settings, Pages, deploy from the `main` bran
 
 | | Laptop | Phone | Game controller |
 |---|---|---|---|
-| Go, brake | Up, Down or W, S | Go, Back | Right trigger or A, left trigger or B |
-| Steer | Left, Right or A, D | Arrows | Left stick |
-| Full power near houses | Shift | Boost | RB |
+| Go, brake | Up, Down or W, S | Throttle lever: it stays where you leave it | Right trigger or A, left trigger or B |
+| Steer | Left, Right or A, D | Rudder slider: it springs back to the middle | Left stick |
+| Full power near houses | Shift | Lever all the way up | RB |
 | Life jackets, flip the boat back | J | Orange button | Y |
 | Horn | Space | Horn | X |
 | Camera | C | View | |
 | Pause, carry on | P or Escape | Pause | Start (pause only) |
 | Sound | M | Mute | |
+
+Pause, then Controls, switches a phone back to Go, Back and arrow buttons.
 
 ## Files
 
@@ -55,8 +59,10 @@ To put it online with GitHub Pages: Settings, Pages, deploy from the `main` bran
 | `app.js` | The 3D village, the boat, the passengers and the police |
 | `map-data.js` | Houses, walkways, trees and ground heights |
 | `three.min.js` | three.js r160, the 3D library |
+| `jolt.js` | Jolt Physics, cut down to what the game uses. Loaded when you start driving |
+| `meshopt.js` | meshoptimizer's simplifier. Loaded after the village is on screen, and run in a worker |
 | `manifest.webmanifest`, `icon-*.png` | Let phones install the game as a full-screen app |
-| `tools/` | A local server and the one-file builder |
+| `tools/` | A local server, the one-file builder, and `tools/jolt`, which makes `jolt.js` |
 | `AUDIT.md` | Bugs and speed problems found, and what was done about each |
 
 `npm install` then `npm run lint` checks the code and the page.
@@ -65,6 +71,7 @@ To put it online with GitHub Pages: Settings, Pages, deploy from the `main` bran
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License. Anything built from `map-data.js` has to keep this credit.
 - [three.js](https://threejs.org), MIT licence, see `THREE-LICENSE.txt`.
+- [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js), MIT licence, and [meshoptimizer](https://github.com/zeux/meshoptimizer), MIT licence. The licence text is at the top of each file.
 - Colours and building styles follow photos on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Kampong_Ayer). No photos are included. Heights, hills and individual houses are estimates.
 - Fonts: Figtree and Sansita, loaded from Google Fonts.
 

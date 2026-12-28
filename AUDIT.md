@@ -97,9 +97,20 @@ Tools used: self-play for 28 minutes of game time, 5,000 random clicks, key pres
 - A timed shift never ended for a good driver. The extra time now shrinks with each trip. Tested.
 - A damaged save starts a fresh game instead of breaking. Tested with five broken saves.
 
+## Added in version 18
+
+- Physics (Jolt) for falling people, what they carry, planks and rammed boats. The full browser build is 3.24 MB; `jolt.js` is 0.68 MB, and it asks for 32 MB of memory in place of 128 MB. Without it the old simple falls still work.
+- Simpler shapes for far-away things (meshoptimizer), made in a worker after the village appears. Corners stored: 2.35 million before, 0.56 million now. Shape memory: 100 MB before, 40 MB now.
+- Triangles drawn at the start of a drive: 4.86 million before and 2.08 million now on a laptop at high quality, 1.71 million before and 1.12 million now on a phone in landscape. Pictures from six places look the same before and after.
+- About 140 MB of painted canvases are emptied once the graphics chip has its copy.
+- The village builds in steps, so a loading bar moves.
+- Thirteen stops floated free and two of those sat on land. Each is now a real landing or has a gangway to a walkway, wall or bank.
+- Docking has to be lined up. Tested at all 59 stops: nobody fell when parked properly, everybody fell when parked 2.2 m out and 29 degrees crooked.
+- Phone steering was compared with a simulated thumb that reacts 0.22 seconds late and shakes a little, 51 tries each. Parked well: rudder and lever 47, joystick 47, buttons 42. The joystick wandered furthest from the line on courses. This is a simulation, not a test with people.
+
 ## Known and not fixed
 
-- `app.js` is one file of about 18,000 lines. Splitting it into modules would make it easier to work on.
+- `app.js` is one file of about 19,000 lines. Splitting it into modules would make it easier to work on.
 - It uses the last three.js release that ships as a plain script. Moving to modules would allow upgrades.
 - Textures still take about 132 MB of graphics memory. Smaller tree and roof pictures would help old phones most.
 - There are no automated tests in this repository yet. The ones used here depend on the test machine.
