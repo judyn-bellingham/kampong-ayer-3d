@@ -11724,6 +11724,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         cam.setViewOffset(w, h, Math.round(s[0]), Math.round(s[1]), w, h);
         return;
       }
+      if (G.cine?.pot) {
+        if (narrow()) sy = h * 0.24;
+        else sx = -w * 0.17;
+      }
       if (G.shop) {
         const b = $('shop').getBoundingClientRect();
         if (b.width < w * 0.8) sx = ((b.left < w / 2 ? -1 : 1) * b.width) / 2;
@@ -12389,6 +12393,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       at: 0,
       met: 0,
       has: 0,
+      rv: [0, 0],
+      pm: 0,
+      pl: 0,
+      pw: 0,
     };
     try {
       const s = JSON.parse(stored(skey(i)) || 'null');
@@ -12407,6 +12415,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         // saves from before boats had names count as drivers who know what they are doing
         if (typeof s.name == 'string') d.name = s.name.slice(0, 16);
         d.car = Math.max(0, s.car | 0);
+        d.pm = s.pm ? 1 : 0;
+        d.pl = Math.max(0, s.pl | 0);
+        d.pw = Math.max(0, s.pw | 0);
+        if (Array.isArray(s.rv) && s.rv[0] > 0 && s.rv[1] >= s.rv[0] && s.rv[1] <= s.rv[0] * 5) d.rv = [s.rv[0] | 0, s.rv[1] | 0];
         d.at = +s.at || 0;
         d.met = s.met == null || s.met ? 1 : 0;
         d.has = 1;
@@ -12923,6 +12935,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     fridge: { sh: '#c8453b', tr: '#3b4048', cap: '#2f5f9a', sk: '#97674a', p: 120, stache: 1 },
     student: { sh: '#4d8fd6', tr: '#384254', hair: '#1c1512', sk: '#a06c48', p: 230, phones: 1 },
     ayam: { sh: '#e08aa6', tr: '#c96f90', scarf: '#f2c4d0', sk: '#b4835c', p: 310, skirt: 1 },
+    potong: { sh: '#7a2fc0', tr: '#f1ead8', cap: '#fbfaf4', sk: '#a8724a', p: 185, floral: 1, stache: 1, shades: 1 },
     skip: { sh: '#f3efe4', tr: '#39424d', cap: '#2a4d7c', sk: '#9a6a48', p: 150 },
     polis: { sh: '#26406e', tr: '#1c2b48', cap: '#16294c', sk: '#9c6d4a', p: 130, badge: 1 },
   };
@@ -13018,6 +13031,25 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         [box, '#1d1512', 0.15, 0.145, 0.035, 0.025, 0.022, 0.075, -0.3],
         [box, '#1d1512', 0.15, 0.145, -0.035, 0.025, 0.022, 0.075, 0.3],
       );
+    if (F.shades) {
+      H.push(
+        [box, '#0d0f12', 0.168, 0.238, 0, 0.03, 0.074, 0.25],
+        [box, '#0d0f12', 0.05, 0.25, 0.15, 0.2, 0.018, 0.012],
+        [box, '#0d0f12', 0.05, 0.25, -0.15, 0.2, 0.018, 0.012],
+        [box, '#14161a', 0.2, 0.292, 0, 0.12, 0.016, 0.2, 0, 0, -0.1],
+        [ball, '#ffd23f', 0.165, 0.335, 0, 0.02, 0.035, 0.035],
+      );
+      for (const s of [1, -1])
+        H.push(
+          [box, '#7fb4e8', 0.185, 0.255, s * 0.075, 0.004, 0.02, 0.05],
+          [box, '#1d1512', 0.165, 0.135, s * 0.05, 0.03, 0.04, 0.1, s * -0.25],
+          [ball, '#1d1512', 0.15, 0.155, s * 0.105, 0.022, 0.03, 0.022],
+        );
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 8) * Math.PI - Math.PI / 2;
+        B.push([ball, '#ffd23f', 0.1 + Math.cos(a) * 0.09, 0.46 - Math.cos(a) * 0.12, Math.sin(a) * 0.11, 0.018, 0.018, 0.018]);
+      }
+    }
     if (F.specs)
       for (const s of [1, -1]) H.push([new T.TorusGeometry(0.056, 0.008, 6, 16).rotateY(Math.PI / 2), '#20242a', 0.166, 0.235, s * 0.06]);
     if (F.scarf)
@@ -13792,6 +13824,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       if (!G.on || G.paused) return;
       if (G.wk) return G.tap();
       G.toot(SV.ex.ayam);
+      if (!G.tour && !G.race) TX.horn();
       for (const p of walkers) {
         const [x, z] = at(p.q, p.s);
         if (Math.hypot(x - G.x, z - G.z) < 60) p.j = 1.4;
@@ -13982,8 +14015,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       hx = Math.cos(G.a);
       hz = -Math.sin(G.a);
-      for (const b of [...boats, G.cop]) {
+      for (const b of [...boats, ...TX.on, G.cop]) {
         const law = b === G.cop;
+        if (b.nm && (G.mo || Math.abs(G.sp1) < 3.5)) continue;
         if (b.player || !b.g.visible || (law && b.k != 'pat' && !(b.k == 'leave' && b.t > 3))) continue;
         const p = b.g.position,
           dx = G.x - p.x,
@@ -14004,6 +14038,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               const v = Math.hypot(G.vx, G.vz),
                 c = Math.max(0, -(G.vx * dx + G.vz * dz) / q);
               if (c > 5 && PH.ram(b, -dx / q, -dz / q, c)) {
+                if (c > 11 && b === TX.pot) TX.spill(b, 'Everybody out! Fish them out and they’re yours');
                 G.vx += (dx / q) * c * 0.7;
                 G.vz += (dz / q) * c * 0.7;
                 G.sp1 *= Math.max(0.35, 1 - (c / v) * 0.55);
@@ -14195,6 +14230,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
       }
       G.people(dt, t);
+      if (!G.tour && !G.race) TX.step(dt, t);
       G.smoke(dt, t);
       if (G.fareT > 0 && (G.fareT -= dt) <= 0) $('fare').hidden = true;
       if (!G.tour) {
@@ -14227,7 +14263,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           G.pass ? G.land(s) : G.board(s);
         } else if (G.msgT < 0.3) G.say('Slow down to stop here', 0.6);
       }
-      const w = G.way();
+      const w = TX.hunt() || G.way();
       G.far = w[2];
       const wa = -Math.atan2(w[1], w[0]);
       G.wa = wa;
@@ -14474,7 +14510,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               ? 'Your shift is waiting.'
               : G.tour
                 ? 'The next stop can wait.'
-                : `You have ${money(SV.cash)}. Your game saves by itself.`,
+                : `You have ${money(SV.cash)}.${REV.avg(SV) ? ` Your passengers give you ${REV.avg(SV)} stars.` : ''} Your game saves by itself.`,
           [
             [
               'Carry on',
@@ -15263,6 +15299,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.fitInit();
       G.shopInit();
       G.raceInit();
+      TX.init();
       G.dmgInit();
       G.signs();
       G.ring0();
@@ -15276,6 +15313,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
     reset() {
       PH.clear();
+      TX.reset();
       for (const p of G.ppl) p.root.removeFromParent();
       G.ppl = [];
       for (const s of G.stops) {
@@ -15361,7 +15399,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       s.textContent = f(q[1]);
       e.append(b);
       if (q[1] != q[0]) e.append(s);
-      e.className = 'bub' + (p.n == 'polis' ? ' law' : '');
+      e.className = 'bub' + (p.n == 'polis' ? ' law' : p.n == 'potong' ? ' pot' : '');
       e.style.transform = 'translate(-999px,0)';
       $('bubs').append(e);
       const n = q[0].length;
@@ -15820,7 +15858,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     act() {
       if (!G.on || G.paused) return;
       if (G.wk) G.tap();
-      else G.jackets();
+      else if (!TX.win()) G.jackets();
     },
     // ---- the boat on the water: a heavy spring for roll, pitch and heave
     float(dt, t, v, pt) {
@@ -16652,6 +16690,24 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             }
           }
         }
+      } else if (c.k == 'bust') {
+        c.t += dt;
+        const B = c.bd,
+          o = c.sd * 3.6;
+        tx = B.x + Math.sin(B.a) * o;
+        tz = B.z + Math.cos(B.a) * o;
+        const D = Math.hypot(tx - c.x, tz - c.z);
+        sp = D < 14 ? D * 2.2 : Math.min(36, D * 1.6);
+        c.hd = Math.hypot(B.x - c.x, B.z - c.z) < 7.5 ? c.hd + dt : 0;
+        if (!c.hd && (c.sr = (c.sr || 0) - dt) < 0) {
+          c.sr = 0.42;
+          c.sn = !c.sn;
+          G.ding([c.sn ? 640 : 480], Math.min(0.05, 2.2 / Math.max(20, d)), 'triangle');
+        }
+        if (c.t > 24) {
+          c.k = 'leave';
+          c.t = 0;
+        }
       } else if (c.k == 'stop') {
         const o = c.sd * 3.4;
         tx = G.x + Math.sin(G.a) * o;
@@ -16685,11 +16741,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               G.pass.crew.splice(G.pass.crew.indexOf(q), 1);
               c.car.push(q);
             }
-            const f = 300 * lost.length;
+            const f = G.pass.spilt ? 0 : 300 * lost.length;
             G.pay(-f);
             G.resc++;
             G.talk(c.off, 'got', 1);
-            G.say(`The police rescued ${lost.length > 1 ? 'your passengers' : 'your passenger'}. That’s ${money(f)}`, 3.5);
+            G.say(`The police rescued ${lost.length > 1 ? 'your passengers' : 'your passenger'}.${f ? ` That’s ${money(f)}` : ''}`, 3.5);
             if (!G.pass.crew.length) {
               G.pass = null;
               G.offer();
@@ -16733,7 +16789,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             else if (ok(c.x, c.z + uz)) c.z += uz;
             c.jam = (c.jam || 0) + dt;
             if (c.k == 'leave') c.a += dt * 2.4;
-            else if (c.jam > 1.5 && T0.length > 3) {
+            else if (c.jam > 1.5 && T0.length > 3 && c.k != 'bust') {
               c.jam = 0;
               let b = 0,
                 m = 1e9;
@@ -16753,7 +16809,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             }
           }
         }
-        const wa = c.k != 'leave' && d < 12 && c.k != 'fetch' ? G.a : -Math.atan2(dz, dx);
+        const wa =
+          c.k == 'bust' && D < 5 ? c.bd.a : c.k != 'leave' && c.k != 'bust' && d < 12 && c.k != 'fetch' ? G.a : -Math.atan2(dz, dx);
         if (D > 0.3 || d < 12) c.a += angD(c.a, wa) * Math.min(1, dt * 3.5);
         if (d < 3.1 && c.k != 'pat') {
           const q = 3.1 / Math.max(0.2, d),
@@ -16776,7 +16833,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         Math.min(0.1, c.v * 0.003) + (waveH(c.x + hx * 3, c.z + hz * 3) - h) * 0.3,
       );
       c.g.wake.visible = c.v > 4;
-      const on = c.k == 'chase' || c.k == 'stop' || c.k == 'fetch',
+      const on = c.k == 'chase' || c.k == 'stop' || c.k == 'fetch' || c.k == 'bust',
         f = Math.sin(t * 7) > 0;
       c.lr.material.emissiveIntensity = on && f ? 3 : 0.15;
       c.lb.material.emissiveIntensity = on && !f ? 3.4 : 0.15;
@@ -16961,25 +17018,28 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           G.gl = `Rescue ${wet.length} ${wet.length > 1 ? 'passengers' : 'passenger'} · ${Math.round(Math.hypot(wet[0].root.position.x - G.x, wet[0].root.position.z - G.z))} m`;
         else if (G.cop.k == 'chase') G.gl = 'Stop for the police';
         else if (G.dk) G.gl = G.dk.k == 'board' ? 'Passengers boarding' : 'Passengers getting off';
+        else if (TX.hot) G.gl = `Catch Kapten Potong · ${Math.round(TX.pot.dp / 10) * 10} m`;
         else if (P)
           G.gl = `Take ${P.crew.length > 1 ? P.crew.length + ' passengers' : 'passenger'} to ${P.to.n} · ${Math.round(G.far / 10) * 10} m · ${money(P.each * P.crew.length)}`;
       }
       {
         const q = !G.busy();
-        G.arrow.visible = q;
+        G.arrow.visible = q && !(TX.hot && TX.pot.dp < 24);
         G.dots.visible = q;
       }
       const a = $('act'),
         nd = G.need().length,
         up = G.wk && G.wk.ph == 'up',
-        sh = !G.paused && (up || (nd && !G.busy()));
+        tx = !up && !nd && TX.can(TX.pot),
+        sh = !G.paused && (up || tx || (nd && !G.busy()));
       a.hidden = !sh;
       if (sh) {
-        const s = up ? `Flip it back! ${G.wk.n}/6` : `Give life jackets (${nd})`;
+        const s = up ? `Flip it back! ${G.wk.n}/6` : tx ? 'Win them back!' : `Give life jackets (${nd})`;
         if (a.firstChild.textContent != s) a.firstChild.textContent = s;
         cls('act', 'flip', !!up);
       }
       G.tags();
+      TX.tags();
       for (let i = G.bub.length - 1; i >= 0; i--) {
         const b = G.bub[i];
         if (G.clock > b.t || !b.p.root.parent || !b.p.root.visible) {
@@ -17006,9 +17066,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           if (o.y && Math.abs(o.y - y) < b.h + 6 && Math.abs(o.x - x) < (o.w + b.w) / 2) y = o.y - o.h - 8;
         }
         {
-          const R = G.msgT > 0 && !$('msg').hidden ? (G.msgR ??= $('msg').getBoundingClientRect()) : null;
-          if (R && y > R.top - 10 && y - b.h < R.bottom + 6 && x + b.w / 2 > R.left && x - b.w / 2 < R.right)
+          const R = G.tR;
+          if (R && R.height > 4 && y > R.top - 10 && y - b.h < R.bottom + 6 && x + b.w / 2 > R.left && x - b.w / 2 < R.right)
             y = R.top - 12 - b.h > (small ? 150 : 64) ? R.top - 12 : R.bottom + b.h + 8;
+        }
+        for (let j = i + 1; j < G.bub.length; j++) {
+          const o = G.bub[j];
+          if (o.y && y > o.y - o.h - 4 && y - b.h < o.y + 4 && Math.abs(o.x - x) < (o.w + b.w) / 2) y = o.y + b.h + 8;
         }
         b.x = x;
         b.y = y;
@@ -17039,6 +17103,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           q.stroke();
         };
       for (const p of wet) dot(p.root.position.x, p.root.position.z, '#ff7a1f', 8);
+      if (!G.race)
+        for (const d of TX.all) {
+          if (d.st == 'off') continue;
+          const P = d === TX.pot;
+          if (P || Math.max(Math.abs(d.x - G.x), Math.abs(d.z - G.z)) * z < W / 2 - 12)
+            dot(d.x, d.z, d.col, P ? 9 + 2 * Math.sin(G.clock * 7) : 6);
+        }
       if (G.cop.k != 'off') dot(G.cop.x, G.cop.z, '#2459c9', 7);
       if (!G.race) {
         const s = G.nearShop();
@@ -17110,6 +17181,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             ...(G.sunk ? [['Sank the boat', G.sunk]] : []),
             ...(G.resc ? [['Police rescues', G.resc]] : []),
             ['Police fines', G.fines],
+            ...(TX.stole ? [['Stolen by Kapten Potong', TX.stole]] : []),
+            ...(TX.won ? [['Won back from him', TX.won]] : []),
           ],
         },
       );
@@ -18127,6 +18200,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           (m <= 36 ? Math.round(base / 20) * 10 : 0) + Math.round((((p.slips || 0) / n) * base) / 40) * 10,
         );
       SV.car += n;
+      REV.ride(p);
       G.pay(base - cut + tip);
       G.done += n;
       G.ding(cut ? [300, 240] : [620, 780, 1040]);
@@ -18216,6 +18290,1593 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       for (; k < T0.length; k++) T0[k].e.hidden = true;
     },
   });
+  // ---------- the other taxi drivers: what they shout. Kapten Potong is the one who cuts in ("potong" means to cut)
+  Object.assign(LINES, {
+    pgo: [
+      ['Murah! Murah! Sini bah!', 'Cheap! Cheap! Over here!'],
+      ['Penumpang siapa ani? Penumpang ku!', 'Whose passengers are these? Mine!'],
+      ['Ke tepi! Teksi nombor satu kan lalu!', 'Move over! Taxi number one coming through!'],
+      ['Jangan naik dengan ia, bocor parahunya!', 'Don’t ride with that one, the boat leaks!'],
+      ['Aircond ada! …Angin bah.', 'I have air-con! …It’s the wind.'],
+      ['Lambat kita! Lambat!', 'You’re slow! So slow!'],
+    ],
+    pwin: [
+      ['Lambat kita, bos! Bah bye!', 'Too slow, boss! Bye bye!'],
+      ['Terima kasih jagakan penumpang ku!', 'Thanks for looking after my passengers!'],
+      ['Nama pun Potong, bos.', 'The name’s Potong, boss. It means “cut in”.'],
+      ['Jangan nangis, basah karang.', 'Don’t cry, you’ll get wet.'],
+      ['Rezeki jangan ditolak!', 'Never say no to good luck!'],
+      ['Esok ku datang lagi ah!', 'I’ll be back tomorrow!'],
+    ],
+    plose: [
+      ['Eh! Penumpang ku tu!', 'Eh! Those were MY passengers!'],
+      ['Tipu! Kita curi start!', 'Cheating! You started early!'],
+      ['Ku lapur ke ketua kampung!', 'I’m telling the village head!'],
+      ['Mama! Ia ambil penumpang ku!', 'Mum! They took my passengers!'],
+      ['Rambut ku kusut pasal kita!', 'You’ve messed up my hair!'],
+      ['Ku biarkan saja bah tadi.', 'I let you have that one.'],
+    ],
+    pback: [
+      ['Oi! Pencuri! …Eh.', 'Oi! Thief! …Oh, wait.'],
+      ['Balik! Ku bagi gula-gula!', 'Come back! I’ll give you sweets!'],
+      ['Inda aci! INDA ACI!', 'No fair! NO FAIR!'],
+      ['Nanti kita! Ku panggil mama ku!', 'Just you wait! I’m calling my mum!'],
+    ],
+    plook: [
+      ['Tengok ku! Inda payah pagang!', 'Look at me! No hands!'],
+      ['Selfie dulu! Kapten paling ensem!', 'Selfie time! Handsomest captain ever!'],
+      ['Bah, tengok ku laju…', 'Now watch how fast I…'],
+    ],
+    pcrash: [
+      ['Siapa letak tiang di sini?!', 'Who put a post here?!'],
+      ['Cermin mata ku! Mahal tu!', 'My sunglasses! Those were expensive!'],
+      ['ADUI! Inda sakit pun.', 'OW! Didn’t even hurt.'],
+    ],
+    pbust: [
+      ['Jaket? Habis stok, tuan.', 'Life jackets? Out of stock, officer.'],
+      ['Ani semua keluarga ku, tuan!', 'They’re all my family, officer!'],
+      ['Ku pun baru jumpa parahu ani, tuan.', 'I only just found this boat, officer.'],
+    ],
+    pask: [
+      ['Potong! Kita lagi! Mana jaket?', 'Potong! You again! Where are the jackets?'],
+      ['Lesen? Ani kad perpustakaan bah.', 'Licence? This is a library card.'],
+    ],
+    pbuzz: [
+      ['Potong sikit, bos!', 'Just cutting in, boss!'],
+      ['Cuci parahu parcuma!', 'Free boat wash!'],
+      ['Laju sikit, nini!', 'Speed up, grandma!'],
+      ['Tid tid! Sori, inda nampak!', 'Beep beep! Sorry, didn’t see you!'],
+    ],
+    phorn: [
+      ['Hon saja kuat!', 'All horn, no speed!'],
+      ['Apa pandang-pandang?', 'What are you looking at?'],
+      ['Hon ku lagi sadap!', 'My horn sounds better!'],
+    ],
+    left: [
+      ['Sori bos, ia lagi murah!', 'Sorry boss, he’s cheaper!'],
+      ['Ia janji bagi air kotak!', 'He promised us a juice box!'],
+      ['Inda sanggup menunggu bah!', 'We couldn’t wait any longer!'],
+    ],
+    regret: [
+      ['Tulung! Ia membawa pakai lutut!', 'Help! He’s steering with his knees!'],
+      ['Bos! Ambil kami balik!', 'Boss! Take us back!'],
+      ['Ia menyanyi dari tadi!', 'He hasn’t stopped singing!'],
+      ['Jaket pun indada!', 'He doesn’t even have life jackets!'],
+      ['Menyesal ku bah!', 'I regret this so much!'],
+    ],
+    again: [
+      ['Syukur! Parahu kita wangi.', 'Thank goodness! Your boat smells nice.'],
+      ['Inda lagi ku naik dengan ia!', 'I’m never riding with him again!'],
+      ['Ia suruh kami menolak parahunya!', 'He made us push his boat!'],
+      ['Air kotak pun indada…', 'There wasn’t even any juice…'],
+    ],
+    soak: [
+      ['Basah bah! Siapa tu?!', 'We’re soaked! Who was that?!'],
+      ['Kapten Potong lagi…', 'Kapten Potong again…'],
+      ['Baju raya ku!', 'My Raya clothes!'],
+    ],
+    hey: [
+      ['Bah, hati-hati!', 'Go carefully!'],
+      ['Awal kita hari ani!', 'You’re out early today!'],
+      ['Banyak penumpang kah?', 'Many passengers today?'],
+    ],
+    robbed: [
+      ['Eh! Penumpang ku tu!', 'Eh! Those are my passengers!'],
+      ['Kita pun jadi Potong kah?', 'So you’re a Potong now too?'],
+    ],
+    rest: [
+      ['Kopi dulu bah. Lima minit.', 'Coffee first. Five minutes.'],
+      ['Alum habis cawan ani.', 'I haven’t finished this cup.'],
+    ],
+    stuck: [
+      ['Bang, jalan tah bah!', 'Come on, let’s GO!'],
+      ['Sudah tiga cawan!', 'That’s his third cup!'],
+    ],
+  });
+  {
+    const o = {
+      nini: {
+        hey: [
+          ['Hati-hati, cucu!', 'Careful, dear!'],
+          ['Ke tepi, cucu! Nini kan lalu!', 'Move over, dear! Grandma’s coming through!'],
+        ],
+        robbed: [['Eh, cucu! Penumpang nini tu!', 'Eh, dear! Those are Grandma’s passengers!']],
+        kuih: [['Nah, kuih. Makan dulu.', 'Here, have some kuih. Eat first.']],
+      },
+      office: {
+        hey: [
+          ['Kopi?', 'Coffee?'],
+          ['Santai saja, bos.', 'Take it easy, boss.'],
+        ],
+        robbed: [['Bah, ambil tah. Ku masih minum.', 'Fine, take them. I’m still drinking.']],
+      },
+      ayam: {
+        hey: [
+          ['Bok bok! Ke tepi!', 'Bok bok! Out of the way!'],
+          ['Ayam ku yang membawa ani!', 'My chicken is the one driving!'],
+        ],
+        robbed: [['Ayam ku marah tu!', 'My chicken is furious!']],
+      },
+    };
+    for (const n in o)
+      for (const k in o[n]) {
+        const w = (OWN[n] ??= {});
+        w[k] = (w[k] || []).concat(o[n][k]);
+      }
+    LINES.kuih = o.nini.kuih;
+  }
+  // ---------- what passengers write after a ride
+  const REVS = {
+    5: [
+      ['Inda karam. Lima bintang!', 'Didn’t sink. Five stars!'],
+      ['Rambut ku masih kamas!', 'My hair is still neat!'],
+      ['Sampai sebelum nasi ku sajuk.', 'Got here before my rice went cold.'],
+      ['Tidur ku sekajap. Bangun, sudah sampai.', 'I dozed off and woke up there.'],
+      ['Parahu wangi. Skipper pun wangi.', 'The boat smells nice. So does the skipper.'],
+    ],
+    4: [
+      ['Bagus. Cuma indada wifi.', 'Good. No wifi, though.'],
+      ['Siuk! Tapi ombak masuk mulut ku.', 'Fun! But a wave went in my mouth.'],
+      ['Bulih tahan, macam masakan laki ku.', 'Not bad, like my husband’s cooking.'],
+    ],
+    3: [
+      ['Sampai jua. Jantung ku alum.', 'I’ve arrived. My heart hasn’t yet.'],
+      ['Bulih tah. Mama ku lagi laju.', 'It’ll do. My mum is faster.'],
+      ['Tiga bintang. Dua untuk pemandangan.', 'Three stars. Two are for the view.'],
+    ],
+    2: [
+      ['Satu untuk jaket, satu pasal inda karam.', 'One for the jacket, one for not sinking.'],
+      ['Pinggang ku pun kan ke bengkel.', 'My back needs the workshop too.'],
+    ],
+    1: [
+      ['Satu bintang pasal inda bulih kosong.', 'One star, because zero isn’t allowed.'],
+      ['Basah. Takut. Lapar.', 'Wet. Scared. Hungry.'],
+      ['Ayam ku pun inda mau naik lagi.', 'Even my chicken won’t ride again.'],
+    ],
+    wet: [
+      ['Mandi sungai parcuma!', 'Free river bath included!'],
+      ['Naik parahu, turun beranang.', 'Got on a boat, got off swimming.'],
+      ['Jumpa ikan. Ikan kirim salam.', 'Met a fish. The fish says hello.'],
+    ],
+    pot: [
+      ['Skipper ani kacau periuk nasi ku.', 'This skipper is messing with my rice pot.'],
+      ['Parahu lambat. Skipper inda ensem.', 'Slow boat. Skipper not handsome.'],
+      ['Kapten Potong lagi bagus. Yang banar, urang biasa.', 'Kapten Potong is much better. Signed, a normal person.'],
+      ['Ku nangis di rumah pasal kita.', 'I cried at home because of you.'],
+    ],
+  };
+  const REV = {
+    h: 0,
+    show(n, q, who, bad) {
+      const e = $('rev'),
+        s = e.children;
+      s[0].textContent = '★'.repeat(n) + '☆'.repeat(5 - n);
+      s[0].setAttribute('aria-label', `${n} out of 5 stars`);
+      s[1].textContent = q[0];
+      s[2].textContent = q[1];
+      s[3].textContent = who;
+      e.classList.toggle('bad', !!bad);
+      e.hidden = false;
+      REV.h = G.clock + 6;
+    },
+    // how the ride went, in stars
+    ride(p) {
+      const m = p.mood,
+        n = Math.max(1, Math.min(5, (m > 84 ? 5 : m > 64 ? 4 : m > 44 ? 3 : m > 24 ? 2 : 1) - (p.fell || p.slips ? 1 : 0))),
+        l = (p.fell || p.slips) && Math.random() < 0.6 ? REVS.wet : REVS[n];
+      SV.rv[0]++;
+      SV.rv[1] += n;
+      save();
+      const q = pick1(l.filter((q) => q !== REV.l)),
+        who =
+          {
+            nini: 'somebody’s nini',
+            cikgu: 'a teacher',
+            office: 'an office worker',
+            tourist: 'a tourist',
+            nelayan: 'a fisherman',
+            fridge: 'the man with the fridge',
+            student: 'a student',
+            ayam: 'the lady with the chicken',
+          }[p.crew[0]?.n] || 'a passenger';
+      REV.l = q;
+      TX.after(2.8, () => REV.show(n, q, who));
+    },
+    avg: (s) => (s.rv[0] ? (s.rv[1] / s.rv[0]).toFixed(1) : ''),
+    step() {
+      if (REV.h && (G.clock > REV.h || G.clock < REV.h - 9)) {
+        REV.h = 0;
+        $('rev').hidden = true;
+      }
+    },
+  };
+  // ---------- the other taxi drivers. Three honest ones work all day; Kapten Potong turns up to steal whoever you were about to pick up
+  const TX = {
+    up: 0,
+    all: [],
+    on: [],
+    q: [],
+    wait: [],
+    hot: null,
+    hotT: 0,
+    next: 0,
+    nb: 0,
+    ease: 0,
+    stole: 0,
+    won: 0,
+    beat: 0,
+    tries: 0,
+    job: null,
+    init() {
+      const v = makeRival('potong', '#efb51d', '#5a1c96');
+      sc.add(v.g);
+      TX.dress(v.g);
+      const D = (r, id, nm, top, col) => ({
+        id,
+        nm,
+        top,
+        col,
+        g: r.g,
+        p: r.p,
+        who: r.p,
+        crew: [],
+        st: 'off',
+        x: 0,
+        z: 0,
+        a: 0,
+        v: 0,
+        rk: 0,
+        t: 0,
+        dp: 1e9,
+        far: true,
+        hc: 0,
+        tc: 0,
+      });
+      const [n, o, a] = G.rivals;
+      TX.all = [
+        D(n, 'nini', 'Nini Nitro', 25, '#ff7fb5'),
+        D(o, 'kopi', 'Abang Kopi', 13, '#c98a4e'),
+        D(a, 'ayam', 'Si Ayam Turbo', 19, '#ffd23f'),
+        (TX.pot = D(v, 'pot', 'Kapten Potong', 24, '#b06bff')),
+      ];
+      for (const d of TX.all) {
+        const e = EL('div', 'drv', d.nm);
+        e.hidden = true;
+        e.style.setProperty('--c', d.col);
+        $('bubs').append(e);
+        d.e = e;
+      }
+    },
+    // his boat: a sign he made himself, two loudspeakers and a lucky duck
+    dress(g) {
+      const st = tex(512, 150, (c, w, h) => {
+          c.fillStyle = '#5a1c96';
+          c.fillRect(0, 0, w, h);
+          c.fillStyle = '#ffd23f';
+          for (let i = 0; i < 26; i++)
+            for (const y of [11, h - 11]) {
+              c.beginPath();
+              c.arc(12 + i * 19.5, y, 5.5, 0, 7);
+              c.fill();
+            }
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillStyle = '#fff';
+          c.font = '66px Shrikhand, Georgia, serif';
+          c.fillText('Teksi No. 1', w / 2, h * 0.44);
+          c.fillStyle = '#ffd23f';
+          c.font = '700 25px "Barlow Semi Condensed", sans-serif';
+          c.fillText('★★★★★ says Kapten Potong', w / 2, h * 0.77);
+        }),
+        m = new T.MeshStandardMaterial({ map: st, emissiveMap: st, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.5 });
+      for (const s of [1, -1]) {
+        const q = new T.Mesh(new T.PlaneGeometry(3, 0.88), m);
+        q.position.set(-0.55, 2.62, s * 0.05);
+        if (s < 0) q.rotation.y = Math.PI;
+        g.add(q);
+      }
+      const L = [[box, '#ffd23f', -0.55, 2.62, 0, 3.12, 1, 0.07]];
+      for (const x of [-1.9, 0.8]) L.push([cyl(0.035, 0.035, 1.7, 8), '#d9dde0', x, 1.75, 0]);
+      for (const s of [1, -1])
+        L.push(
+          [new T.ConeGeometry(0.24, 0.42, 14).rotateZ(Math.PI / 2), '#e9ecee', 1.15, 2.35, s * 0.3],
+          [cyl(0.05, 0.05, 0.2, 8).rotateZ(Math.PI / 2), '#3a4046', 0.9, 2.35, s * 0.3],
+        );
+      L.push(
+        [ball, '#ffd23f', 5.15, 1.52, 0, 0.2, 0.15, 0.16],
+        [ball, '#ffd23f', 5.32, 1.74, 0, 0.12, 0.12, 0.12],
+        [new T.ConeGeometry(0.05, 0.12, 8).rotateZ(-Math.PI / 2), '#f0762a', 5.47, 1.73, 0],
+        [ball, '#14161a', 5.4, 1.78, 0.07, 0.02, 0.02, 0.02],
+        [ball, '#14161a', 5.4, 1.78, -0.07, 0.02, 0.02, 0.02],
+      );
+      const o = new T.Mesh(fuse(L), rigM);
+      o.castShadow = true;
+      g.add(o);
+    },
+    after(s, f) {
+      TX.wait.push([s, f]);
+    },
+    reset() {
+      for (const d of TX.all) {
+        for (const p of d.crew) p.root.removeFromParent();
+        d.crew = [];
+        d.job = d.tg = d.path = null;
+        d.st = 'off';
+        d.ram = null;
+        d.rk = 0;
+        d.g.visible = false;
+        d.e.hidden = true;
+      }
+      for (const s of G.stops) s.cl = null;
+      TX.up = 0;
+      TX.on = [];
+      TX.q = [];
+      TX.wait = [];
+      TX.job = null;
+      TX.hot = null;
+      REV.h = 0;
+      $('rev').hidden = true;
+    },
+    begin() {
+      TX.up = 1;
+      TX.stole = TX.won = TX.beat = TX.tries = 0;
+      TX.next = G.clock + (SV.pm ? 16 : 6);
+      TX.nb = G.clock + 40;
+      const l = G.stops.filter((s) => !s.only);
+      for (const d of TX.all) {
+        if (d === TX.pot) continue;
+        const f = l.filter((s) => {
+            const q = Math.hypot(s.x - G.x, s.z - G.z);
+            return q > 150 && q < 800;
+          }),
+          s = pick1(f.length ? f : l),
+          k = cell(s.x, s.z, 20);
+        if (k < 0) continue;
+        [d.x, d.z] = cellXY(k);
+        d.a = Math.random() * 6;
+        d.v = 0;
+        d.st = 'idle';
+        d.t = 0.5 + Math.random() * 5;
+      }
+    },
+    // ---- finding the way: a search spread over many frames, so nothing stutters
+    ask(d, x, z) {
+      d.path = null;
+      d.i = 0;
+      d.rq = (d.rq || 0) + 1;
+      TX.q.push({ d, n: d.rq, x, z });
+    },
+    search() {
+      const A = (TX.A ??= ((n) => ({ g: new Int32Array(n), s: new Uint16Array(n), f: new Uint8Array(n), id: 0 }))(NV.v.length)),
+        { v, nb, at, c, w, cw } = NV;
+      let J = TX.job;
+      if (!J) {
+        let q;
+        while ((q = TX.q.shift()) && q.n != q.d.rq);
+        if (!q) return;
+        const a = cell(q.d.x, q.d.z, 20),
+          b = cell(q.x, q.z, 20);
+        if (a < 0 || b < 0) {
+          q.d.path = [];
+          return;
+        }
+        if (++A.id > 65000) {
+          A.s.fill(0);
+          A.id = 1;
+        }
+        J = TX.job = { q, a, b, bx: b % cw, by: (b / cw) | 0, H: [], F: [] };
+        A.g[a] = 0;
+        A.s[a] = A.id;
+        TX.push(J, a, 0);
+      }
+      if (J.q.n != J.q.d.rq) {
+        TX.job = null;
+        return;
+      }
+      for (let n = small ? 700 : 2200; n > 0; n--) {
+        const k = TX.pop(J);
+        if (k < 0) {
+          J.q.d.path = [];
+          TX.job = null;
+          return;
+        }
+        if (k == J.b) {
+          const P = [];
+          for (let q = k, i = 0; q != J.a && i < 4000; i++) {
+            P.push(cellXY(q));
+            q -= nb[A.f[q]];
+          }
+          J.q.d.path = P.reverse();
+          J.q.d.i = 0;
+          TX.job = null;
+          return;
+        }
+        const g = A.g[k],
+          p = at[k];
+        for (let i = 0; i < 8; i++) {
+          const m = k + nb[i];
+          if (!v[m]) continue;
+          const s = pace(v[m]),
+            e = g + (i < 4 ? s : (s * 1.42 + 0.5) | 0);
+          if (A.s[m] == A.id && A.g[m] <= e) continue;
+          const r = at[m];
+          if (c[((((p / w) | 0) + ((r / w) | 0)) >> 1) * w + (((p % w) + (r % w)) >> 1)] < 5) continue;
+          A.g[m] = e;
+          A.s[m] = A.id;
+          A.f[m] = i;
+          const dx = Math.abs((m % cw) - J.bx),
+            dy = Math.abs(((m / cw) | 0) - J.by);
+          TX.push(J, m, e + 6 * (Math.max(dx, dy) + 0.42 * Math.min(dx, dy)));
+        }
+      }
+    },
+    push(J, k, f) {
+      const H = J.H,
+        F = J.F;
+      let i = H.length;
+      H.push(k);
+      F.push(f);
+      while (i) {
+        const p = (i - 1) >> 1;
+        if (F[p] <= f) break;
+        H[i] = H[p];
+        F[i] = F[p];
+        i = p;
+      }
+      H[i] = k;
+      F[i] = f;
+    },
+    pop(J) {
+      const H = J.H,
+        F = J.F,
+        n = H.length - 1;
+      if (n < 0) return -1;
+      const r = H[0],
+        k = H.pop(),
+        f = F.pop();
+      if (n) {
+        let i = 0;
+        for (;;) {
+          let j = i * 2 + 1;
+          if (j >= n) break;
+          if (j + 1 < n && F[j + 1] < F[j]) j++;
+          if (F[j] >= f) break;
+          H[i] = H[j];
+          F[i] = F[j];
+          i = j;
+        }
+        H[i] = k;
+        F[i] = f;
+      }
+      return r;
+    },
+    // down the slope of the map that already leads to your passengers
+    slope(k, n = 1500) {
+      const P = [];
+      for (let i = 0; i < n && NV.d[k] > 0; i++) {
+        let b = k;
+        for (const o of NV.nb) if (NV.v[k + o] && NV.d[k + o] < NV.d[b]) b = k + o;
+        if (b == k) break;
+        k = b;
+        P.push(cellXY(k));
+      }
+      return P;
+    },
+    // ---- driving along the way; true at the end
+    drive(d, dt, top) {
+      const P = d.path;
+      if (!P) return false;
+      if (d.i >= P.length) return true;
+      const H = (p) => Math.hypot(p[0] - d.x, p[1] - d.z);
+      while (d.i < P.length && H(P[d.i]) < (d.far ? 6 : 3.6 + d.v * 0.07)) d.i++;
+      if (d.i >= P.length) return true;
+      let L = Math.min(P.length - 1, d.i + (d.far ? 1 : 2 + ((d.v * 0.16) | 0)));
+      if (!d.far) while (L > d.i && !seen(d.x, d.z, P[L][0], P[L][1])) L--;
+      let tx = P[L][0],
+        tz = P[L][1];
+      if (d.off) {
+        const o = d.off,
+          c = Math.sin(d.a) * o,
+          s = Math.cos(d.a) * o;
+        if (room(tx + c, tz + s) > 1.6) {
+          tx += c;
+          tz += s;
+        }
+      }
+      const dx = tx - d.x,
+        dz = tz - d.z,
+        D = Math.hypot(dx, dz) || 1,
+        da = angD(d.a, -Math.atan2(dz, dx)),
+        e = Math.abs(da),
+        r = room(d.x, d.z),
+        rest = (P.length - 1 - d.i) * 4.8 + D,
+        sp = Math.min(top, 6 + Math.max(0, r - 1.2) * 2.7, e > 1.1 ? 4 : e > 0.5 ? 10 : 99, 3.5 + rest * 0.6);
+      d.v += Math.max(-22 * dt, Math.min(10 * dt, sp - d.v));
+      const ta = Math.max(-2.6, Math.min(2.6, da * 3.4));
+      d.a += ta * dt;
+      d.tr = ta;
+      const b = Math.min(1, 0.35 + e),
+        mx = (Math.cos(d.a) * (1 - b) + (dx / D) * b) * d.v * dt,
+        mz = (-Math.sin(d.a) * (1 - b) + (dz / D) * b) * d.v * dt;
+      let x = d.x + mx,
+        z = d.z + mz;
+      if (d.dp < 6.4 && d.dp > 0.1 && !G.busy()) {
+        const f = ((6.4 - d.dp) / d.dp) * 0.35,
+          u = x + (d.x - G.x) * f,
+          w = z + (d.z - G.z) * f;
+        if (room(u, w) > 1.1) {
+          x = u;
+          z = w;
+        }
+      }
+      if (room(x, z) > 0.9 || room(x, z) >= r) {
+        d.x = x;
+        d.z = z;
+      } else {
+        const q = P[d.i],
+          s = Math.min(1, (Math.max(3, d.v * 0.5) * dt) / (H(q) || 1));
+        d.x += (q[0] - d.x) * s;
+        d.z += (q[1] - d.z) * s;
+        d.v *= 0.96;
+      }
+      if ((d.jt = (d.jt || 0) + dt) > 2.5) {
+        if (Math.hypot(d.x - (d.jx ?? 1e9), d.z - (d.jz ?? 1e9)) < 2) {
+          [d.x, d.z] = P[d.i];
+          d.i++;
+        }
+        d.jt = 0;
+        d.jx = d.x;
+        d.jz = d.z;
+      }
+      return false;
+    },
+    // beside the jetty: the same place you would park
+    berth(d, s) {
+      const q = G.quay(s),
+        E = q.pts[q.pts.length - 1],
+        u = q.u || [(d.x - s.x) / (Math.hypot(d.x - s.x, d.z - s.z) || 1), (d.z - s.z) / (Math.hypot(d.x - s.x, d.z - s.z) || 1)],
+        pa = -Math.atan2(u[1], u[0]) + Math.PI / 2;
+      for (const m of [0, 7, -7, 11, -11])
+        for (const o of [2, 2.7, 3.5, 4.6, 6])
+          for (const w of Math.abs(angD(d.a, pa)) < 1.6 ? [0, Math.PI, 0.35, -0.35] : [Math.PI, 0, 0.35, -0.35]) {
+            const x = E[0] + u[0] * o - u[1] * m,
+              z = E[2] + u[1] * o + u[0] * m,
+              a = pa + w;
+            if (Math.hypot(x - G.x, z - G.z) > 6.4 && !G.stuck(x, z, a)) return [x, z, a];
+          }
+      return [d.x, d.z, d.a];
+    },
+    pull(d, s) {
+      d.b = TX.berth(d, s);
+      d.fr = [d.x, d.z, d.a];
+      d.t = 0;
+    },
+    glide(d, dt) {
+      d.t += dt;
+      const k = Math.min(1, d.t / 1.3),
+        e = k * k * (3 - 2 * k),
+        [x, z, a] = d.fr,
+        b = d.b;
+      d.x = x + (b[0] - x) * e;
+      d.z = z + (b[1] - z) * e;
+      d.a = a + angD(a, b[2]) * e;
+      d.v = 2 * (1 - k);
+      return k >= 1;
+    },
+    trip(s) {
+      if (s.job) return s.job;
+      const l = G.stops.filter((q) => {
+          const m = Math.hypot(q.x - s.x, q.z - s.z);
+          return !q.only && q != s && m > 300 && m < 1500;
+        }),
+        to = pick1(l.length ? l : G.stops.filter((q) => !q.only && q != s)),
+        m = Math.max(300, Math.hypot(to.x - s.x, to.z - s.z) * 1.35);
+      return { to, m, each: G.fareFor(m) };
+    },
+    // ---- one driver, one frame
+    one(d, dt, t) {
+      if (d.st == 'off') return;
+      d.hc -= dt;
+      d.tc -= dt;
+      d.dp = Math.hypot(G.x - d.x, G.z - d.z);
+      d.far = d.dp > (small ? 200 : 340);
+      const pot = d === TX.pot;
+      if (d.ram) {
+        PH.sail(d, dt);
+        const q = d.g.position;
+        d.x = q.x;
+        d.z = q.z;
+        d.a = d.g.rotation.y;
+        d.v = 0;
+        if (!d.ram) {
+          d.rk = 0;
+          if (room(d.x, d.z) < 1) {
+            const k = cell(d.x, d.z, 20);
+            if (k >= 0) [d.x, d.z] = cellXY(k);
+          }
+          if (d.crew.length && d.job) {
+            d.st = 'carry';
+            TX.ask(d, d.job.to.x, d.job.to.z);
+          } else if (pot) TX.away(d);
+          else {
+            d.st = 'idle';
+            d.t = 2;
+            d.path = null;
+            if (d.tg) d.tg.cl = null;
+          }
+        }
+        TX.ride(d, dt, t);
+        TX.face(d, dt, t);
+        return;
+      }
+      const s = d.tg,
+        gone = s && (!s.crew || G.dk?.s === s);
+      if (d.st == 'idle') {
+        d.v *= Math.pow(0.2, dt);
+        if ((d.t -= dt) < 0) {
+          d.t = 4;
+          const aim = G.pass ? null : G.aim(),
+            l = G.stops
+              .filter((q) => q.crew && !q.cl && q !== aim && Math.hypot(q.x - G.x, q.z - G.z) > 170)
+              .sort((a, b) => Math.hypot(a.x - d.x, a.z - d.z) - Math.hypot(b.x - d.x, b.z - d.z))
+              .slice(0, 4);
+          if (l.length) {
+            d.tg = pick1(l);
+            d.tg.cl = d;
+            d.st = 'go';
+            TX.ask(d, d.tg.x, d.tg.z);
+          }
+        }
+      } else if (d.st == 'go') {
+        if (gone) TX.lost(d);
+        else if (TX.drive(d, dt, d.top * (d.k || 1))) {
+          d.st = 'dock';
+          TX.pull(d, s);
+        }
+        if (pot && d.dp < 75 && d.tc < 0 && d.st == 'go') {
+          d.tc = 5 + Math.random() * 3;
+          G.talk(d.p, 'pgo', 1);
+          TX.honk(d);
+        }
+      } else if (d.st == 'dock') {
+        if (gone) TX.lost(d);
+        else if (TX.glide(d, dt)) TX.load(d);
+      } else if (d.st == 'load') {
+        d.v = 0;
+        if (d.path && d.crew.every((p) => p.tx.k == 'sit')) {
+          d.st = 'carry';
+          d.t = 0;
+          d.br = d.id == 'kopi' ? 6 + Math.random() * 10 : 0;
+        }
+      } else if (d.st == 'carry') {
+        d.t += dt;
+        if (TX.drive(d, dt, pot ? Math.min(17, d.top) : d.top)) {
+          d.st = 'dock2';
+          TX.pull(d, d.job.to);
+        } else if (d.br && d.t > d.br && d.crew.length) {
+          d.st = 'rest';
+          d.br = 0;
+          d.t = 9 + Math.random() * 6;
+          if (d.dp < 70) G.talk(d.p, 'rest', 1);
+        } else if (pot) TX.fate(d, dt);
+      } else if (d.st == 'rest') {
+        d.v *= Math.pow(0.15, dt);
+        if (d.crew.length && d.dp < 60 && Math.random() < dt * 0.35) G.talk(pick1(d.crew), 'stuck');
+        if ((d.t -= dt) < 0 || !d.crew.length) d.st = d.crew.length ? 'carry' : 'idle';
+      } else if (d.st == 'dock2') {
+        if (TX.glide(d, dt)) {
+          d.st = 'drop';
+          const q = G.quay(d.job.to);
+          d.crew.forEach((p, i) => {
+            p.tx = { k: 'out', d: 0.3 + i * 0.7, t: 0, i: 1, pts: [...q.pts].reverse().map((e) => [...e]) };
+          });
+        }
+      } else if (d.st == 'drop') {
+        d.v = 0;
+        if (!d.crew.length) {
+          d.job = null;
+          if (pot) {
+            if (!G.pass || Math.random() < 0.5) TX.after(1.5, () => REV.show(1, pick1(REVS.pot), 'Kapten Potong, about you', 1));
+            TX.away(d);
+          } else {
+            d.st = 'idle';
+            d.t = 2 + Math.random() * 7;
+          }
+        }
+      } else if (d.st == 'bust') TX.busted(d, dt);
+      else if (d.st == 'buzz') {
+        const v = Math.abs(G.sp1);
+        d.off =
+          d.dp < 34
+            ? (d.sd ||=
+                room(G.x + Math.sin(G.a) * 5, G.z + Math.cos(G.a) * 5) > room(G.x - Math.sin(G.a) * 5, G.z - Math.cos(G.a) * 5)
+                  ? 4.6
+                  : -4.6)
+            : 0;
+        const end = TX.drive(d, dt, Math.max(20, v + 15));
+        if (!d.bz && d.dp < 9) TX.soak(d);
+        if (end || (d.bz && d.dp > 75) || (d.t += dt) > 30) {
+          d.off = 0;
+          TX.away(d);
+        }
+      } else if (d.st == 'away') {
+        d.t += dt;
+        const end = TX.drive(d, dt, d.top);
+        if (d.dp > 190 || end || d.t > 40) {
+          if (d.dp > 120 || d.t > 40 || !TX.sees(d.x, d.z)) {
+            d.st = 'off';
+            d.g.visible = false;
+            d.e.hidden = true;
+            for (const p of d.crew) p.root.removeFromParent();
+            d.crew = [];
+            return;
+          }
+          if (end && !TX.q.length && !TX.job) {
+            const q = pick1(G.stops);
+            TX.ask(d, q.x, q.z);
+          }
+        }
+      }
+      if (!pot && d.dp < 34 && d.tc < 0 && !G.busy() && (d.st == 'carry' || d.st == 'go') && Math.random() < dt * 0.5) {
+        d.tc = 24 + Math.random() * 20;
+        G.talk(d.p, 'hey');
+      }
+      if (pot && d.crew.length && d.st == 'carry' && d.dp < 55 && Math.random() < dt * 0.4) G.talk(pick1(d.crew), 'regret');
+      TX.ride(d, dt, t);
+      TX.show(d, dt, t);
+      TX.face(d, dt, t);
+    },
+    sees(x, z) {
+      const e = cam.matrixWorld.elements,
+        dx = x - cam.position.x,
+        dz = z - cam.position.z,
+        l = Math.hypot(dx, dz) || 1;
+      return (-e[8] * dx - e[10] * dz) / l / (Math.hypot(e[8], e[10]) || 1) > 0.62 && l < 260;
+    },
+    show(d, dt, t, now) {
+      const g = d.g;
+      g.visible = now || d.dp < (small ? 300 : 560);
+      if (!g.visible) return;
+      const h = waveH(d.x, d.z),
+        v = d.v,
+        tr = d.tr || 0;
+      g.position.set(d.x, -0.03 + h + Math.min(0.22, v * 0.007), d.z);
+      g.rotation.order = 'YXZ';
+      g.rotation.set(
+        -tr * Math.min(1, v / 25) * 0.12 + Math.sin(t * 2 + d.top) * 0.03,
+        d.a,
+        Math.min(0.07, v * 0.002) + Math.sin(t * 5 + d.top) * 0.012 * Math.min(1, v / 20),
+      );
+      g.wake.visible = v > 4;
+      g.motor.rotation.y = -tr * 0.25;
+    },
+    face(d, dt, t) {
+      if (!d.g.visible || d.dp > 130) return;
+      const p = d.p,
+        k = Math.min(1, dt * 10),
+        near = d.dp < 32,
+        ht = near ? Math.max(-1, Math.min(1, angD(d.a, -Math.atan2(G.z - d.z, G.x - d.x)))) : 0,
+        m = p.bb ? 0.02 + Math.abs(Math.sin(t * 15)) * 0.045 : 0.012,
+        sit = { l0: 1.45, l1: 1.45, s0: -1.45, s1: -1.4, m, ht };
+      pose(
+        p,
+        d.st == 'rest'
+          ? { ...sit, a0: 2.3 + Math.sin(t * 1.3) * 0.25, a1: 0.4, hd: 0.12 }
+          : d.ram
+            ? { ...sit, a0: 2.8 + Math.sin(t * 20) * 0.3, a1: 2.8 - Math.sin(t * 20) * 0.3, m: 0.07 }
+            : d === TX.pot && (p.bb || d.lk > 0)
+              ? { ...sit, a0: 2.5 + Math.sin(t * 9) * 0.5, a1: 2.2 + Math.sin(t * 7 + 1) * 0.5, o0: 0.6, o1: 0.6 }
+              : { ...sit, a0: 1.2, a1: p.bb ? 2.7 + Math.sin(t * 14) * 0.3 : 0.9, o1: p.bb ? 0.5 : 0.1 },
+        k,
+      );
+      if (p.prop) p.prop.rotation.z = Math.sin(t * (d.ram ? 24 : 6)) * 0.2;
+    },
+    // ---- the people in somebody else's boat
+    sit(d, p) {
+      d.g.add(p.root);
+      const s = SEAT[p.seat] || SEAT[3];
+      p.root.position.set(s[0], 0.79, s[1]);
+      p.root.rotation.set(0, 0, 0);
+      p.st = 'sit';
+      p.tx.k = 'sit';
+      if (d !== TX.pot) {
+        p.vest.visible = true;
+        p.vest.scale.setScalar(1);
+      }
+    },
+    ride(d, dt, t) {
+      const C = d.crew,
+        far = d.dp > (small ? 130 : 220);
+      for (let i = C.length - 1; i >= 0; i--) {
+        const p = C[i],
+          r = p.root,
+          x = p.tx,
+          k = Math.min(1, dt * 14);
+        p.t += dt;
+        x.t += dt;
+        if (x.k == 'in') {
+          if (d.far || x.t > 16) {
+            TX.sit(d, p);
+            continue;
+          }
+          r.visible = true;
+          if ((x.d -= dt) > 0) {
+            pose(p, { m: 0.02 }, k);
+            continue;
+          }
+          p.st = 'walk';
+          if (TX.walk(p, dt)) {
+            x.k = 'hop';
+            x.t = 0;
+            x.h = r.position.toArray();
+            p.st = 'hop';
+          }
+        } else if (x.k == 'hop' || x.k == 'down') {
+          const u = Math.min(1, x.t / 0.6),
+            h = x.h;
+          let q;
+          if (x.k == 'hop') {
+            const s = SEAT[p.seat] || SEAT[3];
+            d.g.updateMatrixWorld();
+            pv.set(s[0], 0.79, s[1]);
+            d.g.localToWorld(pv);
+            q = [pv.x, pv.y, pv.z];
+          } else q = x.to;
+          r.position.set(
+            h[0] + (q[0] - h[0]) * u,
+            h[1] + (q[1] - h[1]) * u + 4 * u * (1 - u) * (0.8 + Math.hypot(q[0] - h[0], q[2] - h[2]) * 0.1),
+            h[2] + (q[2] - h[2]) * u,
+          );
+          r.rotation.set(0, p.a, 0);
+          pose(p, { a0: 2.5, a1: 2.5, o0: 0.6, o1: 0.6, l0: 1.1, l1: 0.5, s0: -1.3, s1: -0.9, m: 0.05 }, k);
+          if (u >= 1) {
+            if (x.k == 'hop') {
+              TX.sit(d, p);
+              ringAt(d.x, d.z, 0.05);
+            } else {
+              x.k = 'path';
+              x.i = 1;
+              p.st = 'walk';
+            }
+          }
+        } else if (x.k == 'sit') {
+          r.visible = !far;
+          if (far) continue;
+          const w = d === TX.pot ? 0.75 : 0.15,
+            q = t * 1.9 + p.sd;
+          pose(
+            p,
+            {
+              l0: 1.45,
+              l1: 1.45,
+              s0: -1.45,
+              s1: -1.4,
+              a0: 0.75 + w * 1.5 + Math.sin(t * 11 + p.sd) * w * 0.4,
+              a1: 0.75 + w * 1.5 - Math.sin(t * 11 + p.sd) * w * 0.4,
+              o0: 0.12 + w * 0.4,
+              o1: 0.12 + w * 0.4,
+              sd: Math.sin(q * 1.7) * w * 0.16,
+              ht: Math.sin(q * 0.55) * 0.55,
+              m: p.bb ? 0.018 + Math.abs(Math.sin(t * 15)) * 0.045 : w > 0.5 ? 0.05 : 0.012,
+            },
+            k,
+          );
+        } else if (x.k == 'out') {
+          if (d.far) {
+            r.removeFromParent();
+            C.splice(i, 1);
+            continue;
+          }
+          if ((x.d -= dt) < 0) {
+            d.g.updateMatrixWorld();
+            r.getWorldPosition(pv);
+            G.set.add(r);
+            r.position.copy(pv);
+            p.a = d.a;
+            x.h = pv.toArray();
+            const e = x.pts[0];
+            x.to = [e[0], e[1] + HIP, e[2]];
+            x.k = 'down';
+            x.t = 0;
+            p.st = 'hop';
+            p.vest.visible = false;
+          }
+        } else if (x.k == 'path') {
+          if (TX.walk(p, dt)) {
+            x.k = 'bye';
+            x.t = 0;
+            p.st = 'bye';
+          }
+        } else {
+          pose(p, { a1: 2.6 + Math.sin(t * 8) * 0.4, o1: 0.3, m: 0.02 }, k);
+          if (x.t > 2.5 || d.far) {
+            r.removeFromParent();
+            C.splice(i, 1);
+          }
+        }
+      }
+    },
+    walk(p, dt) {
+      const x = p.tx,
+        g = x.pts[x.i],
+        r = p.root;
+      if (!g) return true;
+      const dx = g[0] - r.position.x,
+        dy = g[1] + HIP - r.position.y,
+        dz = g[2] - r.position.z,
+        hz = Math.hypot(dx, dz),
+        L = Math.hypot(hz, dy),
+        cl = Math.abs(dy) > hz * 1.6 && Math.abs(dy) > 0.4,
+        sp = (cl ? 2.8 : 3.8) * dt;
+      if (L <= sp) {
+        r.position.set(g[0], g[1] + HIP, g[2]);
+        x.i++;
+      } else {
+        const f = sp / L;
+        r.position.x += dx * f;
+        r.position.y += dy * f;
+        r.position.z += dz * f;
+      }
+      if (hz > 0.05 && !cl) p.a += angD(p.a, -Math.atan2(dz, dx)) * Math.min(1, dt * 9);
+      r.rotation.set(0, p.a, 0);
+      const w = p.t * 12,
+        s = Math.sin(w);
+      pose(
+        p,
+        cl
+          ? { a0: 2.5 + s * 0.5, a1: 2.5 - s * 0.5, l0: 0.7 + s * 0.5, l1: 0.7 - s * 0.5, s0: -1, s1: -1 }
+          : {
+              l0: s * 0.8,
+              l1: -s * 0.8,
+              s0: -Math.max(0, -Math.cos(w)) * 1.1,
+              s1: -Math.max(0, Math.cos(w)) * 1.1,
+              a0: -s * 0.7,
+              a1: s * 0.7,
+              ln: -0.1,
+            },
+        Math.min(1, dt * 18),
+      );
+      return false;
+    },
+    // ---- picking people up
+    load(d) {
+      const s = d.tg,
+        J = TX.trip(s),
+        q = G.quay(s),
+        C = s.crew;
+      s.crew = null;
+      s.job = null;
+      s.cl = null;
+      d.tg = null;
+      d.job = J;
+      d.from = s;
+      d.crew = C;
+      d.st = 'load';
+      C.forEach((p, i) => {
+        const k = G.ppl.indexOf(p);
+        if (k >= 0) G.ppl.splice(k, 1);
+        p.seat = i;
+        p.tx = { k: 'in', d: 0.1 + i * 0.45, t: 0, i: q.u ? 1 : 0, pts: q.pts.map((e) => [...e]) };
+      });
+      TX.ask(d, J.to.x, J.to.z);
+      if (d === TX.pot) TX.theft(d, C);
+      else if (!G.pass && G.goal.includes(s)) G.folk(s);
+    },
+    lost(d) {
+      const s = d.tg;
+      if (s?.cl === d) s.cl = null;
+      d.tg = null;
+      if (d === TX.pot) {
+        TX.beat++;
+        TX.ease = Math.max(-7, TX.ease - 1.7);
+        if (d.dp < 90) {
+          const mine = G.dk?.s === s || !!G.pass;
+          TX.after(mine ? 1.9 : 0.2, () => G.talk(d.p, 'plose', 1));
+          if (mine) {
+            G.say('Beat him! Kapten Potong is sulking', 2.6);
+            G.ding([600, 800, 1000], 0.07);
+            if (Math.random() < 0.6) TX.after(9, () => REV.show(1, pick1(REVS.pot), 'Kapten Potong, about you', 1));
+          }
+        }
+        TX.away(d);
+      } else {
+        d.st = 'idle';
+        d.t = 3;
+      }
+    },
+    away(d) {
+      d.st0 = d.st;
+      d.st = 'away';
+      d.t = 0;
+      d.off = 0;
+      d.lk = 0;
+      d.job = null;
+      const l = G.stops.filter((s) => !s.only && Math.hypot(s.x - G.x, s.z - G.z) > 350),
+        q = pick1(l.length ? l : G.stops);
+      TX.ask(d, q.x, q.z);
+      if (d.st0 != 'buzz') TX.next = G.clock + 14 + Math.random() * 20;
+      else TX.next = Math.max(TX.next, G.clock + 6);
+      TX.nb = Math.max(TX.nb, G.clock + 22);
+    },
+    // ---- Kapten Potong
+    honk(d, v = 1) {
+      if (!G.ac || G.mute) return;
+      const c = G.ac,
+        V = Math.min(0.13, 2.2 / Math.max(14, d.dp)) * v;
+      [
+        [0, 523],
+        [0.13, 523],
+        [0.26, 659],
+        [0.39, 523],
+        [0.58, 784],
+        [0.78, 740],
+        [0.92, 784],
+      ].forEach(([s, f]) => {
+        for (const m of [1, 1.26]) {
+          const o = c.createOscillator(),
+            g = c.createGain(),
+            t = c.currentTime + s;
+          o.type = 'square';
+          o.frequency.value = f * m;
+          g.gain.setValueAtTime(V * 0.5, t);
+          g.gain.exponentialRampToValueAtTime(0.0006, t + 0.16);
+          o.connect(g).connect(c.destination);
+          o.start(t);
+          o.stop(t + 0.18);
+        }
+      });
+    },
+    // is it time for him to turn up?
+    plot() {
+      const d = TX.pot,
+        v = Math.abs(G.sp1);
+      if (
+        d.st != 'off' ||
+        !SV.met ||
+        (G.auto && !TX.sim) ||
+        G.shop ||
+        stored('ka-pot') == '0' ||
+        G.busy() ||
+        G.wet().length ||
+        G.cop.k == 'chase' ||
+        (!SV.pm && !G.done && SV.car < 2)
+      )
+        return;
+      if (!G.pass && G.clock > TX.next && v > 4 && !(G.timed && TX.tries)) {
+        const k = cell(G.x, G.z),
+          s = k >= 0 && NV.d[k] < 1e9 && G.goal[NV.s[k]];
+        if (!s?.crew || s.cl) return;
+        const me = NV.d[k] * 0.037;
+        if (me > 2.6 && me < 28 && !TX.heist(k, s, me)) TX.next = G.clock + 3;
+      } else if (G.pass && G.clock > TX.nb && v > 9 && G.pass.t > 7 && G.side > 5 && G.trail.length > 40 && G.far > 300 && !G.timed)
+        TX.buzz();
+    },
+    // he starts from wherever makes it a close race, out of your sight
+    heist(k0, s, me) {
+      const d = TX.pot,
+        id = NV.s[k0],
+        W = Math.max(90, (me + (SV.help ? 2.5 : 7.5) + Math.random() * 4 - 2 + TX.ease - 2.4) / 0.056);
+      let best = -1,
+        bd = 1e9;
+      for (let i = 0; i < 420; i++) {
+        const a = Math.random() * 6.283,
+          r = 60 + Math.random() * W * 1.1,
+          x = s.x + Math.cos(a) * r,
+          z = s.z + Math.sin(a) * r,
+          k = cell(x, z, 2);
+        if (k < 0 || NV.s[k] != id || NV.d[k] >= 1e9 || NV.v[k] < 12) continue;
+        const q = Math.hypot(x - G.x, z - G.z);
+        if (q < 75 || (q < 230 && TX.sees(x, z) && seen(cam.position.x, cam.position.z, x, z))) continue;
+        const e = Math.abs(NV.d[k] - W);
+        if (e < bd) {
+          bd = e;
+          best = k;
+        }
+      }
+      if (best < 0 || bd > W * 0.3) return 0;
+      const P = TX.slope(best);
+      if (P.length < 6) return 0;
+      [d.x, d.z] = cellXY(best);
+      d.a = -Math.atan2(P[3][1] - d.z, P[3][0] - d.x);
+      Object.assign(d, { st: 'go', path: P, i: 0, v: 14, tg: s, k: 1, tc: 0, lk: 0, fa: null, job: null, crew: [], off: 0, bz: 0, jt: 0 });
+      d.rq = (d.rq || 0) + 1;
+      s.cl = d;
+      TX.tries++;
+      TX.one(d, 0.001, G.clock);
+      if (!SV.pm) TX.meet(d);
+      else {
+        G.say('Kapten Potong is after your passengers!', 3);
+        TX.honk(d, 1.4);
+      }
+      return 1;
+    },
+    meet(d) {
+      SV.pm = 1;
+      save();
+      G.paused = true;
+      G.keys = {};
+      G.hush();
+      $('msg').hidden = true;
+      G.cine = {
+        x: d.x - Math.cos(d.a) * 1.7,
+        z: d.z + Math.sin(d.a) * 1.7,
+        r: 7.4,
+        h: 2.9,
+        y: 1.85,
+        a: Math.PI / 2 + d.a - 0.62,
+        b: 0,
+        pot: 1,
+      };
+      document.body.classList.add('cine');
+      TX.show(d, 0, G.clock, 1);
+      TX.honk({ dp: 14 }, 1.2);
+      G.card(
+        'Kapten Potong',
+        '“Penumpang kita? Penumpang ku!” Your passengers? His passengers. He cuts in, grabs them and laughs. Get there first, or chase him and win them back.',
+        [
+          [
+            'Bah, race him!',
+            () => {
+              G.cine = null;
+              document.body.classList.remove('cine');
+              G.paused = false;
+              cam.near = 0.5;
+              G.ac?.resume();
+              cv.focus();
+              G.say('Get to your passengers before he does!', 3);
+              G.talk(d.p, 'pgo', 1);
+            },
+          ],
+        ],
+        '',
+        {
+          rows: [
+            ['His rating', '0.8 stars'],
+            ['Good reviews', '3, all from his mum'],
+            ['Life jackets', 'None'],
+          ],
+        },
+      );
+    },
+    theft(d, C) {
+      TX.stole++;
+      SV.pl++;
+      TX.ease = Math.min(8, TX.ease + 2.2);
+      d.t = 0;
+      d.ft = 2.5 + Math.random() * 4;
+      const r = Math.random();
+      d.fa = r < 0.3 ? 'crash' : r < 0.52 ? 'bust' : 'run';
+      TX.hot = d;
+      TX.hotT = G.clock + 45;
+      save();
+      if (!G.pass) {
+        G.offer();
+        if (d.dp < 170) {
+          G.say('Kapten Potong stole your passengers! Chase him', 3.6);
+          G.ding([392, 330, 262], 0.09, 'triangle');
+          G.talk(C[0], 'left', 1);
+          TX.after(2.3, () => G.talk(d.p, 'pwin', 1));
+        }
+      }
+    },
+    // sometimes the river gets its own back
+    fate(d, dt) {
+      if (d.lk > 0) {
+        d.lk -= dt;
+        if (d.lk <= 0) TX.crash(d);
+        return;
+      }
+      if (!d.crew.length || (d.ft -= dt) > 0 || !d.fa || d.fa == 'run' || d.dp > 165 || d.dp < 9 || G.busy() || G.pass || G.wet().length)
+        return;
+      const f = d.fa;
+      d.fa = 'run';
+      if (f == 'crash') {
+        d.lk = 1.7;
+        G.talk(d.p, 'plook', 1);
+      } else {
+        const c = G.cop;
+        if (c.k != 'off' && c.k != 'pat') return;
+        const P = d.path || [],
+          ok = (e) => {
+            const l = Math.hypot(e[0] - d.x, e[1] - d.z);
+            return l > 30 && l < 80 && room(...e) > 1.5 && seen(e[0], e[1], d.x, d.z);
+          },
+          near = P.slice(0, d.i).reverse().concat(P.slice(d.i));
+        let q = near.find(ok);
+        for (let k = 0; k < 16 && !q; k++) {
+          const e = [d.x + Math.cos(k * 0.393) * 38, d.z + Math.sin(k * 0.393) * 38];
+          if (ok(e)) q = e;
+        }
+        if (!q) {
+          d.fa = 'crash';
+          return;
+        }
+        Object.assign(c, {
+          k: 'bust',
+          t: 0,
+          hd: 0,
+          bd: d,
+          x: q[0],
+          z: q[1],
+          v: 20,
+          a: d.a,
+          sd: room(d.x + Math.sin(d.a) * 4, d.z + Math.cos(d.a) * 4) > room(d.x - Math.sin(d.a) * 4, d.z - Math.cos(d.a) * 4) ? 1 : -1,
+        });
+        d.st = 'bust';
+        d.t = 0;
+        d.sg = 0;
+        G.say('The police are after Kapten Potong!', 3);
+      }
+    },
+    crash(d) {
+      d.lk = 0;
+      G.noise(0.5, 260, Math.min(0.2, 6 / Math.max(20, d.dp)));
+      G.splash(d.x, d.z, 2);
+      if (PH.J && PH.rams.length < 3) {
+        const g = d.g,
+          c = Math.cos(d.a),
+          s = -Math.sin(d.a),
+          r = PH.body(PH.sh.ram, g.position, g.quaternion, 3, 650, {
+            v: [c * 3, 3.4, s * 3],
+            w: [c * 2.4, 3.2, s * 2.4],
+            f: 5.4,
+            d: 0.3,
+            ad: 0.4,
+            re: 0.3,
+          });
+        if (r) {
+          d.ram = { r, t: 0 };
+          PH.rams.push(d);
+        }
+      } else d.v = 0;
+      TX.after(1.4, () => G.talk(d.p, 'pcrash', 1));
+      TX.spill(d, 'Kapten Potong crashed! Rescue his passengers');
+      if (!d.ram) TX.away(d);
+    },
+    // his passengers go into the river, and whoever fishes them out gets the fare
+    spill(d, say) {
+      const C = d.crew;
+      if (!C.length || G.pass || !d.job) return;
+      const J = d.job;
+      d.crew = [];
+      d.job = null;
+      d.g.updateMatrixWorld();
+      C.forEach((p, i) => {
+        const r = p.root;
+        if (p.tx.k == 'sit') {
+          r.getWorldPosition(pv);
+          G.set.add(r);
+          r.position.copy(pv);
+        }
+        p.a = d.a;
+        r.visible = true;
+        r.rotation.set(0, p.a, 0);
+        G.ppl.push(p);
+        p.seat = i;
+        p.mine = 1;
+        p.st = 'fall';
+        p.t = -28;
+        p.jacket = p.vest.visible ? 1 : 0;
+        p.slip = 0;
+        p.grip = 1;
+        p.sp = 6;
+        const o = i * 2.1 + d.a;
+        p.v = [Math.cos(o) * 3.4, 4.6 + Math.random(), Math.sin(o) * 3.4];
+        PH.flop(p);
+      });
+      TX.take(J, C, 58);
+      G.pass.spilt = 1;
+      TX.won++;
+      SV.pw++;
+      G.say(say, 4);
+      G.talk(C[0], 'fall', 1);
+      save();
+    },
+    take(J, C, mood) {
+      G.goal = [J.to];
+      flood([[J.to.x, J.to.z]]);
+      const k = cell(G.x, G.z),
+        tm = Math.max(6, (k < 0 || NV.d[k] >= 1e9 ? J.m * 0.8 : NV.d[k]) * 0.031);
+      G.pass = {
+        to: J.to,
+        crew: C,
+        n: C.length,
+        mood,
+        fell: 0,
+        tm: tm + 8,
+        t: 0,
+        nj: 0,
+        bump: 0,
+        lim: 12 + Math.random() * 8,
+        each: J.each,
+        m: J.m,
+        say: 1,
+      };
+      if (G.timed) G.time += tm * Math.max(0.55, 1.7 - 0.05 * G.done) + 5;
+      TX.hot = null;
+      G.mark();
+      G.ticketCard();
+    },
+    busted(d, dt) {
+      const c = G.cop;
+      d.v *= Math.pow(0.12, dt);
+      if (c.k != 'bust') {
+        if ((d.t += dt) > 1) {
+          d.st = 'carry';
+          d.t = 0;
+        }
+        return;
+      }
+      if (c.hd > 0) {
+        d.t += dt;
+        if (d.t > 0.5 && !d.sg) {
+          d.sg = 1;
+          G.talk(c.off, 'pask', 1);
+        }
+        if (d.t > 3.1 && d.sg == 1) {
+          d.sg = 2;
+          G.talk(d.p, 'pbust', 1);
+        }
+        if (d.t > 5.8) {
+          const C = d.crew,
+            J = d.job;
+          d.crew = [];
+          if (C.length) TX.ashore(d, C, J);
+          G.say('Kapten Potong got a $15 fine! His passengers want a new taxi', 4);
+          G.ding([700, 900, 1100], 0.07);
+          c.k = 'leave';
+          c.t = 0;
+          TX.after(1, () => G.talk(d.p, 'pback', 1));
+          TX.away(d);
+        }
+      }
+    },
+    // back on the nearest jetty, waiting for somebody better
+    ashore(d, C, J) {
+      const s = G.stops
+        .filter((s) => !s.only && !s.crew && s !== J.to)
+        .sort((a, b) => Math.hypot(a.x - d.x, a.z - d.z) - Math.hypot(b.x - d.x, b.z - d.z))[0];
+      if (!s) {
+        C.forEach((p) => p.root.removeFromParent());
+        return;
+      }
+      const q = G.quay(s),
+        a = q.u ? -Math.atan2(q.u[1], q.u[0]) : 0;
+      C.forEach((p, i) => {
+        const o = (i - (C.length - 1) / 2) * 0.95,
+          c = q.pts[0];
+        p.tx = null;
+        p.wx = [c[0] + Math.sin(a) * o, c[1] + HIP, c[2] + Math.cos(a) * o];
+        G.set.add(p.root);
+        p.root.position.set(...p.wx);
+        p.root.rotation.set(0, a, 0);
+        p.a = a;
+        p.s = s;
+        p.seat = i;
+        p.mine = 0;
+        p.grip = 1;
+        p.st = 'wait';
+        p.vest.visible = false;
+        p.jacket = 0;
+        G.ppl.push(p);
+      });
+      s.crew = C;
+      s.job = { ...J };
+      if (!G.pass) G.offer();
+    },
+    // showing off right next to you while you have people aboard
+    buzz() {
+      const d = TX.pot,
+        T0 = G.trail,
+        k = cell(G.x, G.z);
+      TX.nb = G.clock + 65 + Math.random() * 50;
+      if (k < 0) return;
+      const P = T0.slice(-24)
+          .map((q) => [q[0], q[1]])
+          .concat(TX.slope(k, 140)),
+        q = P[0];
+      if (room(...q) < 2 || Math.hypot(q[0] - G.x, q[1] - G.z) < 48) return;
+      Object.assign(d, {
+        x: q[0],
+        z: q[1],
+        a: -Math.atan2(P[3][1] - q[1], P[3][0] - q[0]),
+        v: Math.abs(G.sp1) + 9,
+        st: 'buzz',
+        path: P,
+        i: 1,
+        t: 0,
+        bz: 0,
+        sd: 0,
+        crew: [],
+        job: null,
+        tg: null,
+        tc: 0,
+        fa: null,
+        jt: 0,
+        lk: 0,
+      });
+      d.rq = (d.rq || 0) + 1;
+    },
+    soak(d) {
+      d.bz = 1;
+      const W = G.W,
+        s = d.off > 0 ? 1 : -1;
+      TX.honk(d, 1.2);
+      G.talk(d.p, 'pbuzz', 1);
+      ringAt((G.x + d.x) / 2, (G.z + d.z) / 2, 0.4);
+      G.splash((G.x * 2 + d.x) / 3, (G.z * 2 + d.z) / 3, 1.7);
+      W.pr -= s * 0.75;
+      W.tv += 0.5;
+      W.yv += 1;
+      if (G.pass) {
+        G.pass.mood -= 5;
+        TX.after(1.7, () => G.pass && G.talk(pick1(G.crew()), 'soak', 1));
+      }
+      G.say('Kapten Potong splashed you!', 2.2);
+    },
+    // ---- getting your own back
+    can(d) {
+      return (
+        !!d &&
+        d.dp < 13 &&
+        !G.pass &&
+        !G.busy() &&
+        d.crew.length > 0 &&
+        d.crew.every((p) => p.tx.k == 'sit') &&
+        ['carry', 'rest', 'bust', 'load'].includes(d.st) &&
+        !d.ram
+      );
+    },
+    win(d = TX.pot) {
+      if (!TX.can(d)) return false;
+      const C = d.crew,
+        J = d.job,
+        pot = d === TX.pot;
+      d.crew = [];
+      d.job = null;
+      d.g.updateMatrixWorld();
+      C.forEach((p, i) => {
+        const v = p.vest.visible;
+        p.tx = null;
+        G.ppl.push(p);
+        p.seat = i;
+        p.mine = 1;
+        p.go = 'seat';
+        p.was = 0;
+        p.slip = 0;
+        p.grip = 1;
+        p.jacket = v ? 1 : 0;
+        p.jw = 0;
+        G.hop(p, null, 0.75 + i * 0.16);
+      });
+      TX.take(pot ? { ...J, each: Math.ceil((J.each * 1.25) / 50) * 50 } : J, C, pot ? 82 : 70);
+      if (pot) {
+        TX.won++;
+        SV.pw++;
+        save();
+        G.say('They’re back! And they’ll pay extra to say sorry', 3.4);
+        G.ding([520, 660, 780, 1040], 0.08);
+        if (G.cop.k == 'bust') {
+          G.cop.k = 'leave';
+          G.cop.t = 0;
+        }
+        TX.away(d);
+      } else {
+        G.say(`You took ${d.nm}’s passengers! Cheeky`, 3);
+        d.st = 'idle';
+        d.t = 6;
+      }
+      G.talk(C[0], pot ? 'again' : 'hello', 1);
+      TX.after(1.9, () => G.talk(d.p, pot ? 'pback' : 'robbed', 1));
+      return true;
+    },
+    horn() {
+      const d = TX.on.filter((d) => d.dp < 16 && !d.ram).sort((a, b) => a.dp - b.dp)[0];
+      if (!d || TX.win(d) || d.hc > 0) return;
+      d.hc = 6;
+      if (d === TX.pot) {
+        TX.after(0.5, () => TX.honk(d, 1.5));
+        G.talk(d.p, 'phorn', 1);
+      } else if (d.id == 'nini' && !d.ku) {
+        d.ku = 1;
+        TX.after(90, () => {
+          d.ku = 0;
+        });
+        G.talk(d.p, 'kuih', 1);
+        if (G.pass) {
+          G.pass.mood = Math.min(100, G.pass.mood + 15);
+          G.say('Nini passed your passengers some kuih. Mood up!', 3);
+        } else {
+          G.pay(100);
+          G.say('Nini gave you kuih, and a dollar for petrol', 3);
+        }
+      } else {
+        if (d.id == 'ayam') TX.after(0.4, () => G.toot(1));
+        G.talk(d.p, 'hey', 1);
+      }
+    },
+    // point the arrow at him while the trail is hot
+    hunt() {
+      const d = TX.hot;
+      if (!d) return null;
+      if (G.pass || G.busy() || !d.crew.length || G.clock > TX.hotT || d.dp > 210 || d.st == 'off') {
+        TX.hot = null;
+        return null;
+      }
+      G.route = [];
+      return [d.x - G.x, d.z - G.z, d.dp];
+    },
+    step(dt, t) {
+      REV.step();
+      for (let i = TX.wait.length - 1; i >= 0; i--) {
+        const w = TX.wait[i];
+        if (w && (w[0] -= dt) <= 0) {
+          TX.wait.splice(i, 1);
+          w[1]();
+        }
+      }
+      if (!TX.up) TX.begin();
+      TX.search();
+      for (const d of TX.all) TX.one(d, dt, t);
+      TX.on = TX.all.filter((d) => d.st != 'off' && d.g.visible && d.dp < 60);
+      TX.plot();
+      const d = TX.pot;
+      if (TX.can(d) && d.dp < 9) {
+        if ((d.al = (d.al || 0) + dt) > 2.4) {
+          d.al = 0;
+          TX.win();
+        }
+      } else d.al = 0;
+    },
+    // names over their heads
+    tags() {
+      if (!(G.clock - G.tRt < 0.25 && G.clock >= G.tRt)) {
+        G.tRt = G.clock;
+        G.tR = $('topc').getBoundingClientRect();
+        G.tB = G.tR.bottom;
+      }
+      const w = innerWidth,
+        h = innerHeight,
+        on = !G.busy() && !G.paused;
+      for (const d of TX.all) {
+        const e = d.e;
+        if (!on || d.st == 'off' || !d.g.visible || d.p.bb || d.crew.some((p) => p.bb) || d.dp > (d === TX.pot ? 170 : 85)) {
+          if (!e.hidden) e.hidden = true;
+          continue;
+        }
+        pv.set(d.x, d === TX.pot ? 4.3 : 3.5, d.z).project(cam);
+        if (pv.z > 1 || Math.abs(pv.x) > 1.05) {
+          if (!e.hidden) e.hidden = true;
+          continue;
+        }
+        e.hidden = false;
+        d.w ||= e.offsetWidth;
+        const x = Math.max(d.w / 2 + 6, Math.min(w - d.w / 2 - 6, ((pv.x + 1) / 2) * w)),
+          y = Math.max((G.tB || 60) + 30, ((1 - pv.y) / 2) * h);
+        e.style.transform = `translate(${(x - d.w / 2).toFixed(1)}px,${(y - 28).toFixed(1)}px)`;
+      }
+    },
+  };
   // ---------- boat races: four courses, three rivals, prize money
   const RACES = [
     {
@@ -18561,6 +20222,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
     // put any passengers ashore before a race
     clearRide() {
+      TX.reset();
       for (const p of [...G.ppl]) p.root.removeFromParent();
       G.ppl = [];
       for (const s of G.stops) {
@@ -19931,7 +21593,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
     tell(s) {
       const w = Object.values(s.wins).filter((v) => v == 1).length;
-      return `${money(s.cash)}, ${s.car} carried${w ? `, ${w} race ${w == 1 ? 'win' : 'wins'}` : ''}`;
+      return `${money(s.cash)}, ${s.car} carried${REV.avg(s) ? `, ${REV.avg(s)} stars` : ''}${w ? `, ${w} race ${w == 1 ? 'win' : 'wins'}` : ''}`;
     },
     // ---- pages
     go(p, a) {
@@ -20273,6 +21935,18 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                   G.hush();
                   TT.music(1);
                 }
+              },
+            ),
+            TT.seg(
+              'Kapten Potong',
+              [
+                ['1', 'At work'],
+                ['0', 'On holiday'],
+              ],
+              stored('ka-pot') == '0' ? '0' : '1',
+              (v) => {
+                store('ka-pot', v);
+                if (v == '0' && TX.pot.st != 'off' && !TX.pot.crew.length) TX.pot.t = 99;
               },
             ),
             TT.seg(
@@ -21105,7 +22779,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           LITE.l.push({ m, g: [m.geometry, lo, lo, lo], c: m.boundingSphere.center, r: m.boundingSphere.radius, at: d });
     },
     moves(m) {
-      for (let o = m; o; o = o.parent) if (boats.some((b) => b.g === o) || o === G.cop?.g || G.rivals?.some((r) => r.g === o)) return o;
+      for (let o = m; o; o = o.parent)
+        if (boats.some((b) => b.g === o) || o === G.cop?.g || o === TX.pot?.g || G.rivals?.some((r) => r.g === o)) return o;
       return null;
     },
     // pick a version for each thing by how far it is; a quarter of them each frame
@@ -21279,6 +22954,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         LITE,
         SV,
         TT,
+        TX,
+        REV,
         sc,
         NV,
         flood,

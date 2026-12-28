@@ -118,9 +118,17 @@ Tools used: self-play for 28 minutes of game time, 5,000 random clicks, key pres
 - The accessibility checker axe found no problems on 16 screens, on a laptop and a phone size. It can't judge text that sits on the 3D picture.
 - Lettering now comes with the game, so it also works offline.
 
+## Added in version 20
+
+- Four taxi drivers besides you. They find their way with a search that is spread over many frames, about 2,200 steps a frame on a laptop and 700 on a phone, so it adds no pauses.
+- Three of them made 15 pickups in seven simulated minutes, and none got stuck.
+- Kapten Potong was tuned against simulated players at two speeds. Out of 15 finished thefts, about half succeeded. He adapts to how often you beat him. This is a simulation, not a test with people.
+- Found while testing: a rival's boat could nudge you out of line at a jetty, so passengers fell in. Rivals now keep clear while you dock.
+- Speech bubbles no longer cover the price card or each other.
+
 ## Known and not fixed
 
-- `app.js` is one file of about 21,000 lines. Splitting it into modules would make it easier to work on.
+- `app.js` is one file of about 23,000 lines. Splitting it into modules would make it easier to work on.
 - It uses the last three.js release that ships as a plain script. Moving to modules would allow upgrades.
 - Textures still take about 132 MB of graphics memory. Smaller tree and roof pictures would help old phones most.
 - There are no automated tests in this repository yet. The ones used here depend on the test machine.

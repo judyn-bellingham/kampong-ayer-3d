@@ -11,6 +11,8 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - People, handbags, chickens and broken planks fall and float with real physics. Boats that get rammed spin away.
 - Damage shows on the boat: scrapes, holes, a torn roof, smoke. Five floating workshops fix it.
 - Spend your money on two more boats, engines, armour, balance, paint, roofs and extras. Each saved game keeps its own boat, money and parts in the browser.
+- Share the river with other taxi drivers: Nini Nitro, Abang Kopi and Si Ayam Turbo pick people up all day. Kapten Potong steals the passengers you were heading for. Beat him there, or catch him and win them back. Settings can send him on holiday.
+- Passengers leave star reviews, and each saved game keeps its rating.
 - Race three rivals on four courses for prize money.
 
 ## Run it
@@ -46,6 +48,7 @@ To put it online with GitHub Pages: Settings, Pages, deploy from the `main` bran
 | Steer | Left, Right or A, D | Rudder slider: it springs back to the middle | Left stick |
 | Full power near houses | Shift | Lever all the way up | RB |
 | Life jackets, flip the boat back | J | Orange button | Y |
+| Win passengers back beside Kapten Potong | J or horn | Orange button or horn | Y or X |
 | Horn | Space | Horn | X |
 | Camera | C | View | |
 | Pause, carry on | P or Escape | Pause | Start (pause only) |
