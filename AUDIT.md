@@ -108,9 +108,19 @@ Tools used: self-play for 28 minutes of game time, 5,000 random clicks, key pres
 - Docking has to be lined up. Tested at all 59 stops: nobody fell when parked properly, everybody fell when parked 2.2 m out and 29 degrees crooked.
 - Phone steering was compared with a simulated thumb that reacts 0.22 seconds late and shakes a little, 51 tries each. Parked well: rudder and lever 47, joystick 47, buttons 42. The joystick wandered furthest from the line on courses. This is a simulation, not a test with people.
 
+## Added in version 19
+
+- A title screen in place of the map toolbar. The game used to sit behind a small Drive button.
+- Three saved games. Saves from earlier versions carry on as the first one.
+- One panel for every menu, question and result. It works with a mouse, touch, keyboard and game controller, and Escape or B always goes back.
+- What to do, prices, tips and messages now stack in one column, so they no longer cover each other. Checked at 12 screen sizes from 320 x 568 to 1920 x 1080.
+- Found while testing: Escape opened the pause menu and closed it in the same press, and the first tour stop could put the camera inside a house. Both fixed.
+- The accessibility checker axe found no problems on 16 screens, on a laptop and a phone size. It can't judge text that sits on the 3D picture.
+- Lettering now comes with the game, so it also works offline.
+
 ## Known and not fixed
 
-- `app.js` is one file of about 19,000 lines. Splitting it into modules would make it easier to work on.
+- `app.js` is one file of about 21,000 lines. Splitting it into modules would make it easier to work on.
 - It uses the last three.js release that ships as a plain script. Moving to modules would allow upgrades.
 - Textures still take about 132 MB of graphics memory. Smaller tree and roof pictures would help old phones most.
 - There are no automated tests in this repository yet. The ones used here depend on the test machine.

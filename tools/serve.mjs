@@ -5,7 +5,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.txt': 'text/plain', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.json': 'application/json', '.txt': 'text/plain', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const port = Number(process.env.PORT) || 8080;
 
 createServer(async (req, res) => {
@@ -15,7 +15,7 @@ createServer(async (req, res) => {
     if (!file.startsWith(root)) throw new Error('outside the folder');
     const body = await readFile(file);
     const type = types[extname(file)] || 'application/octet-stream';
-    res.writeHead(200, { 'content-type': type === 'image/png' ? type : type + '; charset=utf-8' });
+    res.writeHead(200, { 'content-type': type.startsWith('image/') ? type : type + '; charset=utf-8' });
     res.end(body);
   } catch {
     res.writeHead(404);

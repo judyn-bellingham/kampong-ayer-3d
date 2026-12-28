@@ -19,6 +19,14 @@ const safe = (code, file) => {
 const meshopt = safe(await readFile(at('meshopt.js'), 'utf8'), 'meshopt.js');
 const jolt = safe(await readFile(at('jolt.js'), 'utf8'), 'jolt.js');
 page = page.slice(0, head) + `<script type="text/plain" id="meshopt">${meshopt}</script><script>${jolt}</script>` + page.slice(head);
+// the lettering and the two loading pictures
+page = page.replace('<link rel="stylesheet" href="fonts.css">', () => '');
+const css = await readFile(at('fonts.css'), 'utf8');
+page = page.replace('<style>', () => `<style>${css}`);
+for (const pic of ['title-wide.jpg', 'title-tall.jpg']) {
+  if (page.split(`url(${pic})`).length !== 2) throw new Error(`Expected one use of ${pic}`);
+  page = page.replace(`url(${pic})`, `url(data:image/jpeg;base64,${(await readFile(at(pic))).toString('base64')})`);
+}
 // one file has no icons or app description beside it
 page = page.replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n/g, '');
 await mkdir(at('dist/'), { recursive: true });

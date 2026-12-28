@@ -4598,7 +4598,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             g.fillRect(0, 0, w, h);
             g.fillStyle = '#a8202f';
             g.textAlign = 'center';
-            g.font = '800 62px Figtree,Arial,sans-serif';
+            g.font = '800 62px "Barlow Semi Condensed",Arial,sans-serif';
             g.fillText('SELAMAT DATANG  •  WELCOME', w / 2, 70);
           }),
         }),
@@ -5503,7 +5503,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               c.fillRect(0, h - 12, w, 12);
               c.textAlign = 'center';
               c.fillStyle = '#17494d';
-              c.font = '800 56px Figtree,Arial,sans-serif';
+              c.font = '800 56px "Barlow Semi Condensed",Arial,sans-serif';
               c.fillText('TEMBURONG BOAT JETTY', w / 2, 94, w - 50);
             }),
           }),
@@ -6642,7 +6642,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       c.rect(x + 0.35, y + 0.1, w - 0.7, 1.15);
       c.clip();
       c.fillStyle = sgn % 3 ? '#fff8e0' : '#ffd84a';
-      c.font = '700 .68px Figtree,Arial,sans-serif';
+      c.font = '700 .68px "Barlow Semi Condensed",Arial,sans-serif';
       c.textAlign = 'center';
       c.fillText(SIGNS[(sgn * 5 + 3) % 12], x + w / 2, y + 0.93);
       c.restore();
@@ -7310,9 +7310,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                   c.fill();
                   c.fillStyle = '#fff';
                   c.textAlign = 'center';
-                  c.font = '800 32px Figtree,Arial,sans-serif';
+                  c.font = '800 32px "Barlow Semi Condensed",Arial,sans-serif';
                   c.fillText(a, w / 2, 43);
-                  c.font = 'italic 600 18px Figtree,Arial,sans-serif';
+                  c.font = 'italic 600 18px "Barlow Semi Condensed",Arial,sans-serif';
                   c.fillText(b, w / 2, 64);
                   c.fillStyle = '#e8f3ee';
                   c.fillRect(16, 90, 212, 150);
@@ -7343,7 +7343,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                   c.fillRect(76, 158, 92, 8);
                   c.fillRect(76, 182, 92, 8);
                   c.fillRect(119, 132, 6, 78);
-                  c.font = '700 17px Figtree,Arial,sans-serif';
+                  c.font = '700 17px "Barlow Semi Condensed",Arial,sans-serif';
                   c.fillText('PAKAI JAKET KESELAMATAN', 122, 232);
                 }),
               }),
@@ -7364,7 +7364,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               c.fillRect(0, 0, w, h);
               c.fillStyle = '#fff';
               c.textAlign = 'center';
-              c.font = '800 46px Figtree,Arial,sans-serif';
+              c.font = '800 46px "Barlow Semi Condensed",Arial,sans-serif';
               c.fillText(n, 64, 80);
             }),
           }),
@@ -8857,9 +8857,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           g.textAlign = 'center';
           g.fillStyle = '#f3e27e';
           const f = (t, z, m) => {
-            g.font = `700 ${z}px Figtree,Arial Narrow,Arial,sans-serif`;
+            g.font = `700 ${z}px "Barlow Semi Condensed",Arial Narrow,Arial,sans-serif`;
             const s = Math.min(1, m / g.measureText(t).width);
-            g.font = `700 ${(z * s) | 0}px Figtree,Arial Narrow,Arial,sans-serif`;
+            g.font = `700 ${(z * s) | 0}px "Barlow Semi Condensed",Arial Narrow,Arial,sans-serif`;
           };
           f(a, 92, 280);
           g.fillText(a, x + 160, y + (b ? 98 : 112));
@@ -11508,11 +11508,16 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     V.d = 220;
     V.e = 1;
     $('ride').setAttribute('aria-pressed', 'false');
-    $('ride').textContent = 'Drive';
+    $('ride').textContent = 'Main menu';
   }
   function place() {
     if (G.on) {
       G.cam1();
+      TT.mix(G.dt || 0.016);
+      return;
+    }
+    if (TT.on) {
+      TT.cam(TT.dt || 0.016);
       return;
     }
     if (ride >= 0) {
@@ -11651,7 +11656,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     b.textContent = a[0];
     const s = document.createElement('span');
     s.textContent = a[3].toLocaleString('en') + ' people, 2021';
-    s.style.cssText = 'display:block;font:600 13.5px/1.5 Figtree,sans-serif;text-align:center';
+    s.style.cssText = 'display:block;font:600 13.5px/1.5 "Barlow Semi Condensed",sans-serif;text-align:center';
     b.append(s);
     $('labels').append(b);
     return { b, v: new T.Vector3(X(a[1]), 12, Z(a[2])) };
@@ -11712,6 +11717,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     {
       let sx = 0,
         sy = lift;
+      if (TT.on) {
+        const s = TT.shift();
+        G.sx = s[0];
+        lift = s[1];
+        cam.setViewOffset(w, h, Math.round(s[0]), Math.round(s[1]), w, h);
+        return;
+      }
       if (G.shop) {
         const b = $('shop').getBoundingClientRect();
         if (b.width < w * 0.8) sx = ((b.left < w / 2 ? -1 : 1) * b.width) / 2;
@@ -12234,6 +12246,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   function detail(v) {
     auto_ = !v;
     cap = 4;
+    if (!v) store('ka-q', '');
     $('det').setAttribute('aria-pressed', !!v);
     store('ka-hd', v ? 1 : 0);
     quality(v ? 4 : weak ? 2 : 3);
@@ -12357,7 +12370,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     ['roof', 'Roof'],
     ['extra', 'Extras'],
   ];
-  const SV = (() => {
+  // three saved games on this device, each with its own boat
+  const SLOTS = [0, 1, 2],
+    skey = (i) => 'ka-save' + (i ? i + 1 : ''),
+    NAME0 = 'B 4417';
+  const readSV = (i) => {
     const d = {
       help: 0,
       cash: 500,
@@ -12367,9 +12384,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       hull: 100,
       best: {},
       wins: {},
+      name: '',
+      car: 0,
+      at: 0,
+      met: 0,
+      has: 0,
     };
     try {
-      const s = JSON.parse(stored('ka-save') || 'null');
+      const s = JSON.parse(stored(skey(i)) || 'null');
       if (s && typeof s == 'object') {
         if (s.cash >= 0 && s.cash < 1e8) d.cash = Math.round(s.cash);
         for (const k in d.fit) {
@@ -12382,11 +12404,25 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         if (s.hull > 0 && s.hull <= 100) d.hull = +s.hull;
         Object.assign(d.best, s.best);
         Object.assign(d.wins, s.wins);
+        // saves from before boats had names count as drivers who know what they are doing
+        if (typeof s.name == 'string') d.name = s.name.slice(0, 16);
+        d.car = Math.max(0, s.car | 0);
+        d.at = +s.at || 0;
+        d.met = s.met == null || s.met ? 1 : 0;
+        d.has = 1;
       }
     } catch (e) {}
     return d;
-  })();
-  const save = () => store('ka-save', JSON.stringify(SV));
+  };
+  let slot = Math.max(0, Math.min(2, stored('ka-slot') | 0));
+  const SV = readSV(slot);
+  // nothing is written until somebody actually plays
+  const save = () => {
+    if (!SV.has && !G.on) return;
+    SV.has = 1;
+    SV.at = Date.now();
+    store(skey(slot), JSON.stringify(SV));
+  };
   // what the fitted parts add up to: top speed, pull, damage taken, lean
   const spec = (f = SV.fit) => {
     const r = { top: 1, acc: 1, arm: 1, sta: 1 };
@@ -13134,6 +13170,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     }
   }
   // change the page only when the value is new
+  // where to go, and how far in its own colour
+  const goalPut = (v) => {
+    if (seenTxt.goal === v) return;
+    seenTxt.goal = v;
+    const [a, ...b] = v.split(' · ');
+    $('goal').replaceChildren(a, ...(b.length ? [EL('i', '', b.join(', '))] : []));
+  };
   const seenTxt = {},
     txt = (i, v) => {
       v = String(v);
@@ -13501,41 +13544,22 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       $('hud').hidden = !v;
       document.body.classList.toggle('play', v);
     },
-    menu() {
-      G.card(
-        'Drive a water taxi',
-        'Carry passengers for $2 a kilometre, fix what you break, then spend the rest on a faster boat. Give everyone a life jacket. The marine police are watching.',
-        [
-          ['Drive and earn', () => G.start(false)],
-          ['Timed shift', () => G.start(true)],
-          ['Boat races', () => G.raceMenu()],
-          [
-            'Boat garage',
-            () => {
-              G.start(false);
-              const s = G.shops[0];
-              G.x = s.x;
-              G.z = s.z;
-              G.a = G.ca = s.g.rotation.y;
-              s.in = 1;
-              G.step(0.001, 0);
-              G.openShop('boat', s);
-            },
-          ],
-          ['Sit back and watch', () => auto()],
-          ['Controls', () => G.setup(() => G.menu())],
-        ],
-        `You have ${money(SV.cash)}${G.best ? `. Best shift: ${money(G.best)}` : ''}`,
-      );
-    },
     tourMenu() {
-      G.card('Guided tour', 'Seven stops and about six minutes on the river, with a short story and a Malay phrase at each one.', [
-        ['I’ll drive', () => G.startTour(false)],
-        ['Drive for me', () => G.startTour(true)],
-      ]);
+      G.card(
+        'Guided tour',
+        'Seven stops and about six minutes on the river, with a short story and a Malay phrase at each one.',
+        [
+          ['I’ll drive', () => G.startTour(false)],
+          ['Drive for me', () => G.startTour(true)],
+          ['Back', () => (TT.on ? TT.go('explore') : closeMenu())],
+        ],
+        '',
+        { back: () => (TT.on ? TT.go('explore') : closeMenu()) },
+      );
     },
     startTour(self) {
       G.start(false, { i: 0 });
+      G.step(0.001, 0);
       G.auto = self;
       G.arrive();
     },
@@ -13600,9 +13624,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               G.start(false);
             },
           ],
-          ['Back to the map', () => G.quit()],
+          ['Main menu', () => G.menu()],
         ]);
-        $('gk').hidden = true;
         return;
       }
       const s = G.stops[TOUR[G.tour.i].at];
@@ -13660,35 +13683,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       K.left = b ? d < 0 : d > 0.05;
       K.right = b ? d > 0 : d < -0.05;
     },
-    card(t, p, b, s = '') {
-      $('gk').hidden = false;
-      $('gt').textContent = t;
-      $('gp').textContent = p;
-      $('gs').textContent = s;
-      $('gs').hidden = !s;
-      $('gb').replaceChildren(
-        ...b.map(([n, f], i) => {
-          const e = document.createElement('button');
-          e.textContent = n;
-          if (!i) e.className = 'hot';
-          e.onclick = () => {
-            $('gm').hidden = true;
-            f();
-          };
-          return e;
-        }),
-      );
-      G.from = $('gm').hidden ? document.activeElement : G.from;
-      $('gm').hidden = false;
-      $('gm').scrollTop = 0;
-      $('gb').firstChild.focus();
-    },
     start(timed, tour = null) {
       if (matchMedia('(pointer:coarse)').matches) goFull(true);
+      TT.leave();
       if (G.race) G.offRace();
       fly = null;
       photo(false);
       show(null);
+      G.co = null;
       const b = boats[19],
         s = G.stops[0];
       b.player = true;
@@ -13731,6 +13733,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         mz: 0.19,
         warn: 0,
       });
+      if (TT.at) Object.assign(G, { x: TT.bx, z: TT.bz, a: TT.ba, ca: TT.ba });
       for (let k = 0; k < 400 && G.stuck(G.x, G.z, G.a); k++) {
         G.x = s.x + (rnd() - 0.5) * 90;
         G.z = s.z + rnd() * 70;
@@ -13762,7 +13765,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       size();
       cv.focus();
       G.slack();
-      if (!tour)
+      if (!tour && (SV.met || timed))
         G.say(
           matchMedia('(pointer:coarse)').matches
             ? G.ctl == 'rud'
@@ -14353,7 +14356,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
     hud() {
       const t = Math.max(0, Math.ceil(G.time));
-      if (!G.race) txt('hT', G.timed ? `${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}` : 'Free');
+      if (!G.race) txt('hT', G.timed ? `${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}` : '');
       if (!G.race) cls('hT', 'low', G.timed && t <= 10);
       if (G.race) {
         const R = G.race;
@@ -14388,7 +14391,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.mNow = G.mT > 0.045;
       G.hud2();
       G.moorCard();
-      txt('goal', G.gl);
+      goalPut(G.gl);
       if (!G.mNow) return;
       G.mT = 0;
       const c = $('mini'),
@@ -14446,7 +14449,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
     setMute(v) {
       G.mute = v;
-      $('mute').textContent = v ? 'Unmute' : 'Mute';
+      $('mute').setAttribute('aria-pressed', !!v);
       store('ka-mute', v ? 1 : 0);
       if (v) G.hush();
     },
@@ -14463,48 +14466,60 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.hush();
       if (!v) G.ac?.resume();
       if (v)
-        G.card('Paused', G.race ? 'The others won’t wait.' : G.timed ? 'Your shift is waiting.' : `You have ${money(SV.cash)}.`, [
+        G.card(
+          'Paused',
+          G.race
+            ? 'The others won’t wait.'
+            : G.timed
+              ? 'Your shift is waiting.'
+              : G.tour
+                ? 'The next stop can wait.'
+                : `You have ${money(SV.cash)}. Your game saves by itself.`,
           [
-            'Carry on',
-            () => {
+            [
+              'Carry on',
+              () => {
+                G.pause(false);
+                cv.focus();
+              },
+            ],
+            ...(G.race
+              ? [
+                  [
+                    'Give up the race',
+                    () => {
+                      G.offRace();
+                      G.offer();
+                      G.pause(false);
+                      cv.focus();
+                    },
+                  ],
+                ]
+              : []),
+            ...(G.tour
+              ? [
+                  [
+                    G.auto ? 'I’ll drive' : 'Drive for me',
+                    () => {
+                      G.auto = !G.auto;
+                      G.pause(false);
+                      cv.focus();
+                    },
+                  ],
+                ]
+              : []),
+            ['Settings', () => TT.settings(() => G.pause(true))],
+            ['How to play', () => TT.how(() => G.pause(true))],
+            ['Main menu', () => G.menu()],
+          ],
+          '',
+          {
+            back: () => {
               G.pause(false);
               cv.focus();
             },
-          ],
-          ...(G.race
-            ? [
-                [
-                  'Give up the race',
-                  () => {
-                    G.offRace();
-                    G.offer();
-                    G.pause(false);
-                    cv.focus();
-                  },
-                ],
-              ]
-            : []),
-          ...(G.tour
-            ? [
-                [
-                  G.auto ? 'I’ll drive' : 'Drive for me',
-                  () => {
-                    G.auto = !G.auto;
-                    G.pause(false);
-                    cv.focus();
-                  },
-                ],
-              ]
-            : []),
-          ...(G.race ? [] : [['Controls', () => G.setup(() => G.pause(true))]]),
-          [
-            'Leave the boat',
-            () => {
-              stopRide();
-              clamp();
-            },
-          ],
-        ]);
+          },
+        );
     },
     leave() {
       SV.hull = Math.max(1, G.hull);
@@ -15439,11 +15454,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             c.textBaseline = 'middle';
             c.fillStyle = '#fff';
             let z = 46;
-            do c.font = `700 ${z}px Figtree,Arial,sans-serif`;
+            do c.font = `700 ${z}px "Barlow Semi Condensed",Arial,sans-serif`;
             while (c.measureText(s.n).width > 312 && (z -= 2) > 16);
             c.fillText(s.n, x + 170, y + 44);
             c.fillStyle = '#12302f';
-            c.font = '800 19px Figtree,Arial,sans-serif';
+            c.font = '800 19px "Barlow Semi Condensed",Arial,sans-serif';
             c.fillText('TEKSI AIR  ·  WATER TAXI', x + 170, y + 98);
           });
         }),
@@ -15711,7 +15726,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           for (const p of C) if (p.st != 'sit' && !wet(p)) G.seatIn(p);
           G.dk = null;
           G.shotc = null;
-          if (!G.hint) {
+          if (!G.hint && SV.met) {
             G.hint = 1;
             G.say(
               matchMedia('(pointer:coarse)').matches
@@ -15719,7 +15734,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                 : 'Press J to hand out life jackets before you go!',
               5,
             );
-          } else G.say(`To ${G.pass.to.n}`, 2.5);
+          }
           if (SV.ex.auto) G.jackets();
         }
       } else {
@@ -16934,7 +16949,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           B[i] = K;
           const e = $(i);
           e.style.width = Math.max(0, v) + '%';
-          e.style.background = v < 35 ? 'var(--hot)' : v < 65 ? '#e0a51f' : '#1f9d6b';
+          e.style.background = v < 35 ? 'var(--bad)' : v < 65 ? '#ffc72e' : '#5fd0a0';
           e.parentNode.parentNode.style.opacity = on ? 1 : 0.45;
         };
       bar('hH', G.hull);
@@ -17070,31 +17085,34 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         store('ka-best2', G.best);
       }
       G.ding(best ? [520, 660, 780, 1040] : [520, 440, 350], 0.1);
-      const T0 = G.title(),
-        s = (n, a) => `${n} ${a}${n == 1 ? '' : 's'}`;
+      const T0 = G.title();
       G.card(
         T0[0],
-        `“${T0[1]}”. You made ${money(G.score)} and carried ${s(G.done, 'passenger')}. ${G.fell ? `${G.fell} fell in. ` : G.caps || G.sunk ? '' : 'Nobody fell in! '}${G.caps ? `You flipped the boat ${G.caps == 1 ? 'once' : G.caps + ' times'}. ` : ''}${G.sunk ? `You sank it ${G.sunk == 1 ? 'once' : G.sunk + ' times'}. ` : ''}${G.resc ? `Police rescues: ${G.resc}. ` : ''}${G.fines ? `Police fines: ${G.fines}.` : 'No police fines.'}`,
+        `“${T0[1]}”`,
         [
           ['Play again', () => G.start(true)],
           [
-            'Open the garage',
+            'Boat workshop',
             () => {
               G.start(false);
               G.openShop();
             },
           ],
-          [
-            'Back to the map',
-            () => {
-              stopRide();
-              clamp();
-            },
-          ],
+          ['Main menu', () => G.menu()],
         ],
-        best && G.score > 0 ? 'New best shift!' : `Best: ${money(G.best)}`,
+        best && G.score > 0 ? 'New best shift!' : `Best shift: ${money(G.best)}`,
+        {
+          rows: [
+            ['Earned', money(G.score)],
+            ['Carried', G.done],
+            ['Fell in', G.fell],
+            ...(G.caps ? [['Flipped the boat', G.caps]] : []),
+            ...(G.sunk ? [['Sank the boat', G.sunk]] : []),
+            ...(G.resc ? [['Police rescues', G.resc]] : []),
+            ['Police fines', G.fines],
+          ],
+        },
       );
-      $('gk').hidden = true;
     },
   });
   // ---------- workshops on the river, and the garage where you spend your fares
@@ -17355,6 +17373,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       K.pole.visible = K.flag.visible = !!ex.flag;
       K.glow.visible = !!ex.glow;
       K.kar.visible = !!ex.karaoke;
+      G.nameShow();
       G.sp0 = spec(f);
       if (G.scars) G.showScars();
     },
@@ -17444,6 +17463,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.fitBoat();
       $('shop').hidden = true;
       document.body.classList.remove('cine', 'shopping');
+      if (G.shopHome && G.on) {
+        G.paused = false;
+        save();
+        G.menu();
+        return;
+      }
       G.set.visible = true;
       G.paused = false;
       dirty = 1;
@@ -18101,6 +18126,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           Math.round(base * 0.075) * 10,
           (m <= 36 ? Math.round(base / 20) * 10 : 0) + Math.round((((p.slips || 0) / n) * base) / 40) * 10,
         );
+      SV.car += n;
       G.pay(base - cut + tip);
       G.done += n;
       G.ding(cut ? [300, 240] : [620, 780, 1040]);
@@ -18162,16 +18188,24 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         t.h ||= t.e.offsetHeight;
         let y = ((1 - pv.y) / 2) * h;
         let x = Math.max(t.w / 2 + 6, Math.min(w - t.w / 2 - 6, ((pv.x + 1) / 2) * w));
-        y = Math.max(t.h + (small && h > w ? 186 : 68), Math.min(h * 0.62, y));
+        if (!(G.clock - G.tBt < 0.4 && G.clock >= G.tBt)) {
+          G.tBt = G.clock;
+          G.tB = $('topc').getBoundingClientRect().bottom;
+        }
+        y = Math.max(t.h + 68, G.tB + t.h + 6, Math.min(h * 0.62, y));
         if (s.crew.some((p) => p.bb)) y = Math.max(t.h + 8, y - 58);
         {
           const R = G.msgT > 0 && !$('msg').hidden ? (G.msgR ??= $('msg').getBoundingClientRect()) : null;
           if (R && y > R.top - 6 && y - t.h < R.bottom + 4 && x + t.w / 2 > R.left && x - t.w / 2 < R.right) y = R.bottom + t.h + 6;
         }
         {
-          const g = G.gR && G.gW == w + h ? G.gR : ((G.gW = w + h), (G.gR = $('gauge').getBoundingClientRect()));
-          if (y > g.top && y - t.h < g.bottom && x + t.w / 2 > g.left - 6 && x - t.w / 2 < g.right)
-            x = Math.max(t.w / 2 + 6, g.left - t.w / 2 - 6);
+          if (!G.gR || G.gW != w + h) {
+            G.gW = w + h;
+            G.gR = ['side', 'gauge'].map((i) => $(i).getBoundingClientRect());
+          }
+          for (const g of G.gR)
+            if (y > g.top - 4 && y - t.h < g.bottom + 4 && x + t.w / 2 > g.left - 6 && x - t.w / 2 < g.right)
+              x = Math.max(t.w / 2 + 6, g.left - t.w / 2 - 6);
           for (const o of put)
             if (Math.abs(o[0] - x) < (o[2] + t.w) / 2 + 5 && y > o[1] - o[3] - 5 && y - t.h < o[1] + 5) y = o[1] + t.h + 6;
           put.push([x, y, t.w, t.h]);
@@ -18189,6 +18223,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       n: 'Waterfront sprint',
       ms: 'Pecut Tapian',
       d: 'Short and wide open. A good first race.',
+      s: 'Short and wide open',
       at: [1330, 930],
       w: [
         [1500, 940],
@@ -18205,6 +18240,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       n: 'Village lanes',
       ms: 'Lurong Sampit',
       d: 'Tight channels between the houses. Brakes help.',
+      s: 'Tight turns between the houses',
       at: [1640, 1230],
       w: [
         [1590, 1290],
@@ -18224,6 +18260,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       n: 'Round the village',
       ms: 'Pusing Kampong',
       d: 'The whole way round Kampong Ayer.',
+      s: 'Right round Kampong Ayer',
       at: [1010, 980],
       w: [
         [840, 1130],
@@ -18249,6 +18286,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       n: 'Sibungor classic',
       ms: 'Keliling Pulau',
       d: 'Under the bridge and round the island. Flat out.',
+      s: 'Under the bridge, round the island',
       at: [1860, 1960],
       w: [
         [1880, 2300],
@@ -18357,17 +18395,21 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             } else cv.focus();
           },
         ],
-        lab = (r) => {
+        sub = (r) => {
           const w = SV.wins[r.id],
             b = SV.best[r.id];
-          return `${r.n} · ${money(r.prize[0])}${w ? ` · best ${['', '1st', '2nd', '3rd', '4th'][w]}` : ''}${b ? `, ${G.clk(b)}` : ''}`;
+          return {
+            right: money(r.prize[0]).replace('.00', ''),
+            sub: b ? `Your best: ${['', '1st', '2nd', '3rd', '4th'][w] || ''} in ${G.clk(b)}` : r.s,
+          };
         };
       if (i == null)
         G.card(
           'Boat races',
           'Three rivals, one river. Pass through every gate. First place pays the most.',
-          [...RACES.map((r, k) => [lab(r), () => G.startRace(k)]), back],
-          `You have ${money(SV.cash)}`,
+          [...RACES.map((r, k) => [r.n, () => G.startRace(k), sub(r)]), back],
+          '',
+          { back: back[1], dense: 1 },
         );
       else {
         const r = RACES[i];
@@ -18376,9 +18418,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           `“${r.ms}”. ${r.d} Prizes: ${r.prize.map(money).join(', ')}.`,
           [['Race', () => G.startRace(i)], ['See the other races', () => G.raceMenu()], back],
           SV.best[r.id] ? `Your best time: ${G.clk(SV.best[r.id])}` : 'You haven’t finished this one yet',
+          { back: back[1] },
         );
       }
-      $('gk').hidden = true;
     },
     clk(s) {
       return `${(s / 60) | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -18725,12 +18767,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         late ? 'Too slow!' : w,
         late
           ? 'They have all gone home for tea.'
-          : `${k == 1 ? 'You won' : `${nm} got there first in`} ${r.n}. Your time: ${G.clk(t)}. ${pz ? `Prize: ${money(pz)}.` : 'No prize this time. A better engine might help.'}`,
+          : k == 1
+            ? `You won ${r.n}!`
+            : `${nm} got there first in ${r.n}.${pz ? '' : ' A better engine might help.'}`,
         [
           ['Race again', () => G.startRace(i)],
           ['Other races', () => G.raceMenu()],
           [
-            'Open the garage',
+            'Boat workshop',
             () => {
               G.offer();
               G.paused = false;
@@ -18745,10 +18789,19 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               cv.focus();
             },
           ],
+          ['Main menu', () => G.menu()],
         ],
         best ? 'New best time!' : SV.best[r.id] ? `Best time: ${G.clk(SV.best[r.id])}` : '',
+        late
+          ? {}
+          : {
+              rows: [
+                ['Place', `${['1st', '2nd', '3rd', '4th'][k - 1]} of 4`],
+                ['Your time', G.clk(t)],
+                ['Prize', money(pz)],
+              ],
+            },
       );
-      $('gk').hidden = true;
     },
     offRace() {
       if (!G.race) return;
@@ -18795,10 +18848,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         G.keys[k] = v;
         e.preventDefault();
       } else if (v && !e.repeat && (e.key == 'Escape' || e.key.toLowerCase() == 'p')) {
-        if (!G.paused) G.pause(true);
-        else if (!$('gm').hidden && $('gt').textContent == 'Paused') {
+        if (!G.paused) {
           e.stopImmediatePropagation();
-          $('gb').firstChild.click();
+          G.pause(true);
+        } else if (!$('gm').hidden && G.back && (e.key == 'Escape' || $('gt').textContent == 'Paused')) {
+          e.stopImmediatePropagation();
+          G.back();
         }
       } else if (v && !e.repeat && e.key.toLowerCase() == 'm') $('mute').click();
       else if (v && !e.repeat && e.key.toLowerCase() == 'c') G.setView();
@@ -18817,7 +18872,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       if (document.hidden) {
         G.pause(true);
         G.ac?.suspend();
-      } else if (G.on) G.ac?.resume();
+      } else if (G.on || TT.on) G.ac?.resume();
     });
     document.querySelectorAll('#pads button').forEach((b) => {
       const k = b.dataset.k;
@@ -18888,7 +18943,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     G.set.visible = ws;
     if (l0 < 4) quality(l0);
     try {
-      await Promise.race([document.fonts.load('700 80px Sansita'), new Promise((r) => setTimeout(r, 900))]);
+      await Promise.race([document.fonts.load('80px Shrikhand'), new Promise((r) => setTimeout(r, 900))]);
     } catch (e) {}
     const tall = innerWidth < innerHeight,
       w = tall ? 1080 : 1500,
@@ -18914,17 +18969,17 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     g.fillRect(b, b, pw, ph * 0.34);
     g.fillStyle = '#fff';
     g.textBaseline = 'alphabetic';
-    g.font = `700 ${tall ? 100 : 112}px Sansita, Georgia, serif`;
+    g.font = `400 ${tall ? 96 : 108}px Shrikhand, Georgia, serif`;
     g.fillText('Kampong Ayer', b + 36, b + (tall ? 118 : 126));
-    g.font = '600 34px Figtree, sans-serif';
+    g.font = '600 34px "Barlow Semi Condensed", sans-serif';
     g.fillText('Brunei’s village on the water', b + 40, b + (tall ? 168 : 178));
     g.fillStyle = '#12302f';
-    g.font = '700 38px Figtree, sans-serif';
+    g.font = '700 38px "Barlow Semi Condensed", sans-serif';
     g.fillText(place || 'Bandar Seri Begawan', b + 4, h - foot + 66);
-    g.font = '400 24px Figtree, sans-serif';
+    g.font = '400 24px "Barlow Semi Condensed", sans-serif';
     g.fillStyle = '#4b6462';
     g.fillText('Brunei Darussalam', b + 4, h - foot + 102);
-    g.font = '400 18px Figtree, sans-serif';
+    g.font = '400 18px "Barlow Semi Condensed", sans-serif';
     g.fillText('3D scene. Map data © OpenStreetMap contributors', b + 4, h - foot + (tall ? 140 : 132));
     // little stamp: a stilt house over water
     const sx = w - b - 128,
@@ -19009,7 +19064,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       menu(false);
       $('vclose').focus();
       $('vbody').scrollTop = 0;
-    } else $('plan').focus();
+    } else if (TT.on) TT.go('explore');
+    else $('plan').focus();
   }
   $('plan').onclick = () => visit(true);
   $('vclose').onclick = () => visit(false);
@@ -19031,13 +19087,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     (G.from?.isConnected && G.from.offsetParent ? G.from : cv).focus();
   };
   $('gm').addEventListener('click', (e) => {
-    if (e.target == $('gm') && !G.on) closeMenu();
+    if ((e.target == $('gm') || e.target == $('gin')) && !G.on && !TT.on) closeMenu();
   });
   addEventListener('keydown', (e) => {
     if (e.key != 'Tab') return;
     const d = ['pc', 'visit', 'gm', 'shop'].map($).find((d) => !d.hidden);
     if (!d) return;
-    const l = [...d.querySelectorAll('button,a[href]')].filter((b) => b.offsetParent),
+    const l = [...d.querySelectorAll('button,a[href],input')].filter((b) => b.offsetParent),
       a = document.activeElement,
       i = l.indexOf(a);
     if (!l.length) return;
@@ -19052,7 +19108,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     else if (!$('pc').hidden) $('pclose').click();
     else if (!$('visit').hidden) visit(false);
     else if (snap) photo(false);
-    else if (!$('gm').hidden && !G.on) closeMenu();
+    else if (!$('gm').hidden && G.back) G.back();
+    else if (!$('gm').hidden && !G.on && !TT.on) closeMenu();
   });
 
   // ---------- the whole screen: phones hide the browser's bars where the browser allows it
@@ -19469,40 +19526,1139 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.rud = 0;
       G.helmPut?.();
     },
-    // steering and docking choices, from the pause menu
-    setup(back) {
-      const again = () => G.setup(back);
-      G.card(
-        'Controls',
-        touchy()
-          ? G.ctl == 'rud'
-            ? 'Slide the rudder to steer. The lever stays where you leave it, so one thumb can drive. All the way up is Boost.'
-            : 'Hold Go, tap the arrows to steer.'
-          : 'Arrow keys or W A S D to drive. Hold Shift for full power near houses.',
-        [
-          ...(touchy()
-            ? [
-                [
-                  `Steering: ${G.ctl == 'rud' ? 'rudder and lever' : 'buttons'}`,
-                  () => {
-                    G.setCtl(G.ctl == 'rud' ? 'btn' : 'rud');
-                    again();
+  });
+
+  // ---------- the title screen: a live view of your boat, with the menu painted down one side
+  // Suggested boat names. Brunei Malay, short enough for the board.
+  const NAMES = [
+    'Si Laju',
+    'Nda Karam',
+    'Basah Lagi',
+    'Asal Sampai',
+    'Harap Maaf',
+    'Singgah Dulu',
+    'Si Bisai',
+    'Jangan Marah',
+    'Anak Sungai',
+    'Bos Kapal',
+  ];
+  const EL = (t, c, x) => {
+    const e = document.createElement(t);
+    if (c) e.className = c;
+    if (x != null) e.textContent = x;
+    return e;
+  };
+  const TT = {
+    on: 0,
+    k: 1,
+    len: 1,
+    t: 0,
+    mx: 0,
+    my: 0,
+    px: 0,
+    py: 0,
+    sn: '',
+    m: 1,
+    at: 0,
+    e: 1,
+    rd: 0,
+    init() {
+      const x0 = -376,
+        z0 = -262,
+        dx = X(885) - x0,
+        dz = Z(598) - z0,
+        l = Math.hypot(dx, dz),
+        f = (TT.f = [dx / l, dz / l]),
+        r = (TT.r = [-f[1], f[0]]);
+      TT.c = [x0, z0];
+      TT.bx = x0 + f[0] * 24 + r[0] * 1.1;
+      TT.bz = z0 + f[1] * 24 + r[1] * 1.1;
+      TT.ba = Math.atan2(-dz, dx) + 2.45;
+      const gm = $('gm');
+      gm.addEventListener('keydown', TT.keys);
+      gm.addEventListener('pointermove', (e) => {
+        if (e.pointerType != 'mouse') return;
+        TT.mx = e.clientX / innerWidth - 0.5;
+        TT.my = e.clientY / innerHeight - 0.5;
+        if (!e.movementX && !e.movementY) return;
+        const b = e.target.closest('#gb button');
+        if (b && document.activeElement !== b && document.activeElement?.tagName != 'INPUT') b.focus({ preventScroll: true });
+      });
+      gm.addEventListener('focusin', (e) => {
+        if (e.target.closest('#gb') && TT.lf !== e.target) {
+          if (TT.lf) TT.sfx(0);
+          TT.lf = e.target;
+        }
+      });
+      // browsers only allow sound after the first touch or key
+      const wake = () => {
+        if (TT.on && !G.mute) {
+          G.sound();
+          G.hush();
+          TT.music(1);
+        }
+      };
+      addEventListener('pointerdown', wake, true);
+      addEventListener('keydown', wake, true);
+      $('qset').onclick = () => TT.go('settings');
+      $('qmute').onclick = () => {
+        G.setMute(!G.mute);
+        TT.icons();
+        if (G.mute) TT.music(0);
+      };
+      TT.icons();
+      G.mute = stored('ka-mute') == '1';
+      G.setMute(G.mute);
+      if (!SV.has) {
+        const b = SLOTS.map((i) => [i, readSV(i)])
+          .filter((s) => s[1].has)
+          .sort((a, b) => b[1].at - a[1].at)[0];
+        if (b) TT.use(b[0]);
+      }
+      G.nameIt();
+      document.fonts
+        ?.load('40px Shrikhand')
+        .then(() => G.nameIt())
+        .catch(() => {});
+    },
+    icons() {
+      $('qmute').setAttribute('aria-pressed', !!G.mute);
+    },
+    // where the camera stands for each page. hf and vf: the least it must see across and up, in degrees; sx, sy: how far the menu pushes the picture aside
+    shot(n) {
+      const { f, r, c, bx, bz, ba } = TT,
+        hx = Math.cos(ba),
+        hz = -Math.sin(ba);
+      if (n == 'name')
+        return {
+          p: [bx + hx * 11.5 - hz * 4.2, 3, bz + hz * 11.5 + hx * 4.2],
+          l: [bx + hx * 1.1, 1.75, bz + hz * 1.1],
+          hf: 26,
+          vf: 30,
+          sx: 0.19,
+          sy: 0.24,
+          m: 0.35,
+          v: [bx, bz, 120],
+        };
+      if (n == 'race') {
+        const s = G.starts[0],
+          a = s.g.rotation.y,
+          x = Math.cos(a),
+          z = -Math.sin(a);
+        return {
+          p: [s.x - x * 27 + z * 7, 3.6, s.z - z * 27 - x * 7],
+          l: [s.x + x * 4, 4.7, s.z + z * 4],
+          hf: 36,
+          vf: 30,
+          sx: 0.18,
+          sy: 0.22,
+          m: 1,
+          v: [s.x, s.z, 150],
+        };
+      }
+      if (n == 'map') {
+        const v = homeV(),
+          q = Math.sin(v.e);
+        return {
+          p: [v.x + Math.sin(v.a) * q * v.d, 2 + Math.cos(v.e) * v.d, v.z + Math.cos(v.a) * q * v.d],
+          l: [v.x, 2, v.z],
+          hf: 1,
+          vf: 42,
+          sx: 0,
+          sy: 0,
+          m: 0,
+          near: 2,
+          map: v,
+        };
+      }
+      return {
+        p: [c[0], 3, c[1]],
+        l: [c[0] + f[0] * 40 + r[0] * 0.6, 4.9, c[1] + f[1] * 40 + r[1] * 0.6],
+        hf: 25,
+        vf: 25,
+        sx: 0.145,
+        sy: 0.2,
+        m: 1,
+        v: [bx, bz, 150],
+      };
+    },
+    pose() {
+      return { p: cam.position.clone(), q: cam.quaternion.clone(), f: cam.fov };
+    },
+    to(n, now) {
+      if (n == TT.sn && !now) return;
+      const S = TT.shot(n),
+        put = () => {
+          TT.S = S;
+          TT.sn = n;
+          TT.F = null;
+          TT.k = 1;
+          TT.view();
+          dirty = 1;
+        };
+      if (now || !TT.S) return put();
+      TT.sn = n;
+      const far = Math.hypot(S.p[0] - cam.position.x, S.p[2] - cam.position.z) > 90;
+      if (calm) return put();
+      if (far && n != 'map') return TT.dip(put);
+      TT.F = TT.pose();
+      TT.S = S;
+      TT.k = 0;
+      TT.len = n == 'map' ? 3.2 : 1.3;
+      TT.view();
+    },
+    dip(f) {
+      if (calm || window.HOLD) {
+        f();
+        return;
+      }
+      const d = $('dip');
+      d.classList.add('on');
+      setTimeout(() => {
+        f();
+        requestAnimationFrame(() => requestAnimationFrame(() => d.classList.remove('on')));
+      }, 210);
+    },
+    // tell the rest of the scene roughly where we are, for shadows and for how much detail to draw
+    view() {
+      const S = TT.S;
+      if (S.map) {
+        if (TT.k > 0.45 || !TT.F) Object.assign(V, S.map);
+        return;
+      }
+      V.x = S.v[0];
+      V.z = S.v[1];
+      V.d = S.v[2];
+      V.e = 1;
+      V.a = 0;
+      V.y = 2;
+      fly = null;
+    },
+    shift() {
+      const S = TT.S,
+        e = TT.F ? TT.e : 1,
+        n = narrow(),
+        x = n ? 0 : -S.sx * innerWidth,
+        y = n ? S.sy * innerHeight : innerHeight * -0.03 * (S.sx ? 1 : 0);
+      return [x * (S.map ? 1 - e : 1), y * (S.map ? 1 - e : 1)];
+    },
+    cam(dt) {
+      const S = TT.S,
+        F = TT.F;
+      TT.t += dt;
+      TT.k = Math.min(1, TT.k + Math.max(dt, TT.rd) / TT.len);
+      const k = TT.k,
+        e = (TT.e = k * k * (3 - 2 * k)),
+        t = TT.t,
+        m = calm ? 0 : S.m,
+        g = Math.min(1, dt * 2.5);
+      TT.px += (TT.mx - TT.px) * g;
+      TT.py += (TT.my - TT.py) * g;
+      const fv = Math.min(70, Math.max(S.vf, (2 * Math.atan(Math.tan((S.hf * Math.PI) / 360) / cam.aspect) * 180) / Math.PI)),
+        dx = S.l[0] - S.p[0],
+        dz = S.l[2] - S.p[2],
+        l = Math.hypot(dx, dz) || 1,
+        o = (Math.sin(t * 0.2) * 0.5 + TT.px * 1.1) * m;
+      cam.position.set(S.p[0] - (dz / l) * o, S.p[1] + (Math.sin(t * 0.16 + 1) * 0.14 - TT.py * 0.5) * m, S.p[2] + (dx / l) * o);
+      cam.lookAt(...S.l);
+      let fov = fv;
+      if (F && k < 1) {
+        camP.copy(cam.position);
+        camQ.copy(cam.quaternion);
+        const u = S.map ? Math.pow(e, 1.5) : e,
+          w = S.map ? Math.pow(e, 0.75) : e;
+        cam.position.set(F.p.x + (camP.x - F.p.x) * u, F.p.y + (camP.y - F.p.y) * w, F.p.z + (camP.z - F.p.z) * u);
+        cam.quaternion.slerpQuaternions(F.q, camQ, e);
+        fov = F.f + (fv - F.f) * e;
+        if (S.map) TT.view();
+        dirty = 1;
+        idle = last;
+      }
+      cam.fov = fov;
+      cam.near = S.near || 0.6;
+      cam.updateProjectionMatrix();
+      if (k >= 1) {
+        TT.F = null;
+        if (TT.then) {
+          const f = TT.then;
+          TT.then = null;
+          f();
+        }
+      }
+    },
+    // your boat waits on the water; anything that would cross the picture stays out of it
+    boat(t) {
+      const b = boats[19].g,
+        x = TT.bx,
+        z = TT.bz;
+      b.visible = true;
+      b.rotation.order = 'YXZ';
+      b.position.set(x, -0.03 + waveH(x, z) + Math.sin(t * 1.7) * 0.03, z);
+      b.rotation.set(Math.sin(t * 1.3) * 0.028, TT.ba + Math.sin(t * 0.3) * 0.02, Math.sin(t * 1.05) * 0.016);
+      const p = cam.position,
+        near = TT.sn == 'map' ? 0 : 13;
+      for (const o of boats) {
+        if (o === boats[19] || !o.g.visible) continue;
+        const q = o.g.position,
+          dx = x - p.x,
+          dz = z - p.z,
+          u = Math.max(0, Math.min(1, ((q.x - p.x) * dx + (q.z - p.z) * dz) / (dx * dx + dz * dz || 1)));
+        if (Math.hypot(q.x - p.x - dx * u, q.z - p.z - dz * u) < near) o.g.visible = false;
+      }
+    },
+    // ---- coming and going
+    home(first) {
+      TT.m = 1;
+      document.body.classList.remove('intro');
+      if (snap) photo(false);
+      if (ride >= 0) stopRide();
+      fly = null;
+      menu(false);
+      show(null);
+      G.shopHome = 0;
+      TT.on = 1;
+      TT.at = 0;
+      TT.then = null;
+      document.body.classList.add('title');
+      const b = boats[19];
+      b.player = true;
+      b.a = null;
+      b.g.wake.visible = false;
+      G.set.visible = false;
+      G.starts.forEach((s) => {
+        sc.add(s.g);
+        s.g.visible = true;
+      });
+      G.fitBoat();
+      G.nameIt();
+      TT.sn = '';
+      TT.to('home', 1);
+      TT.go('home');
+      size();
+      G.hush();
+      if (G.ac && !G.mute) {
+        G.ac.resume();
+        TT.music(1);
+      }
+      if (!first) TT.icons();
+    },
+    leave() {
+      if (!TT.on) return;
+      TT.on = 0;
+      TT.then = null;
+      TT.sn = '';
+      document.body.classList.remove('title');
+      $('gm').hidden = true;
+      $('gm').classList.remove('home');
+      G.back = null;
+      G.starts.forEach((s) => G.set.add(s.g));
+      boats[19].player = false;
+      boats[19].a = null;
+      boats[19].g.wake.visible = true;
+      cam.near = 2;
+      cam.fov = 42;
+      TT.music(0);
+      G.fitBoat();
+      G.nameIt();
+    },
+    play() {
+      const F = TT.pose();
+      TT.at = 1;
+      G.start(false);
+      TT.at = 0;
+      if (!calm) {
+        TT.M = F;
+        TT.m = 0;
+        document.body.classList.add('intro');
+      }
+    },
+    // from the title picture to the driving seat: swing round the boat over the water, never through the houses
+    mix(dt) {
+      if (TT.m >= 1) return;
+      const F = TT.M,
+        k = (TT.m = Math.min(1, TT.m + Math.max(dt, TT.rd) / 2.5)),
+        e = k * k * (3 - 2 * k),
+        ss = (a, b) => {
+          const v = Math.max(0, Math.min(1, (k - a) / (b - a)));
+          return v * v * (3 - 2 * v);
+        },
+        p = cam.position.clone(),
+        q = cam.quaternion.clone(),
+        f1 = cam.fov,
+        a0 = Math.atan2(F.p.z - G.z, F.p.x - G.x);
+      let da = Math.atan2(p.z - G.z, p.x - G.x) - a0;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      if (da < 0) da += 2 * Math.PI;
+      const R0 = Math.hypot(F.p.x - G.x, F.p.z - G.z),
+        R1 = Math.hypot(p.x - G.x, p.z - G.z),
+        R = R0 + (R1 - R0) * Math.min(1, e * 1.15),
+        a = a0 + da * e;
+      cam.position.set(G.x + Math.cos(a) * R, F.p.y + (p.y - F.p.y) * e + Math.sin(k * Math.PI) * 1.6, G.z + Math.sin(a) * R);
+      cam.lookAt(G.x, 2, G.z);
+      camQ.copy(cam.quaternion);
+      cam.quaternion.slerpQuaternions(F.q, camQ, ss(0, 0.35)).slerp(q, ss(0.6, 1));
+      cam.fov = F.f + (f1 - F.f) * e;
+      cam.updateProjectionMatrix();
+      cam.fov = f1;
+      G.set.visible = k >= 1;
+      if (k >= 1) document.body.classList.remove('intro');
+    },
+    // ---- saved games
+    use(i) {
+      slot = i;
+      store('ka-slot', i);
+      const s = readSV(i);
+      for (const k in SV) delete SV[k];
+      Object.assign(SV, s);
+      G.fitBoat();
+      G.nameIt();
+    },
+    begin() {
+      const i = TT.ni,
+        n = TT.nn,
+        h = TT.nh;
+      try {
+        localStorage.removeItem(skey(i));
+      } catch (e) {}
+      TT.use(i);
+      SV.name = (n || '').trim().slice(0, 16);
+      SV.help = h ? 1 : 0;
+      SV.has = 1;
+      save();
+      G.fitBoat();
+      G.nameIt();
+      TT.play();
+    },
+    tell(s) {
+      const w = Object.values(s.wins).filter((v) => v == 1).length;
+      return `${money(s.cash)}, ${s.car} carried${w ? `, ${w} race ${w == 1 ? 'win' : 'wins'}` : ''}`;
+    },
+    // ---- pages
+    go(p, a) {
+      TT.pg = p;
+      TT.lf = null;
+      const f = TT.pages[p];
+      TT.to(f.s || 'home');
+      f.f(a);
+    },
+    pages: {
+      home: {
+        f() {
+          const any = SLOTS.filter((i) => readSV(i).has).length;
+          G.card(
+            'Kampong Ayer',
+            'Drive a water taxi through Brunei’s village on the water.',
+            [
+              ...(SV.has ? [['Continue', () => TT.play(), { sub: `${SV.name || NAME0}, ${money(SV.cash)}` }]] : []),
+              ['New game', () => TT.go('new')],
+              ...(any > 1 ? [['Saved games', () => TT.go('load')]] : []),
+              ['Race', () => TT.go('race')],
+              ...(SV.has ? [['Boat workshop', () => TT.shop()]] : []),
+              ['Explore the village', () => TT.go('explore')],
+            ],
+            '',
+            { home: 1, foot: TT.foot() },
+          );
+        },
+      },
+      new: {
+        s: 'name',
+        f() {
+          const i = SLOTS.find((i) => !readSV(i).has);
+          if (i == null) return TT.go('load', 1);
+          TT.ni = i;
+          TT.nh = 0;
+          TT.nn = NAMES[(Math.random() * NAMES.length) | 0];
+          G.fitBoat({ boat: 0, engine: 0, hull: 0, keel: 0, paint: 0, roof: 0 }, {});
+          G.nameIt(TT.nn);
+          const box = EL('div', 'set'),
+            l = EL('label', '', 'Name your boat'),
+            w = EL('div', 'nm'),
+            n = EL('input'),
+            b = EL('button', '', 'Suggest one');
+          l.htmlFor = n.id = 'bname';
+          n.type = 'text';
+          n.maxLength = 16;
+          n.value = TT.nn;
+          n.autocomplete = 'off';
+          n.spellcheck = false;
+          n.enterKeyHint = 'done';
+          b.type = 'button';
+          n.oninput = () => {
+            TT.nn = n.value;
+            G.nameIt(TT.nn);
+          };
+          n.onkeydown = (e) => {
+            if (e.key == 'Enter') {
+              e.preventDefault();
+              $('gb').firstChild.focus();
+            }
+          };
+          b.onclick = () => {
+            let v;
+            do v = NAMES[(Math.random() * NAMES.length) | 0];
+            while (v == n.value);
+            n.value = TT.nn = v;
+            G.nameIt(v);
+            TT.sfx(1);
+          };
+          w.append(n, b);
+          box.append(l, w);
+          G.card(
+            'New game',
+            '',
+            [
+              ['Set off', () => TT.begin()],
+              ['Back', () => TT.out()],
+            ],
+            '',
+            {
+              back: () => TT.out(),
+              body: [
+                box,
+                TT.seg(
+                  'At the jetty',
+                  [
+                    [0, 'I park it'],
+                    [1, 'It parks itself'],
+                  ],
+                  0,
+                  (v) => {
+                    TT.nh = v;
                   },
-                ],
-              ]
-            : []),
-          [
-            `Docking: ${SV.help ? 'the boat parks itself' : 'you line it up'}`,
-            () => {
-              SV.help = SV.help ? 0 : 1;
-              save();
-              again();
+                  (v) =>
+                    v ? 'Slow down near a jetty and the boat does the rest.' : 'Stop in the painted bay, or your passengers get wet.',
+                ),
+              ],
             },
-          ],
+          );
+        },
+      },
+      load: {
+        f(full) {
+          const l = SLOTS.map((i) => [i, readSV(i)])
+            .filter((s) => s[1].has)
+            .sort((a, b) => b[1].at - a[1].at);
+          G.card(
+            'Saved games',
+            full ? 'All three places are taken. Delete a game to start a new one.' : '',
+            [
+              ...l.map(([i, s]) => [
+                s.name || NAME0,
+                () => {
+                  TT.use(i);
+                  TT.play();
+                },
+                { sub: TT.tell(s) },
+              ]),
+              ['Delete a game', () => TT.go('del')],
+              ['Back', () => TT.go('home')],
+            ],
+            '',
+            { back: () => TT.go('home') },
+          );
+        },
+      },
+      del: {
+        f() {
+          const l = SLOTS.map((i) => [i, readSV(i)])
+            .filter((s) => s[1].has)
+            .sort((a, b) => b[1].at - a[1].at);
+          G.card(
+            'Delete which game?',
+            '',
+            [...l.map(([i, s]) => [s.name || NAME0, () => TT.go('sure', [i, s]), { sub: TT.tell(s) }]), ['Back', () => TT.go('load')]],
+            '',
+            { back: () => TT.go('load') },
+          );
+        },
+      },
+      sure: {
+        f([i, s]) {
+          G.card(
+            `Delete ${s.name || NAME0}?`,
+            `The boat, its parts and ${money(s.cash)} will be gone for good.`,
+            [
+              ['Keep it', () => TT.go('load')],
+              [
+                'Delete it',
+                () => {
+                  try {
+                    localStorage.removeItem(skey(i));
+                  } catch (e) {}
+                  if (i == slot) {
+                    const b = SLOTS.map((i) => [i, readSV(i)])
+                      .filter((s) => s[1].has)
+                      .sort((a, b) => b[1].at - a[1].at)[0];
+                    TT.use(b ? b[0] : 0);
+                  }
+                  TT.go(SLOTS.some((i) => readSV(i).has) ? 'load' : 'home');
+                },
+              ],
+            ],
+            '',
+            { back: () => TT.go('load') },
+          );
+        },
+      },
+      race: {
+        s: 'race',
+        f() {
+          G.card(
+            'Race',
+            'Three rivals, one river. Go through every gate.',
+            [
+              ...RACES.map((r, k) => [
+                r.n,
+                () => G.startRace(k),
+                {
+                  sub: SV.best[r.id]
+                    ? `Your best: ${['', '1st', '2nd', '3rd', '4th'][SV.wins[r.id]] || ''} in ${G.clk(SV.best[r.id])}`
+                    : r.s,
+                  right: money(r.prize[0]).replace('.00', ''),
+                },
+              ]),
+              ['Timed shift', () => G.start(true), { sub: G.best ? `Your best: ${money(G.best)}` : '80 seconds to earn all you can' }],
+              ['Back', () => TT.go('home')],
+            ],
+            '',
+            { back: () => TT.go('home'), dense: 1 },
+          );
+        },
+      },
+      explore: {
+        f() {
+          G.card(
+            'Explore the village',
+            'No clock and no fares. Just look around.',
+            [
+              ['Guided tour', () => G.tourMenu(), { sub: 'Seven stops, about six minutes' }],
+              ['Fly over the map', () => TT.fly(), { sub: 'Tap a landmark to read about it' }],
+              [
+                'Sit back and watch',
+                () => {
+                  TT.leave();
+                  auto();
+                },
+                { sub: 'Someone else drives' },
+              ],
+              ['Plan a visit', () => visit(true), { sub: 'How to get there for real' }],
+              ['Back', () => TT.go('home')],
+            ],
+            '',
+            { back: () => TT.go('home') },
+          );
+        },
+      },
+      settings: {
+        f() {
+          TT.settings(() => TT.go('home'));
+        },
+      },
+      credits: {
+        f() {
+          TT.credits(() => TT.go('home'));
+        },
+      },
+    },
+    out() {
+      G.fitBoat();
+      G.nameIt();
+      TT.go('home');
+    },
+    foot() {
+      const a = EL('a', '', 'Map data © OpenStreetMap contributors'),
+        b = EL('button', 'link', 'Credits');
+      a.href = 'https://www.openstreetmap.org/copyright';
+      b.type = 'button';
+      b.onclick = () => TT.go('credits');
+      return [a, b];
+    },
+    // up and out over the whole village, then hand over to the map
+    fly() {
+      if (calm) {
+        TT.leave();
+        Object.assign(V, homeV());
+        clamp();
+        dirty = 1;
+        size();
+        return;
+      }
+      TT.to('map');
+      TT.then = () => {
+        TT.leave();
+        Object.assign(V, homeV());
+        clamp();
+        dirty = 1;
+        size();
+        cv.focus();
+      };
+    },
+    shop() {
+      G.start(false);
+      const s = G.shops[0];
+      G.x = s.x;
+      G.z = s.z;
+      G.a = G.ca = s.g.rotation.y;
+      s.in = 1;
+      G.step(0.001, 0);
+      G.openShop('boat', s);
+      G.shopHome = 1;
+    },
+    // ---- pieces of a page
+    seg(n, l, v, f, note) {
+      const d = EL('div', 'set'),
+        t = EL('span', 'lab', n),
+        g = EL('div', 'seg'),
+        p = note && EL('small', '', note(v));
+      t.id = 's' + n.replace(/\W/g, '');
+      g.setAttribute('role', 'group');
+      g.setAttribute('aria-labelledby', t.id);
+      for (const [k, x] of l) {
+        const b = EL('button', '', x);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', k === v);
+        b.onclick = () => {
+          for (const c of g.children) c.setAttribute('aria-pressed', c === b);
+          if (p) p.textContent = note(k);
+          TT.sfx(1);
+          f(k);
+        };
+        g.append(b);
+      }
+      d.append(t, g);
+      if (p) d.append(p);
+      return d;
+    },
+    rows(l) {
+      const d = EL('dl', 'rows');
+      for (const [a, b] of l) {
+        const r = EL('div');
+        r.append(EL('dt', '', a), EL('dd', '', b));
+        d.append(r);
+      }
+      return d;
+    },
+    settings(back) {
+      const q = stored('ka-q'),
+        hr = [7, 12, 17.6, 19.6].reduce((a, b) => (Math.abs(b - hour) < Math.abs(a - hour) ? b : a)),
+        again = () => TT.settings(back);
+      G.card(
+        'Settings',
+        '',
+        [
           ['Done', back],
+          ['How to play', () => TT.how(again)],
         ],
+        '',
+        {
+          back,
+          wide: 1,
+          body: [
+            TT.seg(
+              'Sound',
+              [
+                [2, 'Everything'],
+                [1, 'No music'],
+                [0, 'Off'],
+              ],
+              G.mute ? 0 : stored('ka-music') == '0' ? 1 : 2,
+              (v) => {
+                G.setMute(!v);
+                if (v) store('ka-music', v - 1);
+                TT.icons();
+                TT.music(0);
+                if (v && TT.on) {
+                  G.sound();
+                  G.hush();
+                  TT.music(1);
+                }
+              },
+            ),
+            TT.seg(
+              'Docking',
+              [
+                [0, 'I park it'],
+                [1, 'It parks itself'],
+              ],
+              SV.help ? 1 : 0,
+              (v) => {
+                SV.help = v;
+                save();
+              },
+            ),
+            ...(touchy()
+              ? [
+                  TT.seg(
+                    'Steering',
+                    [
+                      ['rud', 'Rudder'],
+                      ['btn', 'Buttons'],
+                    ],
+                    G.ctl,
+                    (v) => G.setCtl(v),
+                  ),
+                ]
+              : []),
+            TT.seg(
+              'Time of day',
+              [
+                [7, 'Morning'],
+                [12, 'Midday'],
+                [17.6, 'Sunset'],
+                [19.6, 'Night'],
+              ],
+              hr,
+              (v) => {
+                $('time').value = v;
+                setTime(v);
+                store('ka-time', v);
+              },
+            ),
+            TT.seg(
+              'Graphics',
+              [
+                ['', 'Auto'],
+                ['1', 'Light'],
+                ['2', 'Medium'],
+                ['3', 'High'],
+                ['4', 'Best'],
+              ],
+              q || '',
+              (v) => TT.graphics(v),
+              (v) => (v ? '' : 'Changes by itself to stay smooth.'),
+            ),
+          ],
+        },
       );
-      $('gk').hidden = true;
+    },
+    graphics(v) {
+      store('ka-q', v);
+      if (v) {
+        auto_ = false;
+        cap = +v;
+        quality(+v);
+      } else detail(false);
+    },
+    how(back) {
+      G.card(
+        'How to play',
+        'Pick people up, take them where they want to go, and spend the fares on a better boat.',
+        [['Got it', back]],
+        '',
+        { back, how: 1, wide: 1 },
+      );
+    },
+    credits(back) {
+      G.card('Credits', '', [['Back', back]], '', { back, html: 1 });
+      const d = $('gx');
+      d.innerHTML =
+        '<div class="read"><p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Colours and building styles follow <a href="https://commons.wikimedia.org/wiki/Category:Kampong_Ayer">Wikimedia Commons photos</a>. Heights, hills and single houses are estimated.</p><p>Made with three.js, Jolt Physics and meshoptimizer. Lettering: Shrikhand by Jonny Pinhorn and Barlow by Jeremy Tribby.</p><p>This is an independent project, not an official tourism site.</p></div>';
+    },
+    // ---- keys and game controllers in any menu
+    list() {
+      return [...$('gm').querySelectorAll('button,a[href],input')].filter((b) => b.offsetParent && !b.closest('[hidden]'));
+    },
+    nav(d) {
+      const l = TT.list(),
+        i = l.indexOf(document.activeElement),
+        row = document.activeElement?.closest?.('.seg'),
+        same = row ? (b) => b.closest('.seg') === row : () => false;
+      let j = i;
+      do j = (j + d + l.length) % l.length;
+      while (j != i && same(l[j]));
+      l[i < 0 ? 0 : j]?.focus();
+    },
+    keys(e) {
+      const d = { ArrowDown: 1, ArrowUp: -1 }[e.key],
+        s = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (d) {
+        e.preventDefault();
+        TT.nav(d);
+      } else if (s && e.target.closest('.seg')) {
+        e.preventDefault();
+        const l = [...e.target.parentNode.children];
+        l[(l.indexOf(e.target) + s + l.length) % l.length].focus();
+      }
+    },
+    pad() {
+      if (G.noPad) return;
+      if ($('gm').hidden) {
+        TT.pb = null;
+        return;
+      }
+      let p;
+      try {
+        p = [...navigator.getGamepads()].find((p) => p?.connected);
+      } catch (e) {
+        return;
+      }
+      if (!p) return;
+      const b = (i) => !!p.buttons[i]?.pressed,
+        y = p.axes[1] || 0,
+        n = [b(12) || y < -0.6, b(13) || y > 0.6, b(14), b(15), b(0), b(1)],
+        w = TT.pb;
+      TT.pb = n;
+      if (!w) return;
+      const on = (i) => n[i] && !w[i],
+        a = document.activeElement,
+        k = (x) => a?.dispatchEvent(new KeyboardEvent('keydown', { key: x, bubbles: true }));
+      if (on(0)) TT.nav(-1);
+      if (on(1)) TT.nav(1);
+      if (on(2)) k('ArrowLeft');
+      if (on(3)) k('ArrowRight');
+      if (on(4) && a?.closest?.('#gm')) a.click();
+      else if (on(5)) G.back?.();
+    },
+    // ---- sound: soft clicks, and an original tune for small tuned gongs and a hand drum
+    sfx(k) {
+      if (G.ac) k ? G.ding([440, 660], 0.035, 'triangle') : G.ding([560], 0.014, 'triangle');
+    },
+    music(v) {
+      const c = G.ac;
+      if (!v) {
+        if (TT.mu) {
+          clearInterval(TT.mu);
+          TT.mu = 0;
+          const g = TT.mg.gain;
+          g.cancelScheduledValues(c.currentTime);
+          g.setTargetAtTime(0, c.currentTime, 0.35);
+          const o = TT.mg;
+          setTimeout(() => o.disconnect(), 2600);
+        }
+        return;
+      }
+      if (TT.mu || !c || G.mute || stored('ka-music') == '0') return;
+      const o = (TT.mg = c.createGain()),
+        dl = c.createDelay(1),
+        fb = c.createGain(),
+        lp = c.createBiquadFilter();
+      o.gain.value = 0;
+      o.gain.setTargetAtTime(0.8, c.currentTime, 0.9);
+      dl.delayTime.value = 0.39;
+      fb.gain.value = 0.3;
+      lp.type = 'lowpass';
+      lp.frequency.value = 2200;
+      o.connect(c.destination);
+      o.connect(dl).connect(lp).connect(fb).connect(dl);
+      fb.connect(c.destination);
+      let n = 0,
+        at = c.currentTime + 0.12;
+      TT.mu = setInterval(() => {
+        while (at < c.currentTime + 0.5) {
+          TT.beat(c, o, n++, at);
+          at += 0.195;
+        }
+      }, 120);
+    },
+    beat(c, o, n, t) {
+      const S = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3],
+        T1 = [
+          '4..5..4.2..4..2.',
+          '1..2..4.2.......',
+          '4..5..7.5..4..2.',
+          '1..2..1.0.......',
+          '5..7..8.7..5..4.',
+          '5..4..2.4.......',
+          '2..4..5.4..2..1.',
+          '0..1..2.0.......',
+        ],
+        i = n % 16,
+        b = (n >> 4) % 8,
+        rest = (n >> 7) % 3 == 2 && b < 4,
+        gong = (f, v, d) => {
+          for (const [m, a, l] of [
+            [1, 1, 1],
+            [2.02, 0.34, 0.6],
+            [2.98, 0.15, 0.35],
+            [5.1, 0.05, 0.12],
+          ]) {
+            const s = c.createOscillator(),
+              g = c.createGain();
+            s.frequency.value = f * m;
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(v * a, t + 0.004);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + d * l);
+            s.connect(g).connect(o);
+            s.start(t);
+            s.stop(t + d * l + 0.02);
+          }
+        };
+      const m = T1[b][i];
+      if (m != '.' && !rest) gong(S[+m], 0.075 * (i ? 0.82 : 1) * (0.9 + Math.random() * 0.2), 1.5);
+      const l = { 0: 110, 6: 164.8, 8: 110, 14: 146.8 }[i];
+      if (l) gong(l, i ? 0.04 : 0.06, 2.2);
+      const hit = (f, v, d) => {
+        const s = c.createOscillator(),
+          g = c.createGain();
+        s.frequency.setValueAtTime(f * 1.6, t);
+        s.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+        g.gain.setValueAtTime(v, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        s.connect(g).connect(o);
+        s.start(t);
+        s.stop(t + d + 0.02);
+      };
+      if (n >= 32) {
+        if (i == 0 || i == 6 || i == 10) hit(92, 0.1, 0.22);
+        if (i == 4 || i == 12 || i == 14) hit(310, 0.022, 0.06);
+      }
+    },
+    tick(dt, t) {
+      if (TT.on) TT.boat(t);
+      TT.pad();
+      if (G.on) G.coach(dt);
+    },
+    reveal() {
+      const s = $('splash');
+      if (!s) return;
+      if (window.HOLD || calm) {
+        s.remove();
+        return;
+      }
+      s.classList.add('go');
+      setTimeout(() => s.remove(), 700);
+    },
+  };
+  Object.assign(G, {
+    // every menu, question and result uses this one panel. Items: [words, what it does, {sub, right}]
+    card(t, p, b, s = '', o = {}) {
+      const gm = $('gm');
+      $('gk').hidden = !o.how;
+      $('gt').textContent = t;
+      $('gp').textContent = p;
+      $('gp').hidden = !p;
+      $('gs').textContent = s;
+      $('gs').hidden = !s;
+      $('gx').replaceChildren(...(o.rows ? [TT.rows(o.rows)] : []), ...(o.body || []));
+      $('gf').replaceChildren(...(o.foot || []));
+      $('gb').replaceChildren(
+        ...b.map(([n, f, x = {}], i) => {
+          const e = EL('button', i ? '' : 'hot'),
+            a = EL('span', '', n);
+          e.type = 'button';
+          if (x.sub) a.append(EL('small', '', x.sub));
+          e.append(a);
+          if (x.right) e.append(EL('i', '', x.right));
+          e.onclick = () => {
+            TT.sfx(1);
+            gm.hidden = true;
+            G.back = null;
+            f();
+          };
+          return e;
+        }),
+      );
+      G.back = o.back
+        ? () => {
+            gm.hidden = true;
+            G.back = null;
+            o.back();
+          }
+        : null;
+      gm.classList.toggle('home', !!o.home);
+      gm.classList.toggle('dense', !!o.dense);
+      gm.classList.toggle('wide', !!o.wide);
+      G.from = gm.hidden ? document.activeElement : G.from;
+      gm.hidden = false;
+      $('gin').scrollTop = 0;
+      TT.lf = null;
+      $('gb').firstChild.focus({ preventScroll: true });
+    },
+    menu() {
+      TT.dip(() => TT.home());
+    },
+    // ---- the boat's name, painted on a board at the front and back of the roof
+    nameIt(t = SV.name) {
+      t = (t || '').trim();
+      if (!G.nbd) {
+        if (!t) return;
+        const W = 1024,
+          H = 192;
+        G.nbt = tex(W, H, () => {});
+        G.nbt.anisotropy = 4;
+        const m = new T.MeshStandardMaterial({ map: G.nbt, roughness: 0.55 }),
+          k = new T.MeshStandardMaterial({ color: 0x0f4470, roughness: 0.6 }),
+          fg = new T.PlaneGeometry(1.8, 0.3375),
+          bg = new T.BoxGeometry(1.86, 0.4, 0.035);
+        G.nbd = [
+          [2.13, 3.03, Math.PI / 2],
+          [-4.4, 2.93, -Math.PI / 2],
+        ].map(([x, y, a]) => {
+          const o = new T.Group(),
+            f = new T.Mesh(fg, m),
+            b = new T.Mesh(bg, k);
+          b.position.z = -0.02;
+          b.castShadow = true;
+          o.add(b, f);
+          o.position.set(x, y, 0);
+          o.rotation.order = 'YXZ';
+          o.rotation.set(-0.12, a, 0);
+          G.bo.add(o);
+          return o;
+        });
+      }
+      const c = G.nbt.image,
+        g = c.getContext('2d');
+      if (!c.width) {
+        c.width = 1024;
+        c.height = 192;
+      }
+      const W = c.width,
+        H = c.height;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = '#ffc72e';
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = '#d2402a';
+      g.fillRect(0, H - 20, W, 20);
+      let z = 150;
+      do g.font = `${z}px Shrikhand, Georgia, serif`;
+      while (g.measureText(t).width > W - 90 && (z -= 4) > 30);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#0b3050';
+      g.fillText(t, W / 2, H / 2 - 2);
+      G.nbt.needsUpdate = true;
+      G.nbn = !!t;
+      G.nameShow();
+    },
+    nameShow(f = SV.fit) {
+      if (G.nbd) for (const o of G.nbd) o.visible = G.nbn && !!G.kb?.roof.visible;
+    },
+    // ---- the first trip, one step at a time
+    coach(dt) {
+      const on = !SV.met && !G.tour && !G.race && !G.timed && !G.auto && !G.shop && TT.m >= 1;
+      cls('coach', 'on', on && !G.wk && G.cop.k != 'stop' && !G.halt);
+      if (!on) return;
+      const C = (G.co ??= { i: 0, a: 0, la: G.a }),
+        T0 = touchy(),
+        r = G.ctl == 'rud',
+        P = G.pass;
+      C.a += Math.abs(angD(C.la, G.a));
+      C.la = G.a;
+      const S = [
+        [T0 ? (r ? 'Push the lever up to go' : 'Hold Go to move') : 'Hold the up arrow to go', Math.abs(G.sp1) > 5],
+        [T0 ? (r ? 'Slide the rudder to steer' : 'Tap the arrows to steer') : 'Steer with the left and right arrows', C.a > 0.45],
+        ['Follow the yellow dots to your passengers', G.far < 70 || !!G.mo || !!P],
+        [SV.help ? 'Slow down beside the jetty' : 'Slow down and stop in the painted bay', !!P],
+        [T0 ? 'Tap the orange button to give life jackets' : 'Press J to give life jackets', !!P && !G.dk && P.crew.every((p) => p.jacket)],
+        [P ? `Drive them to ${P.to.n}` : 'Drive them to their jetty', G.done > 0],
+      ];
+      while (C.i < S.length && S[C.i][1]) {
+        C.i++;
+        if (C.i > 1) G.ding([660, 880], 0.05);
+      }
+      if (C.i >= S.length) {
+        SV.met = 1;
+        save();
+        cls('coach', 'on', false);
+        return;
+      }
+      txt('ctx', S[C.i][0]);
+      if (C.n !== C.i) {
+        C.n = C.i;
+        $('cpi').replaceChildren(...S.map((_, k) => EL('b', k < C.i ? 'ok' : k == C.i ? 'now' : '')));
+      }
     },
   });
 
@@ -19529,7 +20685,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     hzT = 0,
     hzK = 1,
     hzF = 0;
-  const covered = () => (G.on && G.paused && !G.cine) || ['gm', 'visit', 'pc'].some((i) => !$(i).hidden);
+  const covered = () => (G.on && G.paused && !G.cine) || (!TT.on && !$('gm').hidden) || ['visit', 'pc'].some((i) => !$(i).hidden);
   function frame(now) {
     requestAnimationFrame(frame);
     if (!hzT || now - hzT > 4000) {
@@ -19553,11 +20709,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     const d = (now - last) / 1000,
       dt = Math.min(0.05, d);
     last = now;
+    TT.rd = Math.min(0.25, d);
     if (cov) rest = 1;
     else tempo(d, now - idle > 4000);
     step(dt, now);
   }
   function step(dt, now) {
+    TT.dt = dt;
     const t = now / 1000,
       live = !calm || ride >= 0;
     waves(dt);
@@ -19582,6 +20740,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       moveWalkers(dt, t);
       if (V.d < 2400 || ride >= 0) moveLife(dt, t);
     }
+    TT.tick(dt, t);
     offset(dt);
     place();
     cam.updateMatrixWorld();
@@ -20053,6 +21212,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   Promise.all([img(MAP.height), img(MAP.ground)])
     .then(async ([h, g]) => {
       await step1(0.08);
+      try {
+        await Promise.race([document.fonts.load('700 20px "Barlow Semi Condensed"'), new Promise((r) => setTimeout(r, 1500))]);
+      } catch (e) {}
       ground(h, g);
       await step1(0.2);
       village();
@@ -20075,18 +21237,26 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       moveWalkers(0, 0);
       hideInMirror.push(lamps);
       detail(stored('ka-hd') == '1');
+      {
+        const t = +stored('ka-time');
+        setTime(t >= 0 && t < 24 && stored('ka-time') ? t : 17.6);
+        $('time').value = hour;
+        const v = stored('ka-q');
+        if (v) TT.graphics(v);
+      }
       clamp();
-      setTime(16.6);
       await step1(0.86);
       G.init();
       G.init2();
       slim();
       await step1(0.93, 'Nearly there…');
+      TT.init();
+      TT.home(1);
       if (!window.HOLD) await warmUp();
       ready = 1;
       $('bar').inert = false;
       cv.style.pointerEvents = '';
-      $('load').remove();
+      TT.reveal();
       setTimeout(() => LITE.start(), window.HOLD ? 0 : 900);
       window.KA = {
         WV,
@@ -20108,6 +21278,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         PH,
         LITE,
         SV,
+        TT,
         sc,
         NV,
         flood,

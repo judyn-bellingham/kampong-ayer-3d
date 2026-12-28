@@ -2,13 +2,15 @@
 
 An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic water taxi game inside it. It runs in a browser on a laptop or a phone.
 
+- Start from a title screen: new game, continue, three saved games, races, workshop, explore, settings. Name your boat and the name is painted on it.
+- The first trip teaches the controls one step at a time.
 - Explore the village, change the time of day, and read about the landmarks.
 - Take a guided boat tour with seven stops.
 - Drive a water taxi. Passengers wait at 60 stops across the village. Each group shows where it wants to go and what it will pay: $2 a kilometre, $1 minimum, per person. They complain in Brunei Malay, fall in, and need rescuing. Forget their life jackets and the marine police will fine you.
-- Park beside the jetty, inside the painted bay. Stop too far out or crooked and people step into the river. A small picture shows how the boat lies. The Controls menu can turn this off.
+- Park beside the jetty, inside the painted bay. Stop too far out or crooked and people step into the river. A small picture shows how the boat lies. Settings can turn this off.
 - People, handbags, chickens and broken planks fall and float with real physics. Boats that get rammed spin away.
 - Damage shows on the boat: scrapes, holes, a torn roof, smoke. Five floating workshops fix it.
-- Spend your money on two more boats, engines, armour, balance, paint, roofs and extras. Money and parts are kept in the browser.
+- Spend your money on two more boats, engines, armour, balance, paint, roofs and extras. Each saved game keeps its own boat, money and parts in the browser.
 - Race three rivals on four courses for prize money.
 
 ## Run it
@@ -33,7 +35,7 @@ To put it online with GitHub Pages: Settings, Pages, deploy from the `main` bran
 
 ## Full screen on a phone
 
-- Android browsers: the game asks for full screen when you press Drive and earn. The corner button does the same.
+- Android browsers: the game asks for full screen when you set off. The corner button does the same.
 - iPhone: Safari keeps its bars on a normal page. Open the game's web address in Safari, tap Share, then Add to Home Screen, and start it from that icon.
 
 ## Controls
@@ -49,7 +51,7 @@ To put it online with GitHub Pages: Settings, Pages, deploy from the `main` bran
 | Pause, carry on | P or Escape | Pause | Start (pause only) |
 | Sound | M | Mute | |
 
-Pause, then Controls, switches a phone back to Go, Back and arrow buttons.
+Pause, then Settings, switches a phone back to Go, Back and arrow buttons. In menus: arrow keys and Enter, Escape to go back; on a controller, the stick or D-pad, A and B.
 
 ## Files
 
@@ -61,6 +63,8 @@ Pause, then Controls, switches a phone back to Go, Back and arrow buttons.
 | `three.min.js` | three.js r160, the 3D library |
 | `jolt.js` | Jolt Physics, cut down to what the game uses. Loaded when you start driving |
 | `meshopt.js` | meshoptimizer's simplifier. Loaded after the village is on screen, and run in a worker |
+| `fonts.css` | The lettering, cut down to the letters the game uses |
+| `title-wide.jpg`, `title-tall.jpg` | The picture shown while the village loads, taken from the same camera as the title screen |
 | `manifest.webmanifest`, `icon-*.png` | Let phones install the game as a full-screen app |
 | `tools/` | A local server, the one-file builder, and `tools/jolt`, which makes `jolt.js` |
 | `AUDIT.md` | Bugs and speed problems found, and what was done about each |
@@ -73,6 +77,6 @@ Pause, then Controls, switches a phone back to Go, Back and arrow buttons.
 - [three.js](https://threejs.org), MIT licence, see `THREE-LICENSE.txt`.
 - [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js), MIT licence, and [meshoptimizer](https://github.com/zeux/meshoptimizer), MIT licence. The licence text is at the top of each file.
 - Colours and building styles follow photos on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Kampong_Ayer). No photos are included. Heights, hills and individual houses are estimates.
-- Fonts: Figtree and Sansita, loaded from Google Fonts.
+- Lettering: [Shrikhand](https://github.com/jonpinhorn/shrikhand) by Jonny Pinhorn and [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby, SIL Open Font License, see `FONTS-LICENSE.txt`. The title tune is original and made in code.
 
 This is an independent project, not an official tourism site. No licence has been chosen for the game's own code yet, so by default others may read it but not reuse it.
