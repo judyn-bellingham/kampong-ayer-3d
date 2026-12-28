@@ -10,6 +10,8 @@ for (const file of ['three.min.js', 'map-data.js', 'app.js']) {
   if (code.includes('</script')) throw new Error(`${file} contains a closing script tag`);
   page = page.replace(tag, () => `<script>${code}</script>`);
 }
+// one file has no icons or app description beside it
+page = page.replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n/g, '');
 await mkdir(at('dist/'), { recursive: true });
 await writeFile(at('dist/Kampong Ayer in 3D.html'), page);
 console.log(`dist/Kampong Ayer in 3D.html (${(page.length / 1e6).toFixed(2)} MB)`);

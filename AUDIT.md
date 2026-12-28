@@ -88,9 +88,18 @@ Tools used: self-play for 28 minutes of game time, 5,000 random clicks, key pres
 5. Shared links have a title and a description.
 6. A message appears if JavaScript is off.
 
+## Added in version 17
+
+- Fares, workshops, boat parts, races and visible damage.
+- Phones in landscape: the page asks for the whole screen, and checks its size again for just over a second after the phone is turned. Tested in an emulated phone, not on a real one.
+- Phones draw about half as much. Starting a drive in landscape: 3.45 million triangles in 689 draw calls before, 1.71 million in 573 now. Potted plants, cats, people and railing posts far away are skipped.
+- Three stops had a jetty outside their pickup ring, so pulling up at the jetty did nothing. All 60 stops now board and land passengers. Tested.
+- A timed shift never ended for a good driver. The extra time now shrinks with each trip. Tested.
+- A damaged save starts a fresh game instead of breaking. Tested with five broken saves.
+
 ## Known and not fixed
 
-- `app.js` is one file of nearly 16,000 lines. Splitting it into modules would make it easier to work on.
+- `app.js` is one file of about 18,000 lines. Splitting it into modules would make it easier to work on.
 - It uses the last three.js release that ships as a plain script. Moving to modules would allow upgrades.
 - Textures still take about 132 MB of graphics memory. Smaller tree and roof pictures would help old phones most.
 - There are no automated tests in this repository yet. The ones used here depend on the test machine.

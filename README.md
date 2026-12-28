@@ -4,7 +4,10 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 
 - Explore the village, change the time of day, and read about the landmarks.
 - Take a guided boat tour with seven stops.
-- Drive a water taxi. Passengers walk down to the boat, complain in Brunei Malay, fall in, and need rescuing. Forget their life jackets and the marine police will fine you.
+- Drive a water taxi. Passengers wait at 60 stops across the village. Each group shows where it wants to go and what it will pay: $2 a kilometre, $1 minimum, per person. They complain in Brunei Malay, fall in, and need rescuing. Forget their life jackets and the marine police will fine you.
+- Damage shows on the boat: scrapes, holes, a torn roof, smoke. Five floating workshops fix it.
+- Spend your money on two more boats, engines, armour, balance, paint, roofs and extras. Money and parts are kept in the browser.
+- Race three rivals on four courses for prize money.
 
 ## Run it
 
@@ -26,13 +29,18 @@ The file appears in `dist/`.
 
 To put it online with GitHub Pages: Settings, Pages, deploy from the `main` branch, root folder.
 
+## Full screen on a phone
+
+- Android browsers: the game asks for full screen when you press Drive and earn. The corner button does the same.
+- iPhone: Safari keeps its bars on a normal page. Open the game's web address in Safari, tap Share, then Add to Home Screen, and start it from that icon.
+
 ## Controls
 
 | | Laptop | Phone | Game controller |
 |---|---|---|---|
 | Go, brake | Up, Down or W, S | Go, Back | Right trigger or A, left trigger or B |
 | Steer | Left, Right or A, D | Arrows | Left stick |
-| Full power near houses | Shift | Full | RB |
+| Full power near houses | Shift | Boost | RB |
 | Life jackets, flip the boat back | J | Orange button | Y |
 | Horn | Space | Horn | X |
 | Camera | C | View | |
@@ -47,6 +55,7 @@ To put it online with GitHub Pages: Settings, Pages, deploy from the `main` bran
 | `app.js` | The 3D village, the boat, the passengers and the police |
 | `map-data.js` | Houses, walkways, trees and ground heights |
 | `three.min.js` | three.js r160, the 3D library |
+| `manifest.webmanifest`, `icon-*.png` | Let phones install the game as a full-screen app |
 | `tools/` | A local server and the one-file builder |
 | `AUDIT.md` | Bugs and speed problems found, and what was done about each |
 
