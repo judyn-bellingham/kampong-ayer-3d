@@ -37,8 +37,9 @@ To put it online with GitHub Pages: Settings, Pages, deploy from the `main` bran
 
 ## Full screen on a phone
 
-- Android browsers: the game asks for full screen when you set off. The corner button does the same.
-- iPhone: Safari keeps its bars on a normal page. Open the game's web address in Safari, tap Share, then Add to Home Screen, and start it from that icon.
+- Android browsers: the first tap fills the screen and turns the game sideways. If the phone drops out of full screen the boat pauses, and the next tap fills the screen again. Settings, Screen changes this.
+- iPhone: Safari doesn't let a page hide its bars. Open the game's web address in Safari, tap Share, then Add to Home Screen, and start it from that icon.
+- Settings, Frame rate has a battery saver that draws half as many pictures a second.
 
 ## Controls
 

@@ -141,6 +141,18 @@ Tools used: self-play for 28 minutes of game time, 5,000 random clicks, key pres
 - Because the boat no longer keeps pushing, it could stop just short of a jetty and passengers fell in after under 3 seconds. A lined-up boat now glides the last few metres, and passengers wait 7 seconds if you are only a bit short.
 - With simulated thumbs letting go 1.5 to 12 m from the jetty, 22 of 24 tries docked with nobody in the water. The other two came in off-centre at about 25 km/h.
 
+## Added in version 23
+
+Phones.
+
+- The rudder and the lever were pushed in from the screen edge twice on phones with a camera notch: 118 px on each side instead of 59. They now sit at the edge, and the side without the notch uses its whole width.
+- Full screen was asked for once, at Set off, and never again. Now the first tap fills the screen, and so does the next tap after the phone has left full screen. The boat pauses in between. Android phones also turn sideways.
+- Camera, sound and full screen buttons moved into the pause menu on phones. There is a compact layout for a short strip of screen (280 to 345 px high), where the menu used to run off the bottom.
+- Script time per frame on a simulated phone, processor slowed four times, went from 38.0 to 20.6 ms. Only things that moved are repositioned (about 1,770 were, every frame), see-through sheets are drawn once, and the screen is measured when it changes instead of many times a frame. A check of 142,262 positions against a full recalculation found none wrong.
+- Automatic graphics put smoothness first: a sharper picture that drops below about 46 frames a second is undone. The level that suited the phone is remembered for the next visit.
+- New battery saver, and the screen stays awake while driving where the browser allows it.
+- Not tested on a real phone.
+
 ## Known and not fixed
 
 - `app.js` is one file of about 23,000 lines. Splitting it into modules would make it easier to work on.

@@ -252,7 +252,9 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
     $('load').textContent = 'This browser can’t show 3D graphics. Try Chrome, Edge or Safari with hardware acceleration on.';
     throw e;
   }
-  const small = Math.min(innerWidth, innerHeight) < 600;
+  let VW = window.innerWidth,
+    VH = window.innerHeight; // the size of the picture, kept up to date by size()
+  const small = Math.min(VW, VH) < 600;
   // graphics built into a processor or phone get a lighter version of the same look
   let weak = small;
   try {
@@ -11474,7 +11476,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   }
 
   // ---------- camera: look at a point on the map; d distance, a heading, e tilt from overhead
-  const narrow = () => innerWidth < innerHeight;
+  const narrow = () => VW < VH;
   const homeV = () => ({ x: X(1270), z: Z(1310), d: narrow() ? 1700 : 1150, a: 0.28, e: 1.08 });
   const V = { ...homeV(), y: 0 };
   let fly = null,
@@ -11539,7 +11541,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     cam.lookAt(V.x, V.y, V.z);
   }
   function pan(dx, dy) {
-    const k = (2 * V.d * Math.tan((cam.fov * Math.PI) / 360)) / innerHeight,
+    const k = (2 * V.d * Math.tan((cam.fov * Math.PI) / 360)) / VH,
       c = Math.cos(V.a),
       s = Math.sin(V.a),
       f = dy / Math.max(0.35, Math.cos(V.e));
@@ -11710,8 +11712,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   const q = new T.Vector3();
   let lift = 0;
   function offset(dt) {
-    const w = innerWidth,
-      h = innerHeight,
+    const w = VW,
+      h = VH,
       g = G.shop ? 0 : G.cine ? $('tour').offsetHeight * 0.42 : G.on || snap ? 0 : (h - dockTop()) * 0.46;
     lift += (g - lift) * (dt ? Math.min(1, dt * 5) : 1);
     {
@@ -11745,8 +11747,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   }).observe($('dock'));
   function labels() {
     if (G.on || snap) return; // not shown while driving or in photo mode
-    const w = innerWidth,
-      h = innerHeight,
+    const w = VW,
+      h = VH,
       used = [],
       far = V.d > 700 && ride < 0;
     const dock = dockTop();
@@ -11790,7 +11792,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     { r: 0.6, m: 0, k: 0.3, t: 0.35, s: 400, f: 180, n: 0.5, p: 0, aa: 2, an: 0, vn: 0, b: 0 },
     { r: 0.8, m: 0, k: 0.3, t: 0.5, s: 260, f: 260, n: 0.65, p: 1, aa: 2, an: 0, vn: 0, b: 4 },
     { r: 1, m: 0, k: 0.3, t: 0.7, s: 170, f: 400, n: 0.8, p: 2, aa: 2, an: 7, vn: 8, b: 4 },
-    { r: 1.25, m: 2, k: 0.36, t: 0.9, s: 120, f: 650, n: 1, p: 3, aa: 4, an: 9, vn: 12, b: 5 },
+    { r: small ? 1.5 : 1.25, m: 2, k: 0.36, t: 0.9, s: 120, f: 650, n: 1, p: 3, aa: 4, an: 9, vn: 12, b: 5 },
     { r: 2, m: 1, k: 0.5, t: 1, s: 90, f: 900, n: 1, p: 3, aa: small ? 2 : 4, an: 14, vn: 20, b: 5 },
   ];
   // ---------- finish: everything that happens to the picture after the scene is drawn
@@ -12253,7 +12255,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     if (!v) store('ka-q', '');
     $('det').setAttribute('aria-pressed', !!v);
     store('ka-hd', v ? 1 : 0);
-    quality(v ? 4 : weak ? 2 : 3);
+    slow = held = 0;
+    probe = null;
+    {
+      const w = stored('ka-lv');
+      quality(v ? 4 : w !== '' && w != null && +w >= 0 && +w < 4 && small ? +w : weak ? 2 : 3);
+    }
   }
   let noteT = 0;
   function note(t) {
@@ -12269,6 +12276,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     detail(auto_);
     note(auto_ ? 'HD off: picture set to run smoothly' : 'HD on: full detail, may be slow');
   };
+  // slow: how long it has been below smooth. probe: we just lowered the picture to see if that helps. held: the phone itself is holding the frame rate down (battery saver), so a plainer picture is no use
+  let slow = 0,
+    probe = null,
+    held = 0,
+    saver = stored('ka-30') == '1';
   function tempo(dt, still) {
     if (document.hidden || dt > 1.5) return;
     if (rest > 0) {
@@ -12281,20 +12293,52 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     fps = fn / ft;
     ft = fn = 0;
     if (!auto_ || snap || fly) return;
-    if (fps < (still ? 17 : 29) && lv > 0) {
+    if (probe) {
+      const p = probe;
+      probe = null;
+      if (!still && fps < p.fps * 1.15) {
+        held = 1;
+        cap = p.lv;
+        quality(p.lv);
+        keepLv();
+        return;
+      }
+    }
+    if (fps > 50) held = 0;
+    if (fps < (still ? 17 : 27) && lv > 0) {
       cap = lv - 1;
       quality(Math.max(0, lv - (fps < 15 ? 2 : 1)));
-    } else if (!still && fps > 55 && lv < cap) {
-      if (++good > 3) quality(lv + 1);
-    } else good = 0;
+      keepLv();
+    } else if (!still && small && !held && !saver && fps < 46 && lv > 1) {
+      good = 0;
+      if (++slow > 1) {
+        slow = 0;
+        const p = { lv, fps };
+        cap = lv - 1;
+        quality(lv - 1);
+        keepLv();
+        probe = p;
+      }
+    } else {
+      slow = 0;
+      if (!still && fps > 55 && lv < cap) {
+        if (++good > 3) {
+          quality(lv + 1);
+          keepLv();
+        }
+      } else good = 0;
+    }
   }
+  const keepLv = () => store('ka-lv', lv);
   function size() {
+    VW = cv.clientWidth || window.innerWidth;
+    VH = cv.clientHeight || window.innerHeight;
     dockY = null;
     gl.setPixelRatio(Math.min(devicePixelRatio, QL[lv].r));
     const k = gl.getPixelRatio() * QL[lv].k;
-    rt.setSize(Math.max(2, (innerWidth * k) | 0), Math.max(2, (innerHeight * k) | 0));
-    gl.setSize(innerWidth, innerHeight, false);
-    cam.aspect = innerWidth / innerHeight;
+    rt.setSize(Math.max(2, (VW * k) | 0), Math.max(2, (VH * k) | 0));
+    gl.setSize(VW, VH, false);
+    cam.aspect = VW / VH;
     cam.updateProjectionMatrix();
     L.concat(AL).forEach((l) => (l.w = null));
     dirty = 1;
@@ -13717,7 +13761,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       K.right = b ? d > 0 : d < -0.05;
     },
     start(timed, tour = null) {
-      if (matchMedia('(pointer:coarse)').matches) goFull(true);
+      FS.in();
       TT.leave();
       if (G.race) G.offRace();
       fly = null;
@@ -14320,7 +14364,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
         if (!calm && !pts.size) c.a += 0.096 * (G.dt || 0.016);
         const b = c.a - G.look,
-          R = c.r * (c.shop ? (narrow() ? 1.7 : innerHeight < 520 ? 1.5 : 1.25) : narrow() ? 1.35 : 1);
+          R = c.r * (c.shop ? (narrow() ? 1.7 : VH < 520 ? 1.5 : 1.25) : narrow() ? 1.35 : 1);
         cam.position.set(c.x + Math.sin(b) * R, c.h, c.z + Math.cos(b) * R);
         const g = hAt(cam.position.x / M + OX, cam.position.z / M + OY);
         cam.position.y = Math.max(c.h, g + (c.r < 25 ? 3 : 12));
@@ -14551,6 +14595,31 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                       cv.focus();
                     },
                   ],
+                ]
+              : []),
+            ...(touchy()
+              ? [
+                  [
+                    'Change the camera',
+                    () => {
+                      G.setView();
+                      G.pause(false);
+                      cv.focus();
+                    },
+                  ],
+                  ...(!fsOn() && !appMode() && (FS.m == 'bars' || FS.bad || !fsCan())
+                    ? [
+                        [
+                          'Fill the screen',
+                          async () => {
+                            if (await FS.tap()) {
+                              G.pause(false);
+                              cv.focus();
+                            }
+                          },
+                        ],
+                      ]
+                    : []),
                 ]
               : []),
             ['Settings', () => TT.settings(() => G.pause(true))],
@@ -17009,8 +17078,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
     hud2() {
       const P = G.pass,
-        w = innerWidth,
-        h = innerHeight,
+        w = VW,
+        h = VH,
         wet = G.wet(),
         bar = (i, v, on = 1) => {
           v = Math.round(v);
@@ -18243,8 +18312,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           $('bubs').append(e);
           return { e, b, s, i };
         })),
-        w = innerWidth,
-        h = innerHeight,
+        w = VW,
+        h = VH,
         on = !G.pass && !G.busy() && !G.tour && !G.race && !G.paused && !(G.mo && !SV.help && !G.auto),
         l = on
           ? G.goal
@@ -19907,8 +19976,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         G.tR = $('topc').getBoundingClientRect();
         G.tB = G.tR.bottom;
       }
-      const w = innerWidth,
-        h = innerHeight,
+      const w = VW,
+        h = VH,
         on = !G.busy() && !G.paused;
       for (const d of TX.all) {
         const e = d.e;
@@ -20659,7 +20728,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     try {
       await Promise.race([document.fonts.load('80px Shrikhand'), new Promise((r) => setTimeout(r, 900))]);
     } catch (e) {}
-    const tall = innerWidth < innerHeight,
+    const tall = VW < VH,
       w = tall ? 1080 : 1500,
       h = tall ? 1500 : 1060,
       c = document.createElement('canvas');
@@ -20831,7 +20900,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement),
     fsCan = () =>
       !!((document.fullscreenEnabled ?? document.webkitFullscreenEnabled) && (rootE.requestFullscreen || rootE.webkitRequestFullscreen)),
-    appMode = () => navigator.standalone === true || matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches;
+    appMode = () =>
+      navigator.standalone === true ||
+      matchMedia('(display-mode:standalone)').matches ||
+      (!fsOn() && matchMedia('(display-mode:fullscreen)').matches);
   async function goFull(v = !fsOn()) {
     try {
       if (v) {
@@ -20843,6 +20915,110 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       return false;
     }
   }
+  // On a phone the first tap fills the screen, and so does the next tap after anything has taken it away.
+  // m: 'side' full and turned sideways, 'any' full either way up, 'bars' leave the browser's bars alone
+  const FS = {
+    m: stored('ka-fs') || 'side',
+    busy: 0,
+    bad: 0,
+    mine: 0,
+    async in() {
+      if (!touchy() || FS.m == 'bars' || FS.busy) return;
+      if (appMode()) return FS.turn();
+      if (fsOn() || FS.bad || !fsCan()) return;
+      FS.busy = 1;
+      const ok = await goFull(true);
+      FS.busy = 0;
+      if (ok) FS.turn();
+      else FS.bad = 1;
+    },
+    turn() {
+      try {
+        const o = screen.orientation;
+        if (FS.m == 'side' && small) o.lock?.('landscape')?.catch(() => {});
+        else o.unlock?.();
+      } catch (e) {}
+    },
+    async set(v) {
+      FS.m = v;
+      store('ka-fs', v);
+      FS.bad = 0;
+      if (v == 'bars') {
+        if (fsOn()) {
+          FS.mine = 1;
+          await goFull(false);
+        }
+      } else if (fsOn()) FS.turn();
+      else FS.in();
+    },
+    async tap() {
+      if (fsOn()) {
+        if (touchy()) store('ka-fs', (FS.m = 'bars'));
+        FS.mine = 1;
+        return goFull(false);
+      }
+      FS.bad = 0;
+      const ok = await goFull(true);
+      if (ok) {
+        if (touchy()) {
+          if (FS.m == 'bars') store('ka-fs', (FS.m = 'side'));
+          FS.turn();
+        }
+        if (G.on && !G.paused) cv.focus();
+        return true;
+      }
+      FS.help();
+      return false;
+    },
+    // where it isn't allowed, say what works on that phone instead
+    help() {
+      const u = navigator.userAgent,
+        ip = /iphone|ipod/i.test(u),
+        alone = (() => {
+          try {
+            return window.top === window;
+          } catch (e) {
+            return false;
+          }
+        })(),
+        app = /; wv\)/.test(u) || (ip && !/safari\//i.test(u)),
+        p = G.on && !G.paused;
+      if (p) {
+        G.paused = true;
+        G.hush();
+      }
+      const back = () => {
+        if (p) {
+          G.paused = false;
+          G.ac?.resume();
+        } else if (TT.on) TT.home();
+        else if (G.on) G.pause(true);
+        cv.focus();
+      };
+      G.card(
+        'Full screen',
+        app
+          ? 'This app keeps its own bars on screen. Open the game’s link in ' + (ip ? 'Safari' : 'Chrome') + ' for more room.'
+          : ip
+            ? 'iPhones don’t let a game hide the browser’s bars. In Safari, tap the page menu beside the web address and choose to hide the toolbars, then hold the phone sideways.' +
+              (alone ? ' For the whole screen, tap Share, then “Add to Home Screen”, and open the game from that icon.' : '')
+            : 'This page isn’t allowed to fill the screen here. Open the game in its own browser tab and try again.',
+        [['OK', back]],
+        '',
+        { back },
+      );
+    },
+  };
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!e.target.closest?.('.full,.nofs')) {
+        FS.in();
+        awake();
+      }
+    },
+    true,
+  );
   function fullLabel() {
     const o = fsOn();
     document.querySelectorAll('.full').forEach((b) => {
@@ -20850,63 +21026,74 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       b.setAttribute('aria-pressed', o);
     });
   }
+  // the phone's Back button leaves full screen: stop the boat until the next tap
   for (const n of ['fullscreenchange', 'webkitfullscreenchange'])
     document.addEventListener(n, () => {
       fullLabel();
       resized();
+      if (!fsOn()) {
+        if (!FS.mine && touchy() && G.on && !G.paused) G.pause(true);
+        FS.mine = 0;
+      }
     });
-  document.querySelectorAll('.full').forEach(
-    (b) =>
-      (b.onclick = async () => {
-        const w = fsOn(),
-          ok = await goFull();
-        if (!ok && !w) {
-          const p = G.on && !G.paused;
-          if (p) {
-            G.paused = true;
-            G.hush();
-          }
-          G.card(
-            'Full screen',
-            /iphone|ipod/i.test(navigator.userAgent)
-              ? 'This iPhone browser keeps its bars on screen. Open the game’s web address in Safari, tap Share, then “Add to Home Screen”. Opened from that icon, it fills the whole screen.'
-              : 'This page isn’t allowed to fill the screen here. Open the game in its own browser tab and try again.',
-            [
-              [
-                'OK',
-                () => {
-                  if (p) {
-                    G.paused = false;
-                    G.ac?.resume();
-                  }
-                  cv.focus();
-                },
-              ],
-            ],
-          );
-          $('gk').hidden = true;
-        } else if (G.on) cv.focus();
-      }),
+  document.querySelectorAll('.full').forEach((b) => (b.onclick = () => FS.tap()));
+  // keep the screen from going dark while someone is playing
+  let wlk = null,
+    wlBad = 0;
+  async function awake() {
+    if (wlk || wlBad || !touchy() || !G.on || !navigator.wakeLock) return;
+    try {
+      wlk = await navigator.wakeLock.request('screen');
+      wlk.addEventListener('release', () => {
+        wlk = null;
+      });
+    } catch (e) {
+      wlBad = 1;
+      wlk = null;
+    }
+  }
+  // a finger on the controls is never a swipe back or a zoom
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.cancelable && e.target.closest?.('#pads')) e.preventDefault();
+    },
+    { passive: false },
   );
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  // the camera notch is on one side of a phone held sideways: the other side can use its whole edge
+  function notch() {
+    const a = screen.orientation?.angle ?? window.orientation ?? 0,
+      r = document.documentElement;
+    r.dataset.notch = innerWidth > innerHeight ? (a == 90 ? 'left' : a == 270 || a == -90 ? 'right' : '') : '';
+  }
   // turning a phone: some browsers report the old size for a moment, so look again until it settles
   let rzT = [];
+  const fits = () =>
+    cv.clientWidth == VW &&
+    cv.clientHeight == VH &&
+    gl.domElement.width == Math.floor(VW * gl.getPixelRatio()) &&
+    gl.domElement.height == Math.floor(VH * gl.getPixelRatio());
   function resized() {
+    notch();
     size();
     rzT.forEach(clearTimeout);
-    rzT = [60, 250, 600, 1200].map((t) =>
+    rzT = [60, 250, 600, 1200, 2400].map((t) =>
       setTimeout(() => {
-        if (
-          cv.clientWidth &&
-          (gl.domElement.width != Math.floor(innerWidth * gl.getPixelRatio()) ||
-            gl.domElement.height != Math.floor(innerHeight * gl.getPixelRatio()))
-        )
-          size();
+        notch();
+        if (cv.clientWidth && !fits()) size();
       }, t),
     );
   }
   addEventListener('resize', resized);
   addEventListener('orientationchange', resized);
+  screen.orientation?.addEventListener?.('change', resized);
   window.visualViewport?.addEventListener('resize', resized);
+  if (window.ResizeObserver)
+    new ResizeObserver(() => {
+      if (cv.clientWidth && !fits()) size();
+    }).observe(cv);
+  notch();
   fullLabel();
 
   // ---------- docking the way it is done in Kampong Ayer: nose the bow straight in to the middle of the jetty, and people step over the front
@@ -21423,8 +21610,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       gm.addEventListener('keydown', TT.keys);
       gm.addEventListener('pointermove', (e) => {
         if (e.pointerType != 'mouse') return;
-        TT.mx = e.clientX / innerWidth - 0.5;
-        TT.my = e.clientY / innerHeight - 0.5;
+        TT.mx = e.clientX / VW - 0.5;
+        TT.my = e.clientY / VH - 0.5;
         if (!e.movementX && !e.movementY) return;
         const b = e.target.closest('#gb button');
         if (b && document.activeElement !== b && document.activeElement?.tagName != 'INPUT') b.focus({ preventScroll: true });
@@ -21583,8 +21770,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       const S = TT.S,
         e = TT.F ? TT.e : 1,
         n = narrow(),
-        x = n ? 0 : -S.sx * innerWidth,
-        y = n ? S.sy * innerHeight : innerHeight * -0.03 * (S.sx ? 1 : 0);
+        x = n ? 0 : -S.sx * VW,
+        y = n ? S.sy * VH : VH * -0.03 * (S.sx ? 1 : 0);
       return [x * (S.map ? 1 - e : 1), y * (S.map ? 1 - e : 1)];
     },
     cam(dt) {
@@ -22065,6 +22252,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         const b = EL('button', '', x);
         b.type = 'button';
         b.setAttribute('aria-pressed', k === v);
+        if (n == 'Screen') b.className = 'nofs';
         b.onclick = () => {
           for (const c of g.children) c.setAttribute('aria-pressed', c === b);
           if (p) p.textContent = note(k);
@@ -22156,6 +22344,38 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                     ],
                     G.ctl,
                     (v) => G.setCtl(v),
+                  ),
+                ]
+              : []),
+            ...(touchy() && fsCan() && !appMode()
+              ? [
+                  TT.seg(
+                    'Screen',
+                    [
+                      ['side', 'Full, sideways'],
+                      ['any', 'Full, any way'],
+                      ['bars', 'With bars'],
+                    ],
+                    FS.m,
+                    (v) => FS.set(v),
+                  ),
+                ]
+              : []),
+            ...(touchy()
+              ? [
+                  TT.seg(
+                    'Frame rate',
+                    [
+                      ['', 'Smooth'],
+                      ['1', 'Save battery'],
+                    ],
+                    saver ? '1' : '',
+                    (v) => {
+                      saver = !!v;
+                      store('ka-30', v);
+                      slow = 0;
+                      probe = null;
+                    },
                   ),
                 ]
               : []),
@@ -22563,7 +22783,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     }
     hzF++;
     const cov = covered();
-    if (cov ? hzF % (3 * hzK) : auto_ && hzF % hzK) return;
+    if (cov ? hzF % (3 * hzK) : hzF % ((auto_ ? hzK : 1) * (saver && G.on ? 2 : 1))) return;
     const K = V.x + V.z * 3 + V.d * 7 + V.a * 99 + V.e * 991;
     if (K !== vk || G.on || fly || ride >= 0) {
       vk = K;
@@ -23018,6 +23238,80 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   );
   cv.style.pointerEvents = 'none';
   // Phones: big painted pictures at half size, and every painted canvas is emptied once the graphics chip has its copy. iPhones limit canvas memory.
+  // three.js rebuilds every position in the scene in every frame. Here only what moved is rebuilt, and hidden things wait until they are shown
+  function thrifty() {
+    const P = T.Object3D.prototype;
+    P.updateMatrix = function () {
+      const p = this.position,
+        q = this.quaternion,
+        s = this.scale,
+        c = this._was || (this._was = new Float64Array(10).fill(NaN));
+      if (
+        c[0] === p.x &&
+        c[1] === p.y &&
+        c[2] === p.z &&
+        c[3] === q._x &&
+        c[4] === q._y &&
+        c[5] === q._z &&
+        c[6] === q._w &&
+        c[7] === s.x &&
+        c[8] === s.y &&
+        c[9] === s.z
+      )
+        return;
+      c[0] = p.x;
+      c[1] = p.y;
+      c[2] = p.z;
+      c[3] = q._x;
+      c[4] = q._y;
+      c[5] = q._z;
+      c[6] = q._w;
+      c[7] = s.x;
+      c[8] = s.y;
+      c[9] = s.z;
+      this.matrix.compose(p, q, s);
+      this.matrixWorldNeedsUpdate = true;
+    };
+    P.updateMatrixWorld = function (f) {
+      if (this.matrixAutoUpdate) this.updateMatrix();
+      const u = this.parent;
+      if (this._up !== u) {
+        this._up = u;
+        f = true;
+      }
+      if (this.matrixWorldNeedsUpdate || f) {
+        if (u === null) this.matrixWorld.copy(this.matrix);
+        else this.matrixWorld.multiplyMatrices(u.matrixWorld, this.matrix);
+        this.matrixWorldNeedsUpdate = false;
+        f = true;
+      }
+      const l = this.children;
+      for (let i = 0; i < l.length; i++) {
+        const c = l[i];
+        if (!c.visible) {
+          if (f) c.matrixWorldNeedsUpdate = true;
+        } else if (f === true || c.matrixWorldAutoUpdate === true) c.updateMatrixWorld(f);
+      }
+    };
+    // see-through sheets are drawn once, not back and front, and instanced things get their own copy of a material they shared, so no shader is looked up again in every frame
+    const by = new Map();
+    sc.traverse((o) => {
+      for (const m of [].concat(o.material || [])) {
+        if (m.transparent && m.side === T.DoubleSide) m.forceSinglePass = true;
+        const e = by.get(m) || [[], []];
+        by.set(m, e);
+        e[o.isInstancedMesh ? 1 : 0].push(o);
+      }
+    });
+    for (const [m, [a, b]] of by)
+      if (a.length && b.length && !lit.some((l) => l[0] === m)) {
+        const c = m.clone();
+        c.onBeforeCompile = m.onBeforeCompile;
+        c.customProgramCacheKey = m.customProgramCacheKey;
+        for (const k in m) if (m[k]?.isTexture) c[k] = m[k];
+        for (const o of b) if (o.material === m) o.material = c;
+      }
+  }
   function slim() {
     const by = new Map();
     sc.traverse((o) => {
@@ -23113,6 +23407,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       await step1(0.86);
       G.init();
       G.init2();
+      thrifty();
       slim();
       await step1(0.93, 'Nearly there…');
       TT.init();
