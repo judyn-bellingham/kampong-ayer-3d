@@ -7,7 +7,7 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - Explore the village, change the time of day, and read about the landmarks.
 - Take a guided boat tour with seven stops.
 - Drive a water taxi. Passengers wait at 60 stops across the village. Each group shows where it wants to go and what it will pay: $2 a kilometre, $1 minimum, per person. They complain in Brunei Malay, fall in, and need rescuing. Forget their life jackets and the marine police will fine you.
-- Park beside the jetty, inside the painted bay. Stop too far out or crooked and people step into the river. A small picture shows how the boat lies. Settings can turn this off.
+- Point the bow at the middle of the jetty and nose in slowly, the way it is done in Kampong Ayer. People step on and off over the front, then you back away. Come in sideways, off to one side or too short and they fall in the river. A small picture shows how the boat lies. Settings can turn this off.
 - People, handbags, chickens and broken planks fall and float with real physics. Boats that get rammed spin away.
 - Damage shows on the boat: scrapes, holes, a torn roof, smoke. Five floating workshops fix it.
 - Spend your money on two more boats, engines, armour, balance, paint, roofs and extras. Each saved game keeps its own boat, money and parts in the browser.

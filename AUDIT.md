@@ -126,6 +126,15 @@ Tools used: self-play for 28 minutes of game time, 5,000 random clicks, key pres
 - Found while testing: a rival's boat could nudge you out of line at a jetty, so passengers fell in. Rivals now keep clear while you dock.
 - Speech bubbles no longer cover the price card or each other.
 
+## Added in version 21
+
+- Docking is now bow-first, after the game's maker pointed out that boats in Kampong Ayer don't lie alongside a jetty to load. You aim the bow at the middle, and people climb on and off over the bow deck. The other drivers do the same.
+- Every one of the 59 ordinary stops has room to come straight in and back out again. A simple test driver docked at all of them.
+- Straight or slightly crooked, nobody fell (216 passengers). Sideways, 4 m off the middle, 3.5 m short or stern first, everybody did.
+- With docking help on, the boat found its own way in from random places at all 59 stops, and never passed through a house.
+- Kapten Potong won 5 of 16 thefts against a simulated player who docks perfectly.
+- Found while testing: the push away from a jetty carried over into a new game, and the first-ride lesson could stay open after the first delivery. Both fixed.
+
 ## Known and not fixed
 
 - `app.js` is one file of about 23,000 lines. Splitting it into modules would make it easier to work on.

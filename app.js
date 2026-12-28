@@ -12613,6 +12613,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   const LINES = {
     closer: [
       ['Dakat lagi bah! Kaki ku pendek!', 'Come closer! My legs are short!'],
+      ['Hujung parahu ke sini bah!', 'Bring the front of the boat here!'],
       ['Jauh tu! Ku bukan belalang.', 'That’s far! I’m not a grasshopper.'],
       ['Rapat sikit, bos. Ku inda pandai tarabang.', 'Closer, boss. I can’t fly.'],
       ['Rapat bah! Seluar ku baru gosok!', 'Closer! I just ironed these trousers!'],
@@ -13184,7 +13185,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   function pose(p, o, k) {
     const q = p.q;
     if (p.skirt) {
-      const s = (p.skirt.visible = p.st == 'wait' || p.st == 'queue' || p.st == 'walk' || p.st == 'bye');
+      const s = (p.skirt.visible = p.st == 'wait' || p.st == 'queue' || p.st == 'walk' || p.st == 'deck' || p.st == 'bye');
       if (s && o.l0) o = { ...o, l0: o.l0 * 0.45, l1: o.l1 * 0.45, s0: 0, s1: 0 };
       p.skirt.rotation.z = s ? Math.abs(q.l0 || 0) * 0.12 : 0;
     }
@@ -13777,6 +13778,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.ch2 = 5.4;
       G.foam.length = 0;
       G.reset();
+      G.push = 0;
+      G.off0 = null;
+      G.mo = null;
       setTimeout(PH.load, window.HOLD ? 0 : 1200);
       G.set.visible = true;
       G.rider.visible = false;
@@ -13897,9 +13901,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             : G.keys,
         hand = !G.busy() && !G.auto,
         k0 = (K.up ? 1 : 0) - (K.down ? 1 : 0),
-        up = k0 || (hand ? Math.sign(G.thr) : 0),
-        pull = k0 || !hand || !G.thr ? 1 : Math.abs(G.thr),
+        up = G.push > 0 && G.auto ? -1 : k0 || (hand ? Math.sign(G.thr) : 0) || (G.push > 0 && hand ? -1 : 0),
+        pull = k0 || !hand || !G.thr ? (hand && !k0 && G.push > 0 ? 0.6 : 1) : Math.abs(G.thr),
         lr = (K.left ? 1 : 0) - (K.right ? 1 : 0) || (hand ? -G.rud || -(pad?.x || 0) : 0);
+      if (G.push > 0) G.push -= dt;
       if (!hand && !G.auto && (G.thr || G.rud)) G.slack();
       G.clock += dt;
       // the skipper eases off when houses are close; Full power overrides
@@ -14089,7 +14094,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       if (stir) for (const g of mooring) g.instanceMatrix.needsUpdate = true;
       // wedged for a while with the engine running: float the boat back to open water
-      if (up && Math.hypot(G.x - G.ux, G.z - G.uz) < 4) G.ut += dt;
+      if (up && !(G.mo && G.mo.d < 10) && Math.hypot(G.x - G.ux, G.z - G.uz) < 4) G.ut += dt;
       else {
         G.ut = 0;
         G.ux = G.x;
@@ -14252,6 +14257,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         s.man.arm.rotation.x = 0.35 + Math.sin(t * 9) * 0.45;
         s.beam.material.opacity = 0.2 + 0.08 * Math.sin(t * 4);
       }
+      G.aimShow(t);
       if (G.pass) G.pass.t += dt;
       const s = G.near(),
         q = G.gap(s);
@@ -14376,8 +14382,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
       G.camD += (free - G.camD) * e(free < G.camD ? 9 : 2.4);
       const D = G.camD;
-      G.mk = (G.mk || 0) + ((G.mo && !G.busy() && G.mo.d < 17 && v < 13 ? 1 : 0) - (G.mk || 0)) * e(2);
-      let h = (n ? 6.4 : 5.3) + (want - D) * 0.42 + G.mk * 5;
+      G.mk = (G.mk || 0) + ((G.mo && !G.busy() && G.mo.d < 20 && v < 13 ? 1 : 0) - (G.mk || 0)) * e(2);
+      let h = (n ? 6.4 : 5.3) + (want - D) * 0.42 + G.mk * 3.6;
       const cx = G.x + bx * D * 0.5,
         cz = G.z + bz * D * 0.5;
       for (const m of humps)
@@ -14387,7 +14393,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
       G.ch2 += (h - G.ch2) * e(4.5);
       cam.position.set(G.x + bx * D, G.ch2 + j, G.z + bz * D + j);
-      cam.lookAt(G.x - bx * (15 - 12 * G.mk), 2.1 - 1.6 * G.mk, G.z - bz * (15 - 12 * G.mk));
+      cam.lookAt(G.x - bx * (15 - 7 * G.mk), 2.1 - 1.5 * G.mk, G.z - bz * (15 - 7 * G.mk));
       if (!calm) cam.rotateZ(-G.W.ph * 0.1);
     },
     hud() {
@@ -15665,44 +15671,16 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
     // ---- coming alongside
     dockAt(k, s) {
-      const q = G.quay(s),
-        e = q.pts[q.pts.length - 1];
-      let u = q.u;
-      if (!u) {
-        const d = Math.hypot(G.x - s.x, G.z - s.z) || 1;
-        u = [(G.x - s.x) / d, (G.z - s.z) / d];
-      }
-      const E = q.u ? e : [s.x + u[0] * 2.3, 0.64, s.z + u[1] * 2.3],
-        pa = -Math.atan2(u[1], u[0]) + Math.PI / 2;
-      const Q = G.hand;
-      let to = Q ? Q.to : null;
-      if (!Q)
-        for (const d of q.u ? [1.75, 2.3, 3, 3.9, 5, 6.4] : [2.1, 2.6, 3.3, 4.2, 5.4]) {
-          for (const o of (q.u
-            ? [0, Math.PI, 0.35, -0.35, Math.PI + 0.35, Math.PI - 0.35, Math.PI / 2, -Math.PI / 2]
-            : [0, Math.PI, 0.2, -0.2, Math.PI + 0.2, Math.PI - 0.2]
-          ).sort((a, b) => Math.abs(angD(G.a, pa + a)) - Math.abs(angD(G.a, pa + b)))) {
-            const x = E[0] + u[0] * d,
-              z = E[2] + u[1] * d,
-              a = pa + o;
-            if (!G.stuck(x, z, a)) {
-              to = [x, z, a];
-              break;
-            }
-          }
-          if (to) break;
-        }
-      if (to && !Q) {
-        const da = angD(G.a, to[2]);
-        for (let i = 1; i < 8; i++) {
-          const f = i / 8;
-          if (G.stuck(G.x + (to[0] - G.x) * f, G.z + (to[1] - G.z) * f, G.a + da * Math.min(1, f * 1.3))) {
-            to = null;
-            break;
-          }
-        }
-      }
-      G.dk = { k, s, u, E, pts: q.u ? q.pts : [q.pts[0], E], t: 0, fr: [G.x, G.z, G.a], to };
+      const b = G.berth(s),
+        q = G.quay(s),
+        Q = G.hand,
+        { E, u } = b,
+        me = [G.x, G.z, G.a],
+        to = Q ? Q.to : [b.x, b.z, b.a],
+        kf = !to ? null : Q ? [me, to] : G.slide(me, b) || [me, to],
+        tm = kf && G.timing(kf);
+      G.push = 0;
+      G.dk = { k, s, u, E, pts: q.u ? q.pts : [q.pts[0], E], t: 0, to, kf, tm, dur: tm ? tm.reduce((a, b) => a + b, 0) : 0 };
       G.mo = null;
       {
         const w = Q?.miss || 0,
@@ -15717,29 +15695,26 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           G.say('Bisai! Perfect parking, tip $0.50', 2.2);
         }
       }
-      const c = to || [G.x, G.z];
-      let b = null;
-      const R = narrow() ? 14 : 9.5;
-      const bw = to ? to[2] : G.a,
+      // watch from the side, where the bow meets the jetty
+      const c = [E[0] + u[0] * 2.4, E[2] + u[1] * 2.4],
+        R = narrow() ? 14 : 9.5,
         A0 = Math.atan2(u[1], u[0]);
-      for (const o of [0.55, -0.55, 0.95, -0.95, 1.35, -1.35, 0.2, 1.8, -1.8].sort(
-        (a, b) => Math.cos(A0 + b + bw) - Math.cos(A0 + a + bw),
-      )) {
-        const A = A0 + o,
-          x = c[0] + Math.cos(A) * R,
-          z = c[1] + Math.sin(A) * R;
-        if (room(x, z) > 0.8 && room(c[0] + Math.cos(A) * R * 0.55, c[1] + Math.sin(A) * R * 0.55) > 0.3) {
-          b = [x, narrow() ? 5.2 : 3.5, z];
+      let v = null;
+      for (const o of [1.05, -1.05, 0.75, -0.75, 1.35, -1.35, 0.45, -0.45, 1.7, -1.7]) {
+        const x = c[0] + Math.cos(A0 + o) * R,
+          z = c[1] + Math.sin(A0 + o) * R;
+        if (room(x, z) > 0.8 && room(c[0] + Math.cos(A0 + o) * R * 0.55, c[1] + Math.sin(A0 + o) * R * 0.55) > 0.3) {
+          v = [x, narrow() ? 5.2 : 3.7, z];
           break;
         }
       }
-      G.shotc = b ? { p: b, l: [c[0] * 0.6 + E[0] * 0.4, 1.5, c[1] * 0.6 + E[2] * 0.4] } : null;
+      G.shotc = v ? { p: v, l: [c[0], narrow() ? 2.7 : 1.6, c[1]] } : null;
     },
     land(s) {
       if (G.dk) return;
       G.dockAt('land', s);
       G.crew().forEach((p, i) => {
-        p.d = 0.5 + i * 0.7;
+        p.d = G.dk.dur + 0.2 + i * 0.8;
       });
       const p = G.pass,
         m = p.mood;
@@ -15750,18 +15725,21 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       D.t += dt;
       G.sp1 = G.vx = G.vz = 0;
       G.tr = (G.tr || 0) * Math.pow(0.8, dt * 60);
-      if (D.to) {
-        const k = Math.min(1, D.t / 1.3),
-          e = k * k * (3 - 2 * k);
-        G.x = D.fr[0] + (D.to[0] - D.fr[0]) * e;
-        G.z = D.fr[1] + (D.to[1] - D.fr[1]) * e;
-        G.a = D.fr[2] + angD(D.fr[2], D.to[2]) * Math.min(1, e * 1.2);
+      if (D.kf && !D.in) {
+        [G.x, G.z, G.a] = G.along(D, Math.min(D.t, D.dur));
+        if (D.t >= D.dur) {
+          D.in = 1;
+          G.W.tv += 0.3;
+          ringAt(D.E[0], D.E[2], 0.05);
+        }
       }
       const C = G.crew();
       if (D.k == 'board') {
         const wet = (p) => p.st == 'fall' || p.st == 'swim';
-        if (C.every((p) => p.st == 'sit' || wet(p)) || D.t > 15) {
+        if (C.every((p) => p.st == 'sit' || wet(p)) || D.t > 24) {
           for (const p of C) if (p.st != 'sit' && !wet(p)) G.seatIn(p);
+          G.push = G.auto ? 2.2 : 1.5;
+          G.off0 = [G.x, G.z];
           G.dk = null;
           G.shotc = null;
           if (!G.hint && SV.met) {
@@ -15786,13 +15764,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               G.cargo.visible = false;
               p.prop.visible = true;
             }
-            if (p.slip == 'out') {
-              p.go = 'miss';
-              G.hop(p, [G.x + (D.E[0] - G.x) * 0.6, 0.3, G.z + (D.E[2] - G.z) * 0.6], 0.55);
-            } else G.hop(p, [D.E[0], D.E[1] + HIP, D.E[2]]);
+            p.st = 'deck';
+            p.dir = 1;
+            p.dx = (SEAT[p.seat] || SEAT[3])[0] + 0.5;
           }
-        if (C.every((p) => p.st != 'sit' && p.st != 'hop' && p.st != 'fall' && p.st != 'swim') || D.t > 18) {
+        if (C.every((p) => p.st != 'sit' && p.st != 'deck' && p.st != 'hop' && p.st != 'fall' && p.st != 'swim') || D.t > 26) {
           const s = D.s;
+          G.push = G.auto ? 2.2 : 1.5;
+          G.off0 = [G.x, G.z];
           G.dk = null;
           G.shotc = null;
           C.forEach((p) => {
@@ -16223,7 +16202,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               p.go = 'miss';
               const u = G.dk.u;
               G.hop(p, [r.position.x + u[0] * 1.7, 0.35, r.position.z + u[1] * 1.7], 0.5);
-            } else if (p.go == 'in') ((p.go = 'seat'), G.hop(p, null, 0.55 + 0.02 * Math.hypot(r.position.x - G.x, r.position.z - G.z)));
+            } else if (p.go == 'in') ((p.go = 'bow'), G.hop(p, null, 0.5));
             else {
               p.st = 'bye';
               p.t = 0;
@@ -16287,6 +16266,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             else pv.set(s[0], 0.79, s[1]);
             G.bo.localToWorld(pv);
             T0 = [pv.x, pv.y, pv.z];
+          } else if (p.go == 'bow') {
+            G.bo.updateMatrixWorld();
+            pv.set(BOW, G.deckY(BOW, SV.fit.boat) + HIP, 0);
+            G.bo.localToWorld(pv);
+            T0 = [pv.x, pv.y, pv.z];
           } else T0 = p.hto;
           const h = p.h,
             ar = 0.75 + Math.hypot(T0[0] - h[0], T0[2] - h[2]) * 0.13;
@@ -16312,9 +16296,36 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               W.pr += (SEAT[p.seat]?.[1] > 0 ? 1 : -1) * (p.n == 'fridge' ? 1.5 : 0.75);
               W.yv -= 0.9;
               ringAt(G.x, G.z, 0.07);
+            } else if (p.go == 'bow') {
+              p.st = 'deck';
+              p.dir = -1;
+              p.dx = BOW;
+              G.bo.add(r);
+              W.tv -= 0.3;
+              G.ding([180], 0.03, 'triangle');
             } else {
               p.st = 'walk';
               p.i = 1;
+            }
+          }
+        } else if (p.st == 'deck') {
+          if (G.deck(p, dt, SV.fit.boat)) {
+            if (p.dir < 0) {
+              p.go = 'seat';
+              G.hop(p, null, 0.34);
+            } else {
+              const E = G.dk?.E || [r.position.x, 1, r.position.z];
+              if (p.slip == 'out') {
+                G.bo.updateMatrixWorld();
+                pv.set(BOW + 1.3, 0.3, 0);
+                G.bo.localToWorld(pv);
+                p.go = 'miss';
+                G.hop(p, [pv.x, 0.3, pv.z], 0.55);
+              } else {
+                p.go = 'out';
+                G.hop(p, [E[0], E[1] + HIP, E[2]], 0.45);
+              }
+              W.tv += 0.25;
             }
           }
         } else if (p.st == 'sit') {
@@ -17024,7 +17035,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       {
         const q = !G.busy();
-        G.arrow.visible = q && !(TX.hot && TX.pot.dp < 24);
+        G.arrow.visible = q && !G.aimer.visible && !(TX.hot && TX.pot.dp < 24);
         G.dots.visible = q;
       }
       const a = $('act'),
@@ -18169,7 +18180,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.msgT = 0;
       crew.forEach((p, i) => {
         p.st = 'queue';
-        p.d = 0.25 + i * 0.75;
+        p.d = Math.max(0, G.dk.dur - 1.5) + 0.25 + i * 0.8;
         p.seat = i;
       });
       G.talk(crew[0], 'hello', 1);
@@ -18603,11 +18614,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           [cyl(0.05, 0.05, 0.2, 8).rotateZ(Math.PI / 2), '#3a4046', 0.9, 2.35, s * 0.3],
         );
       L.push(
-        [ball, '#ffd23f', 5.15, 1.52, 0, 0.2, 0.15, 0.16],
-        [ball, '#ffd23f', 5.32, 1.74, 0, 0.12, 0.12, 0.12],
-        [new T.ConeGeometry(0.05, 0.12, 8).rotateZ(-Math.PI / 2), '#f0762a', 5.47, 1.73, 0],
-        [ball, '#14161a', 5.4, 1.78, 0.07, 0.02, 0.02, 0.02],
-        [ball, '#14161a', 5.4, 1.78, -0.07, 0.02, 0.02, 0.02],
+        [ball, '#ffd23f', -0.6, 3.3, 0, 0.28, 0.21, 0.22],
+        [ball, '#ffd23f', -0.37, 3.6, 0, 0.17, 0.17, 0.17],
+        [new T.ConeGeometry(0.07, 0.17, 8).rotateZ(-Math.PI / 2), '#f0762a', -0.16, 3.58, 0],
+        [ball, '#14161a', -0.26, 3.66, 0.1, 0.028, 0.028, 0.028],
+        [ball, '#14161a', -0.26, 3.66, -0.1, 0.028, 0.028, 0.028],
       );
       const o = new T.Mesh(fuse(L), rigM);
       o.castShadow = true;
@@ -18785,6 +18796,19 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     // ---- driving along the way; true at the end
     drive(d, dt, top) {
       const P = d.path;
+      if (d.bk > 0) {
+        d.bk -= dt;
+        const v = 3.8 * dt,
+          x = d.x - Math.cos(d.a) * v,
+          z = d.z + Math.sin(d.a) * v;
+        if (!G.stuck(x, z, d.a)) {
+          d.x = x;
+          d.z = z;
+        }
+        d.v = 1.5;
+        d.tr = 0;
+        return false;
+      }
       if (!P) return false;
       if (d.i >= P.length) return true;
       const H = (p) => Math.hypot(p[0] - d.x, p[1] - d.z);
@@ -18850,38 +18874,38 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       return false;
     },
-    // beside the jetty: the same place you would park
+    // nose in where you would, or next to you if you got there first
     berth(d, s) {
-      const q = G.quay(s),
-        E = q.pts[q.pts.length - 1],
-        u = q.u || [(d.x - s.x) / (Math.hypot(d.x - s.x, d.z - s.z) || 1), (d.z - s.z) / (Math.hypot(d.x - s.x, d.z - s.z) || 1)],
-        pa = -Math.atan2(u[1], u[0]) + Math.PI / 2;
-      for (const m of [0, 7, -7, 11, -11])
-        for (const o of [2, 2.7, 3.5, 4.6, 6])
-          for (const w of Math.abs(angD(d.a, pa)) < 1.6 ? [0, Math.PI, 0.35, -0.35] : [Math.PI, 0, 0.35, -0.35]) {
-            const x = E[0] + u[0] * o - u[1] * m,
-              z = E[2] + u[1] * o + u[0] * m,
-              a = pa + w;
-            if (Math.hypot(x - G.x, z - G.z) > 6.4 && !G.stuck(x, z, a)) return [x, z, a];
-          }
-      return [d.x, d.z, d.a];
+      const b = G.berth(s),
+        R = [-b.h[1], b.h[0]];
+      for (const m of [0, 3.8, -3.8, 6, -6]) {
+        const q = { ...b, x: b.x + R[0] * m, z: b.z + R[1] * m };
+        if (Math.hypot(q.x - G.x, q.z - G.z) < (m ? 3.4 : 7.5) || (m && G.stuck(q.x, q.z, q.a))) continue;
+        return q;
+      }
+      return b;
     },
     pull(d, s) {
-      d.b = TX.berth(d, s);
-      d.fr = [d.x, d.z, d.a];
+      const b = TX.berth(d, s),
+        me = [d.x, d.z, d.a];
+      d.kf = G.slide(me, b) || [me, [b.x, b.z, b.a]];
+      d.tm = G.timing(d.kf);
+      d.dur = d.tm.reduce((a, b) => a + b, 0);
       d.t = 0;
     },
     glide(d, dt) {
       d.t += dt;
-      const k = Math.min(1, d.t / 1.3),
-        e = k * k * (3 - 2 * k),
-        [x, z, a] = d.fr,
-        b = d.b;
-      d.x = x + (b[0] - x) * e;
-      d.z = z + (b[1] - z) * e;
-      d.a = a + angD(a, b[2]) * e;
-      d.v = 2 * (1 - k);
+      const k = Math.min(1, d.t / d.dur);
+      [d.x, d.z, d.a] = G.along(d, Math.min(d.t, d.dur));
+      d.v = 3 * (1 - k);
+      d.tr = 0;
       return k >= 1;
+    },
+    // a point in line with the jetty, a boat's length off
+    off(s) {
+      const b = G.berth(s),
+        k = Math.min(7, b.c);
+      return [b.x - b.h[0] * k, b.z - b.h[1] * k];
     },
     trip(s) {
       if (s.job) return s.job;
@@ -18916,7 +18940,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           }
           if (d.crew.length && d.job) {
             d.st = 'carry';
-            TX.ask(d, d.job.to.x, d.job.to.z);
+            TX.ask(d, ...TX.off(d.job.to));
           } else if (pot) TX.away(d);
           else {
             d.st = 'idle';
@@ -18944,7 +18968,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             d.tg = pick1(l);
             d.tg.cl = d;
             d.st = 'go';
-            TX.ask(d, d.tg.x, d.tg.z);
+            TX.ask(d, ...TX.off(d.tg));
           }
         }
       } else if (d.st == 'go') {
@@ -18966,6 +18990,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         if (d.path && d.crew.every((p) => p.tx.k == 'sit')) {
           d.st = 'carry';
           d.t = 0;
+          d.bk = 1.7;
           d.br = d.id == 'kopi' ? 6 + Math.random() * 10 : 0;
         }
       } else if (d.st == 'carry') {
@@ -18995,6 +19020,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         d.v = 0;
         if (!d.crew.length) {
           d.job = null;
+          d.bk = 1.7;
           if (pot) {
             if (!G.pass || Math.random() < 0.5) TX.after(1.5, () => REV.show(1, pick1(REVS.pot), 'Kapten Potong, about you', 1));
             TX.away(d);
@@ -19115,7 +19141,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         p.t += dt;
         x.t += dt;
         if (x.k == 'in') {
-          if (d.far || x.t > 16) {
+          if (d.far || x.t > 20) {
             TX.sit(d, p);
             continue;
           }
@@ -19136,9 +19162,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             h = x.h;
           let q;
           if (x.k == 'hop') {
-            const s = SEAT[p.seat] || SEAT[3];
             d.g.updateMatrixWorld();
-            pv.set(s[0], 0.79, s[1]);
+            pv.set(BOW, G.deckY(BOW, 2) + HIP, 0);
             d.g.localToWorld(pv);
             q = [pv.x, pv.y, pv.z];
           } else q = x.to;
@@ -19151,8 +19176,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           pose(p, { a0: 2.5, a1: 2.5, o0: 0.6, o1: 0.6, l0: 1.1, l1: 0.5, s0: -1.3, s1: -0.9, m: 0.05 }, k);
           if (u >= 1) {
             if (x.k == 'hop') {
-              TX.sit(d, p);
-              ringAt(d.x, d.z, 0.05);
+              x.k = 'deck';
+              p.st = 'deck';
+              p.dir = -1;
+              p.dx = BOW;
+              d.g.add(r);
             } else {
               x.k = 'path';
               x.i = 1;
@@ -19188,6 +19216,27 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             continue;
           }
           if ((x.d -= dt) < 0) {
+            x.k = 'deck';
+            p.st = 'deck';
+            p.dir = 1;
+            p.dx = (SEAT[p.seat] || SEAT[3])[0] + 0.5;
+          }
+        } else if (x.k == 'deck') {
+          if (d.far) {
+            if (p.dir < 0) TX.sit(d, p);
+            else {
+              r.removeFromParent();
+              C.splice(i, 1);
+            }
+            continue;
+          }
+          r.visible = true;
+          if (G.deck(p, dt, 2)) {
+            if (p.dir < 0) {
+              TX.sit(d, p);
+              ringAt(d.x, d.z, 0.05);
+              continue;
+            }
             d.g.updateMatrixWorld();
             r.getWorldPosition(pv);
             G.set.add(r);
@@ -19278,7 +19327,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         p.seat = i;
         p.tx = { k: 'in', d: 0.1 + i * 0.45, t: 0, i: q.u ? 1 : 0, pts: q.pts.map((e) => [...e]) };
       });
-      TX.ask(d, J.to.x, J.to.z);
+      TX.ask(d, ...TX.off(J.to));
       if (d === TX.pot) TX.theft(d, C);
       else if (!G.pass && G.goal.includes(s)) G.folk(s);
     },
@@ -20857,81 +20906,85 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   window.visualViewport?.addEventListener('resize', resized);
   fullLabel();
 
-  // ---------- coming alongside: the boat has to lie next to the jetty, or people step into the river
+  // ---------- docking the way it is done in Kampong Ayer: nose the bow straight in to the middle of the jetty, and people step over the front
+  const TIP = 5.6; // from the middle of the boat to the part of the bow that people step on
   Object.assign(G, {
     mo: null,
-    // the parking bay of a stop: beside the last step, lengthways along the jetty
+    push: 0,
+    // where the boat should end up: the bow at the middle of the jetty edge, pointing straight at it, or a little to one side where houses are in the way
     berth(s) {
       if (s.bt) return s.bt;
       const q = G.quay(s),
         E = q.pts[q.pts.length - 1],
         u = q.u || [1, 0],
-        A = -Math.atan2(u[1], u[0]) + Math.PI / 2,
-        t = [Math.cos(A), -Math.sin(A)];
-      let b = null;
-      for (const d of [1.75, 2.1, 2.6, 3.2, 4, 5, 6.2]) {
-        for (const o of [0, 0.17, -0.17, 0.35, -0.35]) {
-          for (const w of [0, 1.2, -1.2, 2.6, -2.6]) {
-            const x = E[0] + u[0] * d + t[0] * w,
-              z = E[2] + u[1] * d + t[1] * w;
-            if (!G.stuck(x, z, A + o) && !G.stuck(x + u[0] * 1.2, z + u[1] * 1.2, A + o)) {
-              b = { x, z, a: A + o, d };
-              break;
-            }
+        A = -Math.atan2(-u[1], -u[0]);
+      let b = null,
+        bs = -1e9;
+      for (const g of [0.3, 0.7, 1.2, 1.8, 2.6, 3.6])
+        for (const o of [0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45, 0.62, -0.62, 0.85, -0.85]) {
+          const a = A + o,
+            h = [Math.cos(a), -Math.sin(a)],
+            tx = E[0] + u[0] * g,
+            tz = E[2] + u[1] * g,
+            x = tx - h[0] * TIP,
+            z = tz - h[1] * TIP;
+          if (G.stuck(x, z, a)) continue;
+          let c = 0;
+          while (c < 16 && !G.stuck(x - h[0] * (c + 1), z - h[1] * (c + 1), a)) c++;
+          if (c < 2) continue;
+          const w = Math.min(c, 14) - Math.abs(o) * 10 - g * 3.2;
+          if (w > bs) {
+            bs = w;
+            b = { x, z, a, h, tx, tz, g, c };
           }
-          if (b) break;
         }
-        if (b) break;
+      if (!b) {
+        const h = [-u[0], -u[1]];
+        b = { x: s.x + u[0] * 4, z: s.z + u[1] * 4, a: A, h, tx: E[0] + u[0], tz: E[2] + u[1], g: 1, c: 2 };
       }
-      b ??= { x: s.x, z: s.z, a: A, d: 4 };
       return (s.bt = Object.assign(b, { E, u }));
     },
-    // how well the boat lies in it: o metres out, l metres along, r radians crooked, miss 0 (fine) to 1 (everyone gets wet)
+    // how well the bow is placed: o metres still to go, l metres off the middle (right is positive), r radians crooked, miss 0 (fine) to 1 (everyone gets wet)
     fit(b) {
-      const c = Math.cos(b.a),
-        s = -Math.sin(b.a),
-        n = [b.u[0] - c * (b.u[0] * c + b.u[1] * s), b.u[1] - s * (b.u[0] * c + b.u[1] * s)],
-        k = Math.hypot(...n) || 1,
-        dx = G.x - b.x,
-        dz = G.z - b.z,
-        o = (dx * n[0] + dz * n[1]) / k,
-        l = dx * c + dz * s;
-      let r = angD(b.a, G.a);
-      if (Math.abs(r) > Math.PI / 2) r -= Math.sign(r) * Math.PI;
-      const miss =
-        Math.max(0, (o - 0.95) / 1.7) +
-        Math.max(0, (-o - 1.4) / 1) +
-        Math.max(0, (Math.abs(l) - 2.6) / 2.4) +
-        Math.max(0, (Math.abs(r) - 0.3) / 0.6);
-      return { o, l, r, miss: Math.min(1, miss), best: o < 0.5 && o > -0.8 && Math.abs(l) < 1.3 && Math.abs(r) < 0.13 };
+      const h = b.h,
+        tx = G.x + Math.cos(G.a) * TIP,
+        tz = G.z - Math.sin(G.a) * TIP,
+        dx = b.tx - tx,
+        dz = b.tz - tz,
+        o = dx * h[0] + dz * h[1],
+        l = dx * h[1] - dz * h[0],
+        r = angD(b.a, G.a),
+        L = Math.abs(l),
+        R = Math.abs(r);
+      const miss = Math.max(0, (o - 1.25) / 1.6) + Math.max(0, (L - 1.55) / 1.5) + Math.max(0, (R - 0.5) / 0.45);
+      return { o, l, r, miss: Math.min(1, miss), best: o < 0.7 && L < 0.6 && R < 0.17 };
     },
     // every frame while driving near a stop
     moor(dt, s, v) {
       const b = G.berth(s),
         d = Math.hypot(G.x - b.x, G.z - b.z);
-      if (d > 30) {
+      if (d > 32) {
         if (G.mo) G.mo = null;
         return;
       }
-      s.beam.visible = d > 26 && G.goal.includes(s);
       const M = G.mo?.s === s ? G.mo : (G.mo = { s, b, hold: 0, far: 0 }),
         f = (M.f = G.fit(b));
       M.d = d;
       M.v = v;
-      const still = v < 1.25,
-        ok = f.miss <= 0 && d < 4.5;
+      const still = v < 1.4,
+        ok = f.miss <= 0;
       M.ok = ok;
       s.ring.material.color.set(ok ? 0xffffff : G.pass ? 0x57e08a : 0xffd34d);
-      M.hold = still && d < 8.5 ? M.hold + dt : 0;
+      M.hold = still && d < 8.5 && G.push <= 0 ? M.hold + dt : 0;
       M.far = still && d >= 8.5 && d < 22 ? M.far + dt : 0;
       if (ok && still && M.hold > 0.3) {
-        G.hand = { to: [b.x, b.z, G.a - f.r], best: f.best, miss: 0 };
+        G.hand = { to: [b.x, b.z, b.a], best: f.best, miss: 0 };
         G.pass ? G.land(s) : G.board(s);
         G.hand = null;
         return;
       }
-      if (M.hold > 2.2) {
-        G.hand = { to: null, miss: Math.max(0.25, f.miss) };
+      if (M.hold > 2.6) {
+        G.hand = { to: null, miss: Math.max(0.3, f.miss) };
         G.pass ? G.land(s) : G.board(s);
         G.hand = null;
         return;
@@ -20941,23 +20994,22 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         const p = G.pass ? pick1(G.crew()) : s.crew?.[0];
         if (p) G.talk(p, 'closer', 1);
       }
-      if (v > 8 && d < 16 && G.msgT < 0.3) G.say('Slow down to come alongside', 0.6);
+      if (v > 9 && f.o < 16 && f.o > 0 && Math.abs(f.r) < 0.8 && G.msgT < 0.3) G.say('Slow down! Nose in gently', 0.6);
     },
     // what to do next, in one short line
     moorTip(M) {
       const f = M.f,
-        m = (v) => (v < 1 ? 'a little' : `${Math.round(v)} m`);
-      if (M.ok) return M.v < 1.25 ? 'Hold it there' : 'Good. Now stop';
-      if (M.d > 13) return 'Come alongside the jetty';
-      if (Math.abs(f.r) > 0.3) return f.r > 0 ? 'Turn right to line up' : 'Turn left to line up';
-      if (f.o > 0.95) return `${m(f.o)} closer`;
-      if (Math.abs(f.l) > 2.6) {
-        const w = Math.sign(f.l) * Math.sign(Math.cos(angD(M.b.a, G.a)));
-        return `${m(Math.abs(f.l))} ${w > 0 ? 'back' : 'forward'}`;
-      }
-      return 'Ease away a little';
+        L = Math.abs(f.l),
+        m = (v) => (v < 1.5 ? 'a little' : `${Math.round(v)} m`);
+      if (M.ok) return M.v < 1.4 ? 'Hold it there' : 'Good. Now stop';
+      if (Math.abs(f.r) > 1.9) return 'Turn round. Bow first';
+      if (Math.abs(f.r) > 0.5) return `Turn ${f.r > 0 ? 'right' : 'left'}, point the bow in`;
+      if (L > 1.55 && f.o < 9) return `${m(L)} to the ${f.l > 0 ? 'left' : 'right'}`;
+      if (f.o > 7) return 'Aim the bow at the middle';
+      if (f.o > 1.25) return `${m(f.o)} forward`;
+      return 'Aim the bow at the middle';
     },
-    // the small picture from above: jetty at the top, bay dashed, your boat solid
+    // the small picture from above: the jetty at the top, where the boat should lie dashed, your boat solid
     moorCard() {
       const M = G.mo,
         on = !!M && !G.busy() && !G.wet().length && !G.auto && !G.tour && !G.race && !SV.help;
@@ -20970,49 +21022,106 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         W = c.width,
         H = c.height,
         f = M.f,
-        k = W / 26;
+        k = 12.6,
+        y0 = 34;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.fillStyle = '#8fb4b8';
       g.fillRect(0, 0, W, H);
       g.fillStyle = '#a5825b';
-      g.fillRect(W / 2 - 3.4 * k, 0, 6.8 * k, 2.6 * k);
+      g.fillRect(W / 2 - 46, 0, 92, y0 - 8);
       g.fillStyle = '#7d6345';
-      g.fillRect(W / 2 - 3.4 * k, 2.6 * k - 3, 6.8 * k, 3);
+      for (let i = 0; i < 3; i++) g.fillRect(W / 2 - 46, i * 9 + 5, 92, 2);
+      g.fillStyle = '#d2402a';
+      g.beginPath();
+      g.arc(W / 2, y0 - 13, 8, 0, 7);
+      g.fill();
+      g.fillStyle = '#fff';
+      g.beginPath();
+      g.arc(W / 2, y0 - 13, 3.4, 0, 7);
+      g.fill();
+      // drawn with the bow up, measured from the tip
       const hull = () => {
-          g.beginPath();
-          g.moveTo(5.3 * k, 0);
-          g.quadraticCurveTo(2.6 * k, -1.15 * k, -1 * k, -1.1 * k);
-          g.lineTo(-5 * k, -0.9 * k);
-          g.lineTo(-5 * k, 0.9 * k);
-          g.lineTo(-1 * k, 1.1 * k);
-          g.quadraticCurveTo(2.6 * k, 1.15 * k, 5.3 * k, 0);
-          g.closePath();
-        },
-        y0 = (2.6 + M.b.d) * k;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.quadraticCurveTo(1.15 * k, 3.2 * k, 1.1 * k, 6.4 * k);
+        g.lineTo(0.9 * k, 10.8 * k);
+        g.lineTo(-0.9 * k, 10.8 * k);
+        g.lineTo(-1.1 * k, 6.4 * k);
+        g.quadraticCurveTo(-1.15 * k, 3.2 * k, 0, 0);
+        g.closePath();
+      };
       g.save();
-      g.setLineDash([8, 6]);
-      g.lineWidth = 3.5;
+      g.translate(W / 2, y0);
+      g.scale(1.28, 1.03);
+      g.setLineDash([9, 7]);
+      g.lineWidth = 3;
       g.strokeStyle = M.ok ? '#0f7a3f' : '#fffdf6';
-      g.strokeRect(W / 2 - 5.6 * k, y0 - 1.35 * k, 11.2 * k, 2.7 * k);
-      g.restore();
-      // jetty frame: along the jetty to the right, out over the water downwards
-      const flip = Math.sign(Math.cos(M.b.a) * M.b.u[1] + Math.sin(M.b.a) * M.b.u[0]) || 1,
-        ang = angD(M.b.a, G.a);
-      g.save();
-      g.translate(Math.max(8, Math.min(W - 8, W / 2 + f.l * k * flip)), Math.min(H - 8, y0 + f.o * k));
-      g.rotate(-ang);
-      if (flip < 0) g.scale(-1, 1);
       hull();
-      g.fillStyle = M.ok ? '#1fa85a' : '#e4a52a';
+      g.stroke();
+      g.restore();
+      g.save();
+      g.translate(Math.max(14, Math.min(W - 14, W / 2 + f.l * k)), Math.max(y0 - 10, Math.min(H - 12, y0 + f.o * k)));
+      g.rotate(-f.r);
+      hull();
+      g.fillStyle = M.ok ? '#1fa85a' : '#ffc72e';
       g.fill();
       g.lineWidth = 2;
-      g.strokeStyle = '#12302f';
+      g.strokeStyle = '#0b3050';
       g.stroke();
       g.restore();
       txt('moort', G.moorTip(M));
       cls('moor', 'ok', M.ok);
     },
-    // someone jumps for a boat that isn't there
+    // ---- sliding in by itself: straight there, or round to a point behind the jetty first. A list of [x, z, heading], or nothing if houses are in the way
+    slide(f, b) {
+      const via = [Math.min(7, b.c), Math.min(4, b.c), Math.min(11, b.c)].map((d) => [b.x - b.h[0] * d, b.z - b.h[1] * d, b.a]),
+        to = [b.x, b.z, b.a],
+        free = (p, q, m) => {
+          const da = angD(p[2], q[2]),
+            n = Math.max(8, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.1));
+          for (let i = 1; i <= n; i++) {
+            const e = i / n;
+            if (G.stuck(p[0] + (q[0] - p[0]) * e, p[1] + (q[1] - p[1]) * e, p[2] + da * Math.min(1, e * m))) return false;
+          }
+          return true;
+        };
+      if (free(f, to, 1.5)) return [f, to];
+      for (const v of via) if (free(f, v, 1.2)) return [f, v, to];
+      return null;
+    },
+    // the place along such a list at time t; seconds per leg follow the distance
+    along(D, t) {
+      const K = D.kf;
+      let i = 1,
+        u = t;
+      while (i < K.length - 1 && u > D.tm[i]) u -= D.tm[i++];
+      const a = K[i - 1],
+        b = K[i],
+        k = Math.min(1, u / D.tm[i]),
+        e = k * k * (3 - 2 * k);
+      return [
+        a[0] + (b[0] - a[0]) * e,
+        a[1] + (b[1] - a[1]) * e,
+        a[2] + angD(a[2], b[2]) * Math.min(1, e * (K.length > 2 && i == 1 ? 1 : 1.4)),
+      ];
+    },
+    timing(K) {
+      return K.map((q, i) =>
+        i
+          ? Math.max(
+              0.7,
+              Math.min(2.4, Math.hypot(q[0] - K[i - 1][0], q[1] - K[i - 1][1]) / 5.5 + Math.abs(angD(K[i - 1][2], q[2])) * 0.45),
+            )
+          : 0,
+      );
+    },
+    // ---- the bow deck of each boat: how high it is, and where the step down into the boat comes
+    deckY(x, b) {
+      const [e, y, s] = b == 1 ? [2.95, 1.18, 0.1] : b == 2 ? [3.1, 1.07, 0.075] : [4.25, 1.18, 0.13],
+        k = Math.max(0, Math.min(1, (x - e + 0.55) / 0.55));
+      return 0.33 + (y + (Math.max(x, e) - e) * s - 0.33) * k;
+    },
+    // people who jump for a boat, or a jetty, that isn't there
     miss(p) {
       const D = G.dk,
         u = D?.u || [0, 0],
@@ -21032,18 +21141,56 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       G.talk(p, 'miss', 1);
       PH.flop(p);
-      G.say(p.slip == 'out' ? 'Not lined up! They missed the jetty' : 'Not lined up! They missed the boat', 2.6);
+      G.say(p.slip == 'out' ? 'The bow isn’t at the jetty! They missed it' : 'The bow isn’t at the jetty! They fell in', 2.6);
+    },
+    // walking along the bow deck, in the boat's own space, so they move with the boat. True at the end
+    deck(p, dt, b) {
+      const r = p.root,
+        s = SEAT[p.seat] || SEAT[3],
+        end = p.dir > 0 ? BOW : s[0] + 0.55;
+      p.dx += Math.sign(end - p.dx) * Math.min(Math.abs(end - p.dx), (p.n == 'nini' ? 2.3 : 2.9) * dt);
+      const out = Math.max(0, Math.min(1, (p.dx - s[0] - 0.5) / 1.2)),
+        y = G.deckY(p.dx, b);
+      r.position.set(p.dx, y + HIP, s[1] * (1 - out) * 0.8);
+      r.rotation.set(0, p.dir > 0 ? 0 : Math.PI, 0);
+      const w = p.t * 12,
+        q = Math.sin(w),
+        fr = p.n == 'fridge';
+      pose(
+        p,
+        {
+          l0: q * 0.7,
+          l1: -q * 0.7,
+          s0: -Math.max(0, -Math.cos(w)) * 1.1,
+          s1: -Math.max(0, Math.cos(w)) * 1.1,
+          a0: fr ? 2.95 : -q * 0.6,
+          a1: fr ? 2.95 : q * 0.6,
+          o0: 0.35,
+          o1: 0.35,
+          ln: -0.06,
+        },
+        Math.min(1, dt * 18),
+      );
+      return Math.abs(end - p.dx) < 0.02;
     },
     ring0() {
-      // the bay painted on the water, in place of the old circle
+      // painted on the water in place of the old circle: a boat shape with its bow at the jetty, and arrows pointing in
       const L = [],
-        z = 1.75,
-        x = 5.9;
-      for (const s of [1, -1]) {
-        L.push([box, '#fff', 0, 0, s * z, 2 * x, 0.01, 0.24]);
-        L.push([box, '#fff', s * x, 0, 0, 0.24, 0.01, 2 * z + 0.24]);
-        for (const o of [-1, 0, 1]) L.push([box, '#fff', o * 2.6 + 0.35, 0, s * 0.32, 1.05, 0.01, 0.2, 0, s * 0.62]);
-      }
+        P = [
+          [-5.6, 1.55],
+          [-1, 1.75],
+          [2.6, 1.5],
+          [4.7, 0.75],
+          [5.9, 0],
+        ];
+      for (const s of [1, -1])
+        for (let i = 1; i < P.length; i++) {
+          const [a, b] = P[i - 1],
+            [c, d] = P[i],
+            l = Math.hypot(c - a, d - b);
+          L.push([box, '#fff', (a + c) / 2, 0, (s * (b + d)) / 2, l + 0.14, 0.01, 0.24, 0, -Math.atan2(s * (d - b), c - a), 0]);
+        }
+      for (const x of [-4, -1.4, 1.2]) for (const s of [1, -1]) L.push([box, '#fff', x, 0, s * 0.42, 1.3, 0.01, 0.24, 0, s * 0.62, 0]);
       const g = fuse(L);
       for (const s of G.stops) {
         if (s.only) continue;
@@ -21051,11 +21198,34 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         s.ring.geometry = g;
         s.ring.position.set(b.x - s.x, 0.34, b.z - s.z);
         s.ring.rotation.y = b.a;
-        s.beam.position.x = b.x - s.x;
-        s.beam.position.z = b.z - s.z;
+        s.beam.position.x = b.E[0] - s.x;
+        s.beam.position.z = b.E[2] - s.z;
       }
+      // a marker that bobs over the middle of the jetty while you line up
+      const m = (G.aimer = new T.Mesh(
+        fuse([
+          [new T.ConeGeometry(0.5, 1, 4).rotateX(Math.PI), '#fff', 0, 0, 0],
+          [new T.ConeGeometry(0.5, 0.5, 4), '#fff', 0, 0.75, 0],
+        ]),
+        new T.MeshBasicMaterial({ color: 0xffd34d, fog: false }),
+      ));
+      m.visible = false;
+      G.set.add(m);
+      hideInMirror.push(m);
+    },
+    aimShow(t) {
+      const m = G.aimer,
+        M = G.mo,
+        on = !!M && !G.busy() && !G.wet().length && !G.race && !SV.help && !G.auto;
+      m.visible = on;
+      for (const s of G.goal) if (s.beam) s.beam.visible = !G.dk && !(M && s === M.s && M.d < 24);
+      if (!on) return;
+      m.position.set(M.b.E[0], M.b.E[1] + 3.5 + Math.sin(t * 4) * 0.22, M.b.E[2]);
+      m.rotation.y = t * 1.6;
+      m.material.color.set(M.ok ? 0x57e08a : 0xffd34d);
     },
   });
+  const BOW = 5.15;
   // ---------- steering on a touch screen: a rudder that springs back to the middle and a throttle lever that stays where you leave it
   const touchy = () => matchMedia('(pointer:coarse)').matches;
   Object.assign(G, {
@@ -21689,7 +21859,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                     TT.nh = v;
                   },
                   (v) =>
-                    v ? 'Slow down near a jetty and the boat does the rest.' : 'Stop in the painted bay, or your passengers get wet.',
+                    v
+                      ? 'Slow down near a jetty and the boat does the rest.'
+                      : 'Nose the bow in to the middle of the jetty, or your passengers get wet.',
                 ),
               ],
             },
@@ -22314,10 +22486,15 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         [T0 ? (r ? 'Push the lever up to go' : 'Hold Go to move') : 'Hold the up arrow to go', Math.abs(G.sp1) > 5],
         [T0 ? (r ? 'Slide the rudder to steer' : 'Tap the arrows to steer') : 'Steer with the left and right arrows', C.a > 0.45],
         ['Follow the yellow dots to your passengers', G.far < 70 || !!G.mo || !!P],
-        [SV.help ? 'Slow down beside the jetty' : 'Slow down and stop in the painted bay', !!P],
+        [SV.help ? 'Slow down near the jetty' : 'Point the bow at the middle of the jetty and stop', !!P],
         [T0 ? 'Tap the orange button to give life jackets' : 'Press J to give life jackets', !!P && !G.dk && P.crew.every((p) => p.jacket)],
+        [
+          T0 ? (r ? 'Pull the lever down to back away' : 'Hold Back to back away') : 'Hold the down arrow to back away',
+          !!P && !G.dk && !!G.off0 && Math.hypot(G.x - G.off0[0], G.z - G.off0[1]) > 7,
+        ],
         [P ? `Drive them to ${P.to.n}` : 'Drive them to their jetty', G.done > 0],
       ];
+      if (G.done > 0) C.i = S.length;
       while (C.i < S.length && S[C.i][1]) {
         C.i++;
         if (C.i > 1) G.ding([660, 880], 0.05);
