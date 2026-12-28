@@ -13805,7 +13805,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         G.say(
           matchMedia('(pointer:coarse)').matches
             ? G.ctl == 'rud'
-              ? 'Push the lever up, slide the rudder to steer'
+              ? 'Hold the lever up, slide the rudder to steer'
               : 'Hold Go and follow the dots'
             : 'Hold the up arrow and follow the dots',
           5,
@@ -13904,6 +13904,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         up = G.push > 0 && G.auto ? -1 : k0 || (hand ? Math.sign(G.thr) : 0) || (G.push > 0 && hand ? -1 : 0),
         pull = k0 || !hand || !G.thr ? (hand && !k0 && G.push > 0 ? 0.6 : 1) : Math.abs(G.thr),
         lr = (K.left ? 1 : 0) - (K.right ? 1 : 0) || (hand ? -G.rud || -(pad?.x || 0) : 0);
+      G.inp = !!(k0 || lr || (hand && G.thr));
       if (G.push > 0) G.push -= dt;
       if (!hand && !G.auto && (G.thr || G.rud)) G.slack();
       G.clock += dt;
@@ -13919,7 +13920,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               : Math.max(1.6, cap * Math.pow(pull, 1.25))
             : up < 0
               ? -6 * pull
-              : 0,
+              : hand
+                ? G.glideIn()
+                : 0,
         rate =
           up > 0
             ? G.sp1 < 0
@@ -20967,7 +20970,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         if (G.mo) G.mo = null;
         return;
       }
-      const M = G.mo?.s === s ? G.mo : (G.mo = { s, b, hold: 0, far: 0 }),
+      const M = G.mo?.s === s ? G.mo : (G.mo = { s, b, hold: 0, far: 0, bad: 0 }),
         f = (M.f = G.fit(b));
       M.d = d;
       M.v = v;
@@ -20983,7 +20986,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         G.hand = null;
         return;
       }
-      if (M.hold > 2.6) {
+      const near = f.o > 0 && Math.abs(f.l) < 1.55 && Math.abs(f.r) < 0.5,
+        b0 = M.bad;
+      M.bad = ok || !M.hold ? 0 : G.inp ? b0 : b0 + dt;
+      if (near && b0 < 1.8 && M.bad >= 1.8) {
+        const p = G.pass ? pick1(G.crew()) : s.crew?.[0];
+        if (p) G.talk(p, 'closer', 1);
+      }
+      if (M.bad > (near ? 7 : 4)) {
         G.hand = { to: null, miss: Math.max(0.3, f.miss) };
         G.pass ? G.land(s) : G.board(s);
         G.hand = null;
@@ -20995,6 +21005,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         if (p) G.talk(p, 'closer', 1);
       }
       if (v > 9 && f.o < 16 && f.o > 0 && Math.abs(f.r) < 0.8 && G.msgT < 0.3) G.say('Slow down! Nose in gently', 0.6);
+    },
+    glideIn() {
+      const f = G.mo?.f;
+      return f && G.push <= 0 && G.sp1 > 0.3 && f.o > 0.35 && f.o < 6.5 && Math.abs(f.l) < 1.5 && Math.abs(f.r) < 0.5
+        ? Math.max(0.55, Math.min(G.sp1, 0.5 + f.o * 0.55))
+        : 0;
     },
     // what to do next, in one short line
     moorTip(M) {
@@ -21226,7 +21242,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
   });
   const BOW = 5.15;
-  // ---------- steering on a touch screen: a rudder that springs back to the middle and a throttle lever that stays where you leave it
+  // ---------- steering on a touch screen: a rudder and a throttle lever. Both spring back to the middle when you let go
   const touchy = () => matchMedia('(pointer:coarse)').matches;
   Object.assign(G, {
     thr: 0,
@@ -21307,7 +21323,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         if (e.pointerId !== lp) return;
         lp = null;
         L.classList.remove('on');
-        if (G.thr < 0) G.thr = 0;
+        G.thr = 0;
         put();
       };
       for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) L.addEventListener(n, l0);
@@ -21337,10 +21353,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       };
       G.setCtl(G.ctl);
       addEventListener('resize', () => setTimeout(put, 80));
-      addEventListener('blur', () => {
-        G.rud = 0;
-        put();
-      });
+      addEventListener('blur', () => G.slack());
     },
     gearName() {
       const t = G.thr;
@@ -22483,13 +22496,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       C.a += Math.abs(angD(C.la, G.a));
       C.la = G.a;
       const S = [
-        [T0 ? (r ? 'Push the lever up to go' : 'Hold Go to move') : 'Hold the up arrow to go', Math.abs(G.sp1) > 5],
+        [T0 ? (r ? 'Hold the lever up to go' : 'Hold Go to move') : 'Hold the up arrow to go', Math.abs(G.sp1) > 5],
         [T0 ? (r ? 'Slide the rudder to steer' : 'Tap the arrows to steer') : 'Steer with the left and right arrows', C.a > 0.45],
         ['Follow the yellow dots to your passengers', G.far < 70 || !!G.mo || !!P],
         [SV.help ? 'Slow down near the jetty' : 'Point the bow at the middle of the jetty and stop', !!P],
         [T0 ? 'Tap the orange button to give life jackets' : 'Press J to give life jackets', !!P && !G.dk && P.crew.every((p) => p.jacket)],
         [
-          T0 ? (r ? 'Pull the lever down to back away' : 'Hold Back to back away') : 'Hold the down arrow to back away',
+          T0 ? (r ? 'Hold the lever down to back away' : 'Hold Back to back away') : 'Hold the down arrow to back away',
           !!P && !G.dk && !!G.off0 && Math.hypot(G.x - G.off0[0], G.z - G.off0[1]) > 7,
         ],
         [P ? `Drive them to ${P.to.n}` : 'Drive them to their jetty', G.done > 0],

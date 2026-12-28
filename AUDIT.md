@@ -135,6 +135,12 @@ Tools used: self-play for 28 minutes of game time, 5,000 random clicks, key pres
 - Kapten Potong won 5 of 16 thefts against a simulated player who docks perfectly.
 - Found while testing: the push away from a jetty carried over into a new game, the first-ride lesson could stay open after the first delivery, and on a phone held sideways the helper picture covered your own boat. All fixed.
 
+## Added in version 22
+
+- On a phone the throttle lever now springs back to Stop when you let go, like the rudder. It used to stay where you left it. It also returns if your thumb slides off it, a call comes in or you switch apps.
+- Because the boat no longer keeps pushing, it could stop just short of a jetty and passengers fell in after under 3 seconds. A lined-up boat now glides the last few metres, and passengers wait 7 seconds if you are only a bit short.
+- With simulated thumbs letting go 1.5 to 12 m from the jetty, 22 of 24 tries docked with nobody in the water. The other two came in off-centre at about 25 km/h.
+
 ## Known and not fixed
 
 - `app.js` is one file of about 23,000 lines. Splitting it into modules would make it easier to work on.

@@ -44,8 +44,8 @@ To put it online with GitHub Pages: Settings, Pages, deploy from the `main` bran
 
 | | Laptop | Phone | Game controller |
 |---|---|---|---|
-| Go, brake | Up, Down or W, S | Throttle lever: it stays where you leave it | Right trigger or A, left trigger or B |
-| Steer | Left, Right or A, D | Rudder slider: it springs back to the middle | Left stick |
+| Go, brake | Up, Down or W, S | Throttle lever: hold it up to go. Let go and it returns to Stop | Right trigger or A, left trigger or B |
+| Steer | Left, Right or A, D | Rudder slider: let go and it returns to the middle | Left stick |
 | Full power near houses | Shift | Lever all the way up | RB |
 | Life jackets, flip the boat back | J | Orange button | Y |
 | Win passengers back beside Kapten Potong | J or horn | Orange button or horn | Y or X |
