@@ -27,7 +27,7 @@
         I = this;
       // a click on the picture holds the mouse, so that moving it looks around; Esc lets go
       cv.addEventListener('pointerdown', (e) => {
-        if (LIFE.mode == 'foot' && e.pointerType == 'mouse' && e.button == 0) I.hold();
+        if (LIFE.mode == 'foot' && !LIFE.ui.open && e.pointerType == 'mouse' && e.button == 0) I.hold();
       });
       document.addEventListener('mousemove', (e) => {
         if (document.pointerLockElement === cv) I.look(e.movementX, e.movementY);
@@ -133,7 +133,7 @@
       }
     },
     look(dx, dy) {
-      if (!LIFE.out || LIFE.k.G.paused) return;
+      if ((!LIFE.out && !LIFE.photos.on) || LIFE.k.G.paused) return;
       // a jump in the numbers when the mouse is first held is not the player
       if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return;
       this.lx += dx;
@@ -148,6 +148,7 @@
       }
       const t = e.target;
       if (t?.closest?.('input,textarea')) return false;
+      if (LIFE.ui.key(e, down)) return true;
       if (e.code == 'KeyE') {
         if (down && !e.repeat) LIFE.interact.use();
         return true;
@@ -160,7 +161,10 @@
         return true;
       }
       if (e.code == 'Space') {
-        if (t?.closest?.('button') && t !== document.body) t.blur();
+        if (t?.closest?.('button') && t !== document.body) {
+          if (LIFE.ui.open) return true;
+          t.blur();
+        }
         e.preventDefault();
         if (down && !e.repeat) LIFE.player.jump();
         return true;
@@ -181,7 +185,7 @@
       } catch (_) {
         this.noPad = 1;
       }
-      if (!p) return null;
+      if (!p || LIFE.ui.pad(p)) return null;
       const b = (i) => p.buttons[i]?.value > 0.3,
         was = (this.pb ??= {}),
         once = (i, f) => {
@@ -198,8 +202,9 @@
     },
     // what the player asks for now: right and forward from -1 to 1, and whether to run
     read(dt) {
-      const K = this.keys,
-        p = this.pad();
+      const p = this.pad();
+      if (LIFE.ui.still) return { x: 0, y: 0, run: false };
+      const K = this.keys;
       let x = (K.right ? 1 : 0) - (K.left ? 1 : 0),
         y = (K.up ? 1 : 0) - (K.down ? 1 : 0),
         run = !!K.run;

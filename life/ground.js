@@ -4,7 +4,7 @@
 {
   const CELL = 10,
     key = (i, j) => (i + 4096) * 8192 + j + 4096,
-    STEP = 0.5, // highest step up without jumping
+    STEP = 0.62, // highest step up without jumping: the same as down, so nobody gets stuck below
     DROP = 0.62; // deepest step down without jumping
 
   LIFE.add('ground', {
@@ -100,10 +100,27 @@
         y = hAt(x / M + OX, z / M + OY);
       return y > -0.75 ? y : null;
     },
+    // between two decks that almost touch, people step across without thinking: where both, made a little wider, meet
+    gap(x, z, y, up = STEP) {
+      const c = this.near(x, z);
+      let n = 0,
+        h = 0,
+        b = null;
+      if (c)
+        for (const d of c.decks) {
+          const q = this.on(d, x, z, 0.4);
+          if (q == null || q > y + up || q < y - DROP) continue;
+          n++;
+          h += q;
+          b = d;
+        }
+      return n > 1 ? { y: h / n, d: b } : null;
+    },
     // where the feet can go: a deck or land
     foot(x, z, y, up) {
-      const f = this.floor(x, z, y, up),
-        l = this.land(x, z);
+      let f = this.floor(x, z, y, up);
+      if (!f || f.y < y - DROP) f = this.gap(x, z, y, up) || f;
+      const l = this.land(x, z);
       return f && (l == null || l > y + (up ?? STEP) || f.y >= l) ? f : l != null && l <= y + (up ?? STEP) + 0.5 ? { y: l, d: null } : f;
     },
     // push a round body of radius r out of every wall it touches. y: feet, h: body height
@@ -144,6 +161,35 @@
         if (!any) break;
       }
       return hit;
+    },
+    // does a short step from a to b go through a wall?
+    crossed(ax, az, bx, bz, y, h = 1.6) {
+      const c = this.near((ax + bx) / 2, (az + bz) / 2);
+      if (!c) return false;
+      for (const w of c.walls) {
+        if (w.off || w.lid || w.y1 < y + 0.3 || w.y0 > y + h) continue;
+        const px = ax - w.x,
+          pz = az - w.z,
+          dx = bx - ax,
+          dz = bz - az;
+        let t0 = 0,
+          t1 = 1;
+        for (const [p, d, r] of [
+          [px * w.c - pz * w.s, dx * w.c - dz * w.s, w.hx],
+          [px * w.s + pz * w.c, dx * w.s + dz * w.c, w.hz],
+        ]) {
+          if (Math.abs(d) < 1e-9) {
+            if (Math.abs(p) > r) t1 = -1;
+            continue;
+          }
+          const a = (-r - p) / d,
+            b = (r - p) / d;
+          t0 = Math.max(t0, Math.min(a, b));
+          t1 = Math.min(t1, Math.max(a, b));
+        }
+        if (t0 <= t1) return true;
+      }
+      return false;
     },
     // is this point inside something solid, with a little room around it? For the camera
     solid(x, y, z, m = 0.16) {
@@ -211,9 +257,9 @@
         f.deck(-0.02, 0, 2.98, 3.6, F);
         const come = ((Math.round((e.a + Math.PI - e.b) / (Math.PI / 2)) % 4) + 4) % 4;
         // railings with benches, where no walkway comes in
-        if (come != 1) f.wall(0, -3.25, 2.8, 0.3, F, F + 1.05, { thin: 1 });
-        if (come != 3) f.wall(0, 3.25, 2.8, 0.3, F, F + 1.05, { thin: 1 });
-        if (come != 2) f.wall(-2.65, 0, 0.3, 3.3, F, F + 1.05, { thin: 1 });
+        if (come != 1) f.wall(0, -3.25, 2.8, 0.3, F, F + 1.05, { thin: 1, rail: 1 });
+        if (come != 3) f.wall(0, 3.25, 2.8, 0.3, F, F + 1.05, { thin: 1, rail: 1 });
+        if (come != 2) f.wall(-2.65, 0, 0.3, 3.3, F, F + 1.05, { thin: 1, rail: 1 });
         for (const s of [1, -1]) {
           f.wall(2.85, s * 2.62, 0.04, 0.9, F, F + 0.98, { thin: 1 });
           for (const x of [-1.95, 1.95]) f.wall(x, s * 1.5, 0.13, 0.13, F, F + 3, { thin: 1 });
@@ -240,7 +286,7 @@
         f.wall(11.4, 0, 2.9, 1.9, -1.4, 0.4, { thin: 1 }); // the floats: nobody swims through them
       } else {
         f.deck(0.05, 0, 1.65, 1.6, F);
-        for (const s of [1, -1]) f.wall(0.05, s * 1.5, 1.6, 0.06, F, F + 1, { thin: 1 });
+        for (const s of [1, -1]) f.wall(0.05, s * 1.5, 1.6, 0.06, F, F + 1, { thin: 1, rail: 1 });
         f.stairs(1.68, 4.8, F - 0.1, F - 3.45, 0, 0.75, 1);
       }
     },

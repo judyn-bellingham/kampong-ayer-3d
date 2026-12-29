@@ -168,9 +168,27 @@ Life on foot, phase 1.
 - Cost: driving draws as much as before. The house adds 10 to 85 draw calls out of about 470 to 600 when you stand at home.
 - Saved games are unchanged. Village life starts from the current saved game, and money and boat are shared.
 
+## Added in version 25
+
+Life on foot, phase 2: the phone, the household and the inventory.
+
+- Nine apps, and every button in them does something in the game. Tested through the same buttons and keys a player uses: ordering and paying, delivery after 42 game minutes, picking up the parcel, wearing what was in it, selling, savings, taking and selling a photo, calling for the boat, a repair, and the settings.
+- The house: cooking uses up the ingredients and gives the dish; the refrigerator keeps food fresh and the bag does not; sleep moves the day on and saves. Seats, lamps, television, tap and bath tested as well.
+- The weather comes from the same forecast the phone shows. Every saved game has its own. Over 200 days in two of them: half of the time sunny, a quarter to a third cloudy, about a fifth rain or thunderstorms.
+- The way on foot was tried to all 54 public jetties: 28 can be reached from the house, for the other 26 the phone says to take the boat. Two routes were walked to the end by a simulated player, 1.6 and 3.4 km.
+- Found while testing those routes, in version 24: it was possible to step down 62 cm but not back up; railings at some landings barred a walkway that runs through them; small holes between platforms stopped you; and you could get caught on the end of a railing. All fixed. So the four low footbridges are still the only places that are too low.
+- Also from version 24: clicking while the mouse was already held caused an error in the browser's console, without harm.
+- Boat game compared with the original again: driving, fares, tour, race, workshop and police gave exactly the same results.
+- Saved games from before open as they are and get a fresh start at home. A badly damaged save was tried too: what makes no sense is left out, the rest is kept.
+- Cost: about 0.2 ms of script for each frame on the test machine. Looking for a long way on foot takes up to 5 ms a frame for a few seconds.
+- Checked from a sub-folder, as on GitHub Pages, and as one offline file, with a real mouse, keys and touches. Not tested on a real phone or with a real controller.
+
 ## Known and not fixed
 
-- Furniture is only solid so far. Bed, stove, refrigerator, wardrobe, sofa and light switches come with phase 2.
+- Fishing, the real cooking game with ambuyat and nasi katok, cats, villagers to talk to face to face and longer missions come with phases 3 and 4.
+- The orange-vested driver in the boat keeps the same clothes, whatever you wear ashore.
+- Photos are kept in this browser, outside the saved game, 36 at most. Clearing the browser's data removes them.
+
 - The river banks and city streets can be walked on where the ground is dry, but only buildings, the gallery and your house have walls there. Mosques and other landmarks can be walked through.
 
 - `app.js` is still one file of about 23,000 lines. New parts go into `life/`.

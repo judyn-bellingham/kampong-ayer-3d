@@ -21,27 +21,106 @@
     vx: 0,
     vz: 0,
     vy: 0,
-    st: 'ground', // ground, air, swim, climb
+    st: 'ground', // ground, air, swim, climb, sit, lie
+    job: null, // something that takes a moment, such as eating: { k, t, d, then, item }
     sy: 0, // the height that is drawn; follows y smoothly on stairs
     w: 0, // where in the stride
     thud: 0,
     wade: 0,
 
-    use(k) {
-      // dressed like the driver in the boat
-      k.FOLK.me = { sh: '#f3efe4', tr: '#39424d', hair: '#1a1310', sk: '#9a6a48', p: 160 };
-    },
-    ready() {
-      const { T, mkP, painted, tex } = LIFE.k,
-        p = (this.p = mkP('me')),
-        skin = LIFE.house.lamplit(painted({ roughness: 0.72 }));
+    // the figure in the clothes of the moment. The old one goes, and the new one takes its place and its pose
+    dress() {
+      const { mkP, painted } = LIFE.k,
+        old = this.p,
+        p = (this.p = mkP(LIFE.wardrobe.look()));
+      this.skin ??= LIFE.house.lamplit(painted({ roughness: 0.72 }));
       p.root.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = false; // the shadow map is not redrawn for every step, so a soft spot on the floor stands in for it
-        if (o.material.vertexColors) o.material = skin;
+        if (o.material.vertexColors) o.material = this.skin;
       });
-      p.root.visible = false;
-      LIFE.group.add(p.root);
+      if (p.skirt) p.skirt.material.side = LIFE.k.T.DoubleSide;
+      p.root.visible = !!old?.root.visible;
+      (old?.root.parent || LIFE.group).add(p.root);
+      if (old) {
+        p.root.position.copy(old.root.position);
+        p.root.rotation.copy(old.root.rotation);
+        p.q = old.q;
+        old.root.removeFromParent();
+      }
+      this.look0 = p.n;
+      p.arm[0].add(this.prop);
+      p.hip.add(this.brolly);
+    },
+    // things in the hand
+    props() {
+      const { T, kit, cyl, painted } = LIFE.k,
+        H = LIFE.house;
+      this.prop = new T.Group();
+      this.prop.position.set(0.05, -0.55, 0);
+      this.things = {};
+      const make = (n, f) => {
+        const g = new T.Group(),
+          k = kit(g);
+        f(k);
+        k.end();
+        g.traverse((o) => o.isMesh && (o.castShadow = false));
+        g.visible = false;
+        this.prop.add(g);
+        this.things[n] = g;
+      };
+      make('phone', (k) => {
+        k.b(H.shiny, '#14181c', 0, -0.08, 0, 0.022, 0.17, 0.085);
+        k.b(H.shiny, '#8fd4f5', -0.013, -0.07, 0, 0.004, 0.15, 0.072);
+      });
+      make('cup', (k) => k.a(H.shiny, cyl(0.045, 0.034, 0.1, 12), '#f4f1ea', 0.03, 0, 0));
+      make('plate', (k) => {
+        k.a(H.shiny, cyl(0.12, 0.08, 0.03, 16), '#f4f1ea', 0.06, 0, 0);
+        k.a(H.shiny, LIFE.k.ball, '#e9c46a', 0.06, 0.03, 0, 0.08, 0.035, 0.08);
+      });
+      make('food', (k) => k.a(H.shiny, LIFE.k.ball, '#f4c22b', 0.04, 0, 0, 0.05, 0.035, 0.08));
+      make('spoon', (k) => k.a(H.shiny, cyl(0.008, 0.008, 0.3, 6), '#b9bfc0', 0.06, -0.08, 0, 1, 1, 1, 0, 0, 0.3));
+      make('box', (k) => {
+        k.b(H.paint, '#c99a62', 0.2, -0.05, 0.2, 0.34, 0.26, 0.46);
+        k.b(H.paint, '#ffc72e', 0.2, 0.06, 0.2, 0.35, 0.05, 0.47);
+      });
+      // an umbrella in the village's favourite colours
+      const g = (this.brolly = new T.Group()),
+        n = 8,
+        P = [],
+        C = [],
+        c = new T.Color();
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < 3; j++) {
+          const at = (a, e) => {
+            const w = (a / n) * 6.2832,
+              r = (e / 3) * 0.78;
+            return [Math.cos(w) * r, 0.24 * Math.cos((e / 3) * 1.45), Math.sin(w) * r];
+          };
+          c.set(i % 2 ? '#ffc72e' : '#d2402a');
+          for (const q of [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1)]) {
+            P.push(...q);
+            C.push(c.r, c.g, c.b);
+          }
+        }
+      const b = new T.BufferGeometry();
+      b.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+      b.setAttribute('color', new T.Float32BufferAttribute(C, 3));
+      b.computeVertexNormals();
+      const top = new T.Mesh(b, painted({ roughness: 0.7, side: T.DoubleSide })),
+        k = kit(g);
+      top.position.y = 0.92;
+      k.a(H.shiny, cyl(0.011, 0.011, 1.2, 6), '#5b3d27', 0, 0.56, 0);
+      k.end();
+      g.add(top);
+      g.position.set(0.3, 0.28, -0.2);
+      g.rotation.z = 0.12;
+      g.visible = false;
+    },
+    ready() {
+      const { T, tex } = LIFE.k;
+      this.props();
+      this.dress();
       const m = (this.spot = new T.Mesh(
         new T.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2),
         new T.MeshBasicMaterial({
@@ -66,15 +145,54 @@
     },
     reset() {
       if (!this.p) return;
+      this.job = this.far = null;
+      if (this.look0 != LIFE.wardrobe.look()) this.dress(); // another saved game, other clothes
       this.show(false);
       LIFE.group.add(this.p.root);
+    },
+    // out of the picture, while the player looks through the camera
+    hide(v) {
+      if (this.hid === v) return;
+      this.hid = v;
+      this.p.root.traverse((o) => o.isMesh && (o.layers.mask = v ? 0 : 1));
+      this.spot.layers.mask = v ? 0 : 1;
+    },
+    // ---- things that take a moment. The player stands still, and then it has happened
+    do(k, d, then, item) {
+      this.job = { k, t: 0, d, then, item };
+      this.vx = this.vz = 0;
+    },
+    working(dt) {
+      const J = this.job;
+      J.t += dt;
+      if (J.t < J.d) return;
+      this.job = null;
+      J.then?.();
+    },
+    // ---- sitting and lying. e: where to stand up again
+    sit(x, y, z, a, e, seat) {
+      Object.assign(this, { st: 'sit', x, z, y, a, up1: e, seat, vx: 0, vz: 0, vy: 0, thud: 0, way: null, free: 0 });
+      LIFE.k.G.noise(0.12, 260, 0.05);
+      LIFE.emit('sat', seat);
+    },
+    lie(x, y, z, a, e) {
+      Object.assign(this, { st: 'lie', x, z, y, a, up1: e, vx: 0, vz: 0, vy: 0, thud: 0, way: null });
+      LIFE.camera.aim(a + 2.2, 0.62);
+    },
+    rise() {
+      const e = this.up1,
+        s = this.sy;
+      this.put(...e, this.a);
+      this.sy = s;
+      this.seat = null;
+      LIFE.k.G.noise(0.1, 320, 0.04);
     },
     show(v) {
       this.p.root.visible = this.spot.visible = v;
     },
     // stand here
     put(x, y, z, a) {
-      Object.assign(this, { x, y, z, a, sy: y, vx: 0, vz: 0, vy: 0, st: 'ground', thud: 0, way: null });
+      Object.assign(this, { x, y, z, a, sy: y, vx: 0, vz: 0, vy: 0, st: 'ground', thud: 0, way: null, seat: null, far: null });
       const r = this.p.root;
       if (r.parent !== LIFE.group) LIFE.group.add(r);
       this.show(true);
@@ -89,7 +207,9 @@
     },
 
     jump() {
-      if (LIFE.mode != 'foot' || LIFE.k.G.paused || this.st != 'ground' || this.way) return;
+      if (LIFE.mode != 'foot' || LIFE.k.G.paused || this.way || this.job || LIFE.ui.still || LIFE.photos.on) return;
+      if (this.st == 'sit') return this.rise();
+      if (this.st != 'ground') return;
       this.st = 'air';
       this.vy = JUMP;
       LIFE.k.G.noise(0.07, 420, 0.05);
@@ -132,12 +252,21 @@
           I = { ...I, run: false };
         }
       }
+      if (this.job) wx = wz = 0;
       this.asked = Math.hypot(wx, wz) > 0.1;
-      if (this.st == 'climb') this.climbing(dt);
+      if (this.job) this.working(dt);
+      if (LIFE.mode != 'foot') return;
+      if (this.st == 'sit' || this.st == 'lie') {
+        // let go of the keys first, then any step gets up
+        if (!this.asked) this.free = 1;
+        else if (this.free && this.st == 'sit') this.rise();
+      } else if (this.far) this.across(dt);
+      else if (this.st == 'climb') this.climbing(dt);
       else {
         const wet = this.st == 'swim',
           air = this.st == 'air',
-          top = wet ? (I.run ? CRAWL : SWIM) : (I.run ? RUN : WALK) * (this.grade || 1) * (1 - this.wade * 0.45),
+          run = I.run && !LIFE.energy.tired && !LIFE.photos.on,
+          top = wet ? (run ? CRAWL : SWIM) : (run ? RUN : WALK) * (LIFE.energy.v <= 0 ? 0.7 : 1) * (this.grade || 1) * (1 - this.wade * 0.45),
           k = Math.min(1, dt * (air ? 1.6 : wet ? 3 : 11));
         this.vx += (wx * top - this.vx) * k;
         this.vz += (wz * top - this.vz) * k;
@@ -145,10 +274,14 @@
         if (v > 0.25 && this.asked) this.a += turn(this.a, -Math.atan2(this.vz, this.vx)) * Math.min(1, dt * (wet ? 4 : 11));
         const n = Math.max(1, Math.ceil((v * dt) / 0.16));
         for (let i = 0; i < n; i++) this.move(this.vx * (dt / n), this.vz * (dt / n), g);
+        if (!wet && !air && (this.km = (this.km || 0) + v * dt) > 10) {
+          this.km -= 10;
+          LIFE.emit('walked', 10);
+        }
         this.squeeze(dt);
         this.fall(dt, g, t);
       }
-      this.sy += (this.y - this.sy) * Math.min(1, dt * (this.st == 'ground' ? 15 : 60));
+      this.sy += (this.y - this.sy) * Math.min(1, dt * (this.st == 'ground' ? 15 : this.st == 'sit' || this.st == 'lie' ? 9 : 60));
       this.animate(dt, t);
     },
 
@@ -171,15 +304,57 @@
           this.z = p.z;
           return true;
         };
-      if (go(dx, dz)) return;
+      const x0 = this.x,
+        z0 = this.z,
+        L = Math.hypot(dx, dz);
+      const did = go(dx, dz);
+      if (did && (this.st != 'ground' || Math.hypot(this.x - x0, this.z - z0) > L * 0.3)) return;
+      if (this.st == 'ground') {
+        // straight against the end of a railing or a door post: slip past it, on the side that is open
+        for (const s of [0.42, -0.42, 0.68, -0.68]) {
+          const e = Math.sign(s),
+            px = (-dz / L) * e,
+            pz = (dx / L) * e,
+            x = this.x + (-dz / L) * s + (dx / L) * 0.4,
+            z = this.z + (dx / L) * s + (dz / L) * 0.4,
+            q = { x, z };
+          if ((g.clear(q, 0.25, this.y) && Math.hypot(q.x - x, q.z - z) > 0.03) || !free(x, z)) continue;
+          if (go(px * L * 0.8, pz * L * 0.8)) return;
+        }
+      }
+      if (did) return;
       // slide along the edge
       for (const a of [0.45, -0.45, 0.9, -0.9, 1.3, -1.3]) {
         const c = Math.cos(a),
           s = Math.sin(a);
         if (go((dx * c - dz * s) * c, (dx * s + dz * c) * c)) return;
       }
+      if (this.st == 'ground' && this.over(dx / L, dz / L, g)) return;
       this.vx *= 0.4;
       this.vz *= 0.4;
+    },
+    // a small hole between two platforms: one long step across, when there is floor on the other side
+    over(ux, uz, g) {
+      for (const d of [0.4, 0.55, 0.7, 0.85]) {
+        const x = this.x + ux * d,
+          z = this.z + uz * d,
+          f = g.foot(x, z, this.y),
+          q = { x, z };
+        if (!f || f.y < this.y - g.DROP || (g.clear(q, R, f.y) && Math.hypot(q.x - x, q.z - z) > 0.03) || g.crossed(this.x, this.z, x, z, this.y)) continue;
+        this.far = { x0: this.x, z0: this.z, y0: this.y, x, z, y: f.y, t: 0, d: d / Math.max(2, this.speed) };
+        return true;
+      }
+      return false;
+    },
+    across(dt) {
+      const e = this.far,
+        k = Math.min(1, (e.t += dt) / e.d);
+      this.x = e.x0 + (e.x - e.x0) * k;
+      this.z = e.z0 + (e.z - e.z0) * k;
+      this.y = e.y0 + (e.y - e.y0) * k + 0.06 * Math.sin(k * Math.PI);
+      if (k < 1) return;
+      this.y = e.y;
+      this.far = null;
     },
     // walk round people, and they wait for a moment instead of walking through you
     people(p) {
@@ -343,7 +518,18 @@
       let low = 0,
         tilt = 0;
       this.thud = Math.max(0, this.thud - dt * 3);
-      if (this.st == 'ground') {
+      if (this.st == 'sit' || this.st == 'lie') {
+        const sit = this.st == 'sit',
+          D = turn(this.a, LIFE.camera.yaw);
+        tilt = sit ? 0 : Math.PI / 2;
+        pose(
+          p,
+          sit
+            ? { l0: 1.5, l1: 1.5, s0: -1.42, s1: -1.5, a0: 0.55, a1: 0.55, o0: 0.12, o1: 0.12, ln: 0.06, ht: Math.abs(D) < 1.9 ? Math.max(-0.75, Math.min(0.75, D)) : 0, sd: Math.sin(t * 1.1) * 0.01, m: 0.012, ...this.hands(t) }
+            : { l0: 0.04, l1: -0.02, s0: -0.05, s1: -0.03, a0: 0.12, a1: 0.12, o0: 0.16, o1: 0.16, hd: 0.06, m: 0.012 + 0.006 * Math.sin(t * 1.6) },
+          k(12),
+        );
+      } else if (this.st == 'ground') {
         const r = to1((v - 2.7) / 2.4),
           amp = to1(v / 1.3),
           w0 = this.w;
@@ -372,6 +558,7 @@
             ln: -0.03 * amp - 0.17 * r - sq * 0.25,
             ht: Math.abs(D) < 1.9 ? Math.max(-0.75, Math.min(0.75, D)) * (0.75 * still + 0.25) : Math.sin(t * 0.5) * 0.2,
             m: 0.012,
+            ...this.hands(t),
           },
           k(16),
         );
@@ -431,20 +618,62 @@
           k(12),
         );
       }
+      this.carry(t);
       this.tilt = (this.tilt || 0) + (tilt - (this.tilt || 0)) * k(5);
       this.low = (this.low || 0) + (low - (this.low || 0)) * k(20);
       this.draw();
     },
+    // what the arms do besides walking: working, holding the phone, holding the umbrella
+    hands(t) {
+      const J = this.job;
+      if (J) {
+        const u = J.t,
+          s = Math.sin(u * 6);
+        switch (J.k) {
+          case 'eat':
+          case 'drink':
+            return { a0: 1.75 + Math.max(0, Math.sin(u * 5)) * 0.55, o0: -0.35, a1: 0.9, o1: -0.2, hd: -0.05, m: 0.012 + Math.max(0, -Math.sin(u * 5)) * 0.03 };
+          case 'cook':
+            return { a0: 1.25 + s * 0.12, o0: 0.05 + Math.cos(u * 6) * 0.16, a1: 0.95, o1: 0.1, ln: -0.12, hd: -0.12 };
+          case 'bath':
+            return { a0: u % 0.85 < 0.4 ? 0.8 : 2.9, a1: 0.3, o0: 0.1, ln: u % 0.85 < 0.4 ? -0.4 : -0.05, l0: 0, l1: 0 };
+          case 'lift':
+            return u < 0.5 ? { ln: -0.85, a0: 1.1, a1: 1.1, l0: 0.5, l1: 0.5, s0: -0.9, s1: -0.9, o0: 0, o1: 0 } : { a0: 1.15, a1: 1.15, o0: -0.05, o1: -0.05 };
+        }
+        return null;
+      }
+      if (LIFE.photos.on?.self) return { a0: 1.42, o0: 0.34, hd: 0.06, m: 0.009, ht: 0 };
+      if (this.wet1) return { a0: 0.95, o0: -0.12, ...(LIFE.ui.open == 'phone' ? { a1: 1.25, o1: -0.25, hd: -0.18 } : null) };
+      if (LIFE.ui.open == 'phone') return { a0: 1.2, o0: -0.28, hd: -0.2, ht: 0.05, ...(Math.sin(t * 2.2) > 0.4 ? { a1: 0.95, o1: -0.35 } : null) };
+      return null;
+    },
+    // show what is in the hand
+    carry() {
+      const J = this.job,
+        I = J?.item,
+        n = J
+          ? { eat: ['air', 'tehsusu', 'kelapa'].includes(I) ? 'cup' : LIFE.bag.ITEMS[I]?.hot ? 'plate' : 'food', drink: 'cup', cook: 'spoon', bath: 'cup', lift: J.t > 0.5 ? 'box' : '' }[J.k]
+          : LIFE.ui.open == 'phone' && LIFE.mode == 'foot' && !this.wet1
+            ? 'phone'
+            : '';
+      this.wet1 = LIFE.clock.out && (this.st == 'ground' || this.st == 'air' || this.st == 'sit') && LIFE.bag.count('bag', 'payung') > 0;
+      this.brolly.visible = !!this.wet1;
+      if (n === this.had) return;
+      this.had = n;
+      for (const q in this.things) this.things[q].visible = q == n;
+    },
     draw(now) {
       const r = this.p.root;
       if (now) this.tilt = this.low = 0;
-      r.position.set(this.x, this.sy + HIP - (this.low || 0), this.z);
+      const flat = this.st == 'sit' ? 0.13 : this.st == 'lie' ? 0 : HIP;
+      this.hip1 = now ? flat : (this.hip1 ?? HIP) + (flat - (this.hip1 ?? HIP)) * 0.25;
+      r.position.set(this.x, this.sy + this.hip1 - (this.low || 0), this.z);
       r.rotation.set(0, this.a, this.tilt || 0);
       // the soft shadow lies on whatever is below
       const f = LIFE.ground.floor(this.x, this.z, this.y, 0.3) || (this.st != 'swim' && { y: LIFE.ground.land(this.x, this.z) ?? -9 }),
         m = this.spot,
         h = f ? this.sy - f.y : 9;
-      m.visible = r.visible && !!f && h < 2.4 && this.st != 'swim';
+      m.visible = r.visible && !!f && h < 2.4 && !['swim', 'sit', 'lie'].includes(this.st);
       if (!m.visible) return;
       const d = f.d,
         q = d ? Math.atan2(d.y1 - d.y0, 2 * d.hx) : 0;
@@ -462,7 +691,7 @@
     },
     // where the camera looks: the head, wherever the figure is
     eye(v) {
-      if (LIFE.mode == 'foot') return v.set(this.x, this.sy + (this.st == 'swim' ? 1.25 : 1.46), this.z);
+      if (LIFE.mode == 'foot') return v.set(this.x, this.sy + (this.st == 'swim' ? 1.25 : this.st == 'sit' ? 0.78 : this.st == 'lie' ? 0.3 : 1.46), this.z);
       this.p.root.updateWorldMatrix(true, false);
       return v.setFromMatrixPosition(this.p.root.matrixWorld).add(this.eyeUp ??= new LIFE.k.T.Vector3(0, 0.58, 0));
     },

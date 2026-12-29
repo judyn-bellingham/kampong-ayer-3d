@@ -1,0 +1,375 @@
+'use strict';
+// The other apps on the phone. Each one shows and changes the same things the rest of the game uses.
+{
+  const h = (...a) => LIFE.ui.el(...a),
+    F = LIFE.phone,
+    money = (c) => LIFE.k.money(c),
+    S = () => LIFE.save.s,
+    I = () => LIFE.bag.ITEMS,
+    svg = (s) => `<svg viewBox="0 0 48 48" aria-hidden="true">${s}</svg>`,
+    ago = (m) => (m.d == S().day ? LIFE.clock.text(m.h) : m.d == S().day - 1 ? 'Yesterday' : `Day ${m.d}`);
+
+  // a row of choices, one of them on
+  F.seg = (label, l, v, f) =>
+    h(
+      'div.pick',
+      null,
+      label ? h('span', { id: 'q' + label.replace(/\W/g, '') }, label) : null,
+      h(
+        'div.seg',
+        { role: 'group', 'aria-label': label || 'Show' },
+        l.map(([k, t]) => h('button', { 'data-key': label + k, 'aria-pressed': k === v, onclick: () => f(k) }, t)),
+      ),
+    );
+
+  // ---------- messages
+  F.app('messages', {
+    n: 'Messages',
+    c: '#1d6399',
+    i: svg('<path d="M8 12h32v20H22l-9 8v-8H8z" fill="#fff"/><path d="M14 19h20M14 25h13" stroke="#1d6399" stroke-width="3" stroke-linecap="round"/>'),
+    badge: () => LIFE.people.unread(),
+    title: (w) => (w ? LIFE.people.WHO[w].n : 'Messages'),
+    get end() {
+      return !!F.at[F.at.length - 1]?.[1];
+    },
+    view(w) {
+      const P = LIFE.people;
+      if (!w) {
+        const l = Object.keys(P.WHO)
+          .map((id) => [id, P.thread(id)])
+          .filter((e) => e[1].length)
+          .sort((a, b) => S().msgs.indexOf(b[1][b[1].length - 1]) - S().msgs.indexOf(a[1][a[1].length - 1]));
+        if (!l.length) return h('p.empty', null, 'No messages yet.');
+        return l.map(([id, t]) => {
+          const m = t[t.length - 1],
+            n = P.unread(id);
+          return h('button.li.msg' + (n ? '.new' : ''), { 'data-key': id, onclick: () => F.go('messages', id) }, h('span.face', { html: P.face(id) }), h('span.txt', null, h('b', null, P.WHO[id].n), h('small', null, (m.me ? 'You: ' : '') + m.t)), h('span', null, ago(m), n ? h('em', null, n) : null));
+        });
+      }
+      P.read(w);
+      let day = 0;
+      return [
+        h(
+          'div.chat',
+          { role: 'log' },
+          P.thread(w).flatMap((m) => {
+            const o = [];
+            if (m.d != day) o.push(h('p.when', null, m.d == S().day ? 'Today' : `Day ${(day = m.d)}`));
+            day = m.d;
+            o.push(h('p.' + (m.me ? 'me' : 'it'), null, m.t, h('small', null, LIFE.clock.text(m.h))));
+            return o;
+          }),
+        ),
+        h(
+          'div.afoot0.say',
+          null,
+          P.answers(w).map((r, i) => h('button.hot', { 'data-key': 'r' + i, onclick: () => (P.answer(w, r), F.draw()) }, r[0])),
+          w != 'bank' ? h('button', { 'data-key': 'call', onclick: () => F.go('contacts', w) }, 'Call') : null,
+        ),
+      ];
+    },
+  });
+
+  // ---------- camera and pictures
+  F.app('photos', {
+    n: 'Camera',
+    c: '#0b3050',
+    i: svg('<path d="M7 15h9l3-5h10l3 5h9v24H7z" fill="#fff"/><circle cx="24" cy="26" r="8.500" fill="#0b3050"/><circle cx="24" cy="26" r="5" fill="#ffc72e"/><circle cx="36" cy="20" r="1.800" fill="#d2402a"/>'),
+    title: (p) => (p ? p.n : 'Camera'),
+    view(p) {
+      const P = LIFE.photos;
+      if (p) {
+        const can = p.sub && !S().sent[p.sub];
+        return [
+          h('img.big', { src: p.u, alt: `Photo: ${p.n}` }),
+          h('p.when', null, `Day ${p.d}, ${LIFE.clock.text(p.h)}`),
+          p.sub ? h('p', null, can ? `Cik Lina at the gallery pays ${money(P.PAY)} for this sight.` : 'Cik Lina already has a photo of this sight.') : null,
+          h(
+            'div.afoot0.say',
+            null,
+            can ? h('button.hot', { 'data-key': 'send', onclick: () => (P.send(p), F.draw()) }, 'Send to Cik Lina') : null,
+            h('button', { 'data-key': 'keep', onclick: () => LIFE.k.keep(p.b, `kampong-ayer-day-${p.d}.jpg`) }, 'Save picture'),
+            h('button', { 'data-key': 'del', onclick: () => (P.remove(p), F.back()) }, 'Delete'),
+          ),
+        ];
+      }
+      return [
+        h('button.hot.wide', { 'data-key': 'take', onclick: () => P.start() }, 'Take a photo'),
+        P.all.length
+          ? h('div.shots', null, P.all.map((q, i) => h('button', { 'data-key': 'p' + i, 'aria-label': `${q.n}, day ${q.d}`, onclick: () => F.go('photos', q) }, h('img', { src: q.u, alt: '', loading: 'lazy' }), q.sub && !S().sent[q.sub] ? h('em', null, money(P.PAY)) : null)))
+          : h('p.empty', null, 'No pictures yet. Sights around the river are worth money: Cik Lina at the gallery buys one photo of each.'),
+      ];
+    },
+  });
+
+  // ---------- bank
+  F.app('bank', {
+    n: 'Bank',
+    c: '#ffc72e',
+    i: svg('<path d="M7 20 24 9l17 11v3H7zM11 26h5v10h-5zm10.500 0h5v10h-5zM32 26h5v10h-5zM8 38h32v3H8z" fill="#0b3050"/>'),
+    view() {
+      const { SV } = LIFE.k,
+        s = S(),
+        go = (c) => () => (LIFE.bank.move(c), F.draw()),
+        b = (t, c, off) => h('button', { 'data-key': t, disabled: off, onclick: go(c) }, t);
+      return [
+        h('div.sums', null, h('div', null, h('small', null, 'Wallet'), h('b', null, money(SV.cash))), h('div', null, h('small', null, 'Savings'), h('b', null, money(s.sav)))),
+        h('p', null, `Fines and repairs only ever come out of the wallet. Savings grow by ${LIFE.bank.SHARE * 100}% every night, up to ${money(LIFE.bank.MOST)}.`),
+        h('h3', null, 'Put into savings'),
+        h('div.btns', null, b('$1', 100, SV.cash < 100), b('$5', 500, SV.cash < 500), b('$20', 2000, SV.cash < 2000), b('All', 1e9, !SV.cash)),
+        h('h3', null, 'Take out'),
+        h('div.btns', null, b('$1 ', -100, s.sav < 100), b('$5 ', -500, s.sav < 500), b('$20 ', -2000, s.sav < 2000), b('All ', -1e9, !s.sav)),
+        h('h3', null, 'In and out'),
+        s.log.length
+          ? h('ul.log', null, [...s.log].reverse().map((e) => h('li', null, h('span', null, e.w, h('small', null, ago(e))), h('b' + (e.c > 0 ? '.in' : ''), null, (e.c > 0 ? '+' : '') + money(e.c)))))
+          : h('p.empty', null, 'Nothing yet. Carry some passengers!'),
+      ];
+    },
+    live() {
+      const { SV } = LIFE.k,
+        n = `${SV.cash}/${S().sav}`;
+      const was = this.was;
+      this.was = n;
+      if (was != null && was != n) F.draw();
+    },
+  });
+
+  // ---------- marketplace
+  const B = { tab: 'food', l: {} };
+  F.app('market', {
+    n: 'Marketplace',
+    c: '#d2402a',
+    i: svg('<path d="M9 17h30l-3 23H12z" fill="#fff"/><path d="M17 21v-6a7 7 0 0 1 14 0v6" fill="none" stroke="#ffc72e" stroke-width="3.500" stroke-linecap="round"/><path d="M12.500 33h23l-.900 7H13.400z" fill="#ffc72e"/>'),
+    basket: () => Object.entries(B.l).map(([id, n]) => ({ id, n })),
+    view() {
+      const K = LIFE.market,
+        { SV } = LIFE.k,
+        l = this.basket(),
+        deal = K.deal(),
+        set = (id, n) => {
+          n > 0 ? (B.l[id] = Math.min(I()[id].one ? 1 : 9, n)) : delete B.l[id];
+          LIFE.k.G.noise(0.03, 2200, 0.05);
+          F.draw();
+        },
+        tabs = F.seg(
+          '',
+          [
+            ['food', 'Food'],
+            ['cook', 'To cook'],
+            ['home', 'Home'],
+            ['sell', 'Sell'],
+          ],
+          B.tab,
+          (v) => ((B.tab = v), F.draw()),
+        );
+      if (B.tab == 'sell') {
+        const g = LIFE.bag.list('bag').filter((q) => K.worth(q.id));
+        return [
+          tabs,
+          h('p', null, 'Sell things from your bag for half of what the shop asks.'),
+          g.length ? g.map((q, i) => h('div.good', null, h('span.pic', { html: LIFE.bag.pic(q.id) }), h('span.txt', null, h('b', null, I()[q.id].n), h('small', null, `You have ${q.n}`)), h('button', { 'data-key': 'x' + i, onclick: () => (K.sell(q), F.draw()) }, `Sell, ${money(K.worth(q.id))}`))) : h('p.empty', null, 'There is nothing in your bag that anyone would buy.'),
+        ];
+      }
+      const goods = K.goods.filter((q) => (B.tab == 'home' ? q.k == 'home' || q.k == 'wear' : q.k == B.tab)),
+        sum = K.total(l),
+        wait = [...S().orders.map((o) => `On its way: ${K.words(o.l)}. Arrives at ${K.when(o.at)}.`), ...(S().parcel.length ? ['A parcel is waiting on your landing.'] : [])];
+      return [
+        wait.length ? h('p.wait', null, wait.join(' ')) : null,
+        tabs,
+        [...goods]
+          .sort((a, b) => (b.id == deal) - (a.id == deal))
+          .map((q) => {
+            const n = B.l[q.id] || 0,
+              have = q.w && S().own[q.w];
+            return h(
+              'div.good',
+              null,
+              h('span.pic', { html: LIFE.bag.pic(q.id) }),
+              h('span.txt', null, h('b', null, q.n), h('small', null, q.k == 'food' ? `+${q.en} energy` : h('span', { lang: 'ms' }, q.m)), h('span.cost', null, money(K.price(q.id)), q.id == deal ? h('s', null, money(q.c)) : null, q.id == deal ? h('mark', null, 'Today only') : null)),
+              have
+                ? h('small', null, 'You have it')
+                : n
+                  ? h('span.step', null, h('button', { 'data-key': 'm' + q.id, 'aria-label': `One ${q.n} less`, onclick: () => set(q.id, n - 1) }, '–'), h('b', null, n), h('button', { 'data-key': 'a' + q.id, 'aria-label': `One more ${q.n}`, disabled: !!q.one, onclick: () => set(q.id, n + 1) }, '+'))
+                  : h('button', { 'data-key': 'a' + q.id, 'aria-label': `Add ${q.n}`, onclick: () => set(q.id, 1) }, 'Add'),
+            );
+          }),
+        l.length
+          ? h(
+              'div.afoot0.pay',
+              null,
+              h('p', null, h('b', null, money(sum)), h('small', null, SV.cash < sum ? `You have ${money(SV.cash)}` : K.fee(l) ? `With ${money(K.FEE)} for the boat. Free from ${money(K.FREE)}` : 'Delivery is free')),
+              h(
+                'button.hot',
+                {
+                  'data-key': 'order',
+                  disabled: SV.cash < sum || S().orders.length > 4,
+                  onclick: () => {
+                    if (!K.order(l)) return;
+                    B.l = {};
+                    LIFE.k.G.ding([660, 880, 1100], 0.06);
+                    F.draw();
+                  },
+                },
+                `Order, by ${K.when(K.due())}`,
+              ),
+            )
+          : null,
+      ];
+    },
+    live() {
+      const n = `${S().orders.length}/${S().parcel.length}/${LIFE.k.SV.cash}`;
+      const was = this.was;
+      this.was = n;
+      if (was != null && was != n) F.draw();
+    },
+  });
+
+  // ---------- weather
+  F.app('weather', {
+    n: 'Weather',
+    c: '#4c89c0',
+    i: svg('<circle cx="31" cy="17" r="9" fill="#ffc72e"/><path d="M13 38a9 9 0 0 1 1-18 12 12 0 0 1 22-1 9.500 9.500 0 0 1 1 19z" fill="#fff"/>'),
+    view() {
+      const C = LIFE.clock,
+        s = S(),
+        k = C.kind(),
+        part = (s.h / 6) | 0,
+        f = C.forecast(s.day),
+        t = C.forecast(s.day + 1),
+        row = (d, l, from) => h('ul.parts', null, l.map((q, i) => (i < from ? null : h('li' + (d == s.day && i == part ? '.on' : ''), null, h('span', null, d == s.day && i == part ? 'Now' : C.PARTS[i]), h('span', { html: LIFE.weather.svg(q, i == 0 || i == 3) }), h('b', null, `${C.heat(d, i * 6 + 3)}°`), h('small', null, C.name(q, i * 6 + 1))))));
+      const rain = [...f.slice(part), ...t].findIndex((q) => C.KIND[q].wet),
+        i = part + rain;
+      return [
+        h('div.sky', null, h('span', { html: LIFE.weather.svg(k, LIFE.k.night() > 0.5) }), h('b', null, `${C.heat()}°`), h('span', null, C.name(k), h('small', null, `Sunrise 6:20 am, sunset 6:30 pm`))),
+        h('p', null, rain < 0 ? 'No rain today or tomorrow. A good time to be on the river.' : rain == 0 ? (LIFE.bag.count('bag', 'payung') ? 'It’s raining. Your umbrella is in your bag.' : 'It’s raining. Without an umbrella you tire quickly out there.') : `${C.name(i < 4 ? f[i] : t[i - 4], 12)} ${i < 4 ? 'this' : 'tomorrow'} ${C.PARTS[i % 4].toLowerCase()}. ${LIFE.bag.have('payung') ? 'Take your umbrella.' : 'The Marketplace has umbrellas.'}`),
+        h('h3', null, 'Today'),
+        row(s.day, f, part),
+        h('h3', null, 'Tomorrow'),
+        row(s.day + 1, t, 0),
+        s.set.rain ? null : h('p.wait', null, 'Weather is switched off in Settings, so the sky stays clear.'),
+      ];
+    },
+  });
+
+  // ---------- contacts
+  let line = null; // what the person on the phone just said
+  F.app('contacts', {
+    n: 'Contacts',
+    c: '#6d5a47',
+    i: svg('<circle cx="24" cy="17" r="8" fill="#ffc72e"/><path d="M9 41c1-11 7-15 15-15s14 4 15 15z" fill="#fff"/>'),
+    title: (w) => (w ? LIFE.people.WHO[w].n : 'Contacts'),
+    view(w) {
+      const P = LIFE.people;
+      if (!w)
+        return Object.keys(P.WHO)
+          .filter((id) => id != 'bank')
+          .map((id) => h('button.li.msg', { 'data-key': id, onclick: () => ((line = null), F.go('contacts', id)) }, h('span.face', { html: P.face(id) }), h('span.txt', null, h('b', null, P.WHO[id].n), h('small', null, P.WHO[id].s))));
+      return [
+        h('div.who', null, h('span.face', { html: P.face(w) }), h('p.it', { role: 'status' }, line?.w == w ? line.t : { nini: 'Yes, sayang?', kopi: 'Abang Kopi here. What do you need?', kedai: 'Kedai Haji Salleh, good day!', bengkel: 'Workshop. Is it sinking?', galeri: 'Hello, this is Lina.' }[w])),
+        h('div.rows', null, P.calls(w).map((c, i) => h('button.row' + (c.off ? '.poor' : ''), { 'data-key': 'c' + i, disabled: !!c.off, onclick: () => ((line = { w, t: c.go() }), LIFE.k.G.ding([587, 740], 0.04), F.draw()) }, h('span.txt', null, h('b', null, c.n), c.off ? h('small', null, c.off) : null), c.r && !c.off ? h('span.gain', null, c.r) : null))),
+        P.thread(w).length ? h('div.afoot0.say', null, h('button', { 'data-key': 'msg', onclick: () => F.go('messages', w) }, 'Messages')) : null,
+      ];
+    },
+    left() {
+      line = null;
+    },
+  });
+
+  // ---------- tasks
+  F.app('tasks', {
+    n: 'Tasks',
+    c: '#1f7a4d',
+    i: svg('<path d="M12 8h24v33H12z" fill="#fff"/><path d="M19 5h10v6H19z" fill="#ffc72e"/><path d="M17 19l2.500 2.500L24 17M17 30l2.500 2.500L24 28M28 20h5M28 31h5" fill="none" stroke="#1f7a4d" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>'),
+    badge: () => 0,
+    view() {
+      const l = LIFE.tasks.open(),
+        d = LIFE.tasks.done(),
+        fmt = (t, v) => (t.cash ? money(v) : t.m ? `${Math.round(v)} m` : Math.floor(v));
+      return [
+        l.length
+          ? l.map((t) =>
+              h(
+                'div.task',
+                null,
+                h('span', null, t.today ? h('em', null, 'Today') : null, h('b', null, t.n), h('strong', null, money(t.pay))),
+                h('p', null, t.d),
+                h('i', { style: `--p:${Math.min(1, t.p / t.of)}`, role: 'img', 'aria-label': `${fmt(t, t.p)} of ${fmt(t, t.of)}` }),
+                h('small', null, `${fmt(t, Math.min(t.p, t.of))} of ${fmt(t, t.of)}`),
+                t.x
+                  ? h(
+                      'button',
+                      {
+                        'data-key': 'pin' + t.id,
+                        onclick: () => {
+                          const s = LIFE.k.G.stops.find((q) => q.n == t.x);
+                          LIFE.route.set({ x: s.foot[0], z: s.foot[2], n: s.n });
+                          F.go('maps');
+                        },
+                      },
+                      'Show me the way',
+                    )
+                  : null,
+              ),
+            )
+          : h('p.empty', null, S().did.hello ? 'All done. Nini Siti will think of something tomorrow.' : 'Your tasks start when you come home. Choose Village life in the main menu, or tie up at your own landing.'),
+        d.length ? h('h3', null, 'Done') : null,
+        d.length ? h('ul.log', null, d.map((t) => h('li', null, h('span', null, t.n), h('b.in', { html: LIFE.panel.ICON.tick })))) : null,
+      ];
+    },
+  });
+
+  // ---------- settings
+  F.app('settings', {
+    n: 'Settings',
+    c: '#5f6f7c',
+    i: svg('<path d="M9 15h14M35 15h4M9 24h4M25 24h14M9 33h17M38 33h1" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="29" cy="15" r="4.500" fill="#ffc72e"/><circle cx="19" cy="24" r="4.500" fill="#ffc72e"/><circle cx="32" cy="33" r="4.500" fill="#ffc72e"/>'),
+    view() {
+      const { G } = LIFE.k,
+        s = S().set,
+        on = [
+          [1, 'On'],
+          [0, 'Off'],
+        ],
+        put = (k) => (v) => {
+          s[k] = v;
+          LIFE.save.soon();
+          F.draw();
+        };
+      return [
+        F.seg('Sound', on, G.mute ? 0 : 1, (v) => (G.setMute(!v), F.draw())),
+        F.seg('Time passes', on, s.run, put('run')),
+        F.seg('Rain and clouds', on, s.rain, put('rain')),
+        F.seg(
+          'Looking around',
+          [
+            [0, 'Slow'],
+            [1, 'Normal'],
+            [2, 'Fast'],
+          ],
+          s.mouse,
+          put('mouse'),
+        ),
+        F.seg(
+          'Camera on foot',
+          [
+            [0, 'Close'],
+            [1, 'Further back'],
+          ],
+          LIFE.camera.far,
+          (v) => (v != LIFE.camera.far && LIFE.camera.next(), F.draw()),
+        ),
+        F.seg(
+          'Wallpaper',
+          [
+            [0, 'By the hour'],
+            [1, 'Songket'],
+            [2, 'River'],
+          ],
+          s.wall,
+          put('wall'),
+        ),
+        h('button.wide', { 'data-key': 'menu', onclick: () => (LIFE.ui.close(), G.pause(true)) }, 'Pause menu'),
+      ];
+    },
+  });
+}

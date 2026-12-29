@@ -54,6 +54,8 @@
     CX,
     LD,
     doors: [],
+    moving: [], // things app.js should not simplify or merge
+    SITE,
 
     plan() {
       const { DECK, M, blockAt } = LIFE.k,
@@ -138,6 +140,7 @@
       f.wall(-1.5, 16, 6.9, 3, Y + H + 1.1, Y + H + 2, { lid: 1 });
       f.wall(-1.5, 16, 6.9, 1.6, Y + H + 2, Y + H + RISE, { lid: 1 });
       f.wall(-1.5, 22.9, 6.9, 2.2, Y + 2.2, Y + 2.8, { lid: 1 });
+      f.wall(CX, 25.2, 1.4, 0.1, Y + 1.9, Y + 2.6, { lid: 1 }); // the name board
       // ---- boats keep clear of it
       const block = (u, v, hx, hz) => {
         const p = f.at(u, v);
@@ -222,7 +225,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
     },
 
     build() {
-      const { T, kit, sc, painted, box, cyl, ball, prism, glow, tex, tileT, mat, hideInMirror } = LIFE.k,
+      const { T, kit, sc, painted, box, cyl, ball, prism, tex, tileT, mat, hideInMirror } = LIFE.k,
         F = this.F,
         Y = this.Y,
         root = (this.g = new T.Group()),
@@ -235,10 +238,12 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
         shiny = (this.shiny = this.lamplit(painted({ roughness: 0.32 }))),
         cloth = (this.cloth = this.lamplit(painted({ roughness: 0.95 }))),
         paint = (this.paint = this.lamplit(painted({ roughness: 0.8 }))),
-        bulb = glow(painted({ emissive: 0xffc678, emissiveIntensity: 0, roughness: 0.6 }), 2.4),
+        bulb = {}, // one for each lamp, so that each has its own switch
         k = kit(root),
         i = kit(inn),
         bar = cyl(0.5, 0.5, 1, 8);
+      for (const n in ROOMS) bulb[n] = painted({ emissive: 0xffc678, emissiveIntensity: 0, roughness: 0.6 });
+      this.bulb = bulb;
 
       // ---- decking: boards side by side, butted at different places
       const boards = (q, x0, x1, z0, z1, y, w, c, cross) => {
@@ -532,17 +537,17 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
         k.a(shiny, bar, C.gold, CX + s * 1.75, LD.y + 0.5, LD.z1 - 0.3, 0.23, 0.08, 0.23);
         k.a(wood, bar, '#7a6a57', CX + s * 2.5, 0.2, 40.2, 0.26, 6.4, 0.26);
         k.a(shiny, bar, s < 0 ? '#c23b2e' : '#2f8f55', CX + s * 2.5, 2.9, 40.2, 0.3, 0.7, 0.3);
-        k.a(bulb, ball, '#fff1d0', CX + s * 2.5, 3.52, 40.2, 0.13);
+        k.a(bulb.landing, ball, '#fff1d0', CX + s * 2.5, 3.52, 40.2, 0.13);
       }
       // a lamp on a post, for coming home in the dark
       k.a(wood, bar, C.dark, LD.x1 - 0.15, LD.y + 1.45, 31.5, 0.12, 2.9, 0.12);
       k.b(wood, C.dark, LD.x1 - 0.42, LD.y + 2.82, 31.5, 0.62, 0.06, 0.06);
-      const lamp = (q, x, y, z, s = 1) => {
+      const lamp = (q, n, x, y, z, s = 1) => {
         q.a(wood, new T.ConeGeometry(0.26 * s, 0.17 * s, 12, 1, true), C.teal, x, y + 0.12 * s, z);
         q.a(wood, new T.ConeGeometry(0.25 * s, 0.165 * s, 12), C.dark, x, y + 0.115 * s, z);
-        q.a(bulb, ball, '#fff1d0', x, y, z, 0.085 * s);
+        q.a(bulb[n], ball, '#fff1d0', x, y, z, 0.085 * s);
       };
-      lamp(k, LD.x1 - 0.65, LD.y + 2.7, 31.5);
+      lamp(k, 'landing', LD.x1 - 0.65, LD.y + 2.7, 31.5);
 
       // ---- lamps hanging in each room, on the veranda and at the back door
       for (const n in ROOMS) {
@@ -550,7 +555,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
         if (n == 'landing') continue;
         const out = n == 'veranda' || n == 'back',
           y = Y + (out ? 2 : 2.38);
-        lamp(out ? k : i, r.l[0], y, n == 'back' ? 10.55 : r.l[1], out ? 1 : 1.25);
+        lamp(out ? k : i, n, r.l[0], y, n == 'back' ? 10.55 : r.l[1], out ? 1 : 1.25);
         (out ? k : i).a(wood, bar, C.dark, r.l[0], y + 0.4, n == 'back' ? 10.55 : r.l[1], 0.018, 0.6, 0.018);
       }
       this.fill(k, i, { wood, shiny, cloth, bar, box, ball, cyl, T });
@@ -710,10 +715,18 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
       i.b(wood, C.dark, 2.5, Y + 1.7, 11.22, 1.3, 0.04, 0.26);
       for (let j = 0; j < 5; j++) i.a(shiny, cyl(0.07, 0.05, 0.1, 10), j % 2 ? '#f4f1ea' : '#7fb0bd', 2 + j * 0.24, Y + 1.79, 11.23);
       i.b(shiny, '#e9eeee', -1.38, Y + 0.03, 13.05, 0.68, 1.72, 0.7); // fridge
-      i.b(shiny, '#f6f9f9', -1.02, Y + 0.08, 13.05, 0.04, 1.05, 0.67);
-      i.b(shiny, '#f6f9f9', -1.02, Y + 1.17, 13.05, 0.04, 0.55, 0.67);
-      i.b(shiny, '#9aa2a4', -0.985, Y + 0.72, 12.8, 0.03, 0.34, 0.03);
-      i.b(shiny, '#9aa2a4', -0.985, Y + 1.24, 12.8, 0.03, 0.26, 0.03);
+      i.b(shiny, '#fbffff', -1.045, Y + 0.12, 13.05, 0.02, 0.98, 0.6); // inside; its doors are in home.js
+      for (let j = 0; j < 3; j++) i.b(shiny, '#a9c4cc', -1.034, Y + 0.36 + j * 0.25, 13.05, 0.02, 0.015, 0.58);
+      [
+        ['#f1d9bb', 0.37, -0.18, 0.1],
+        ['#9fd4ee', 0.37, 0.02, 0.2],
+        ['#f7c948', 0.37, 0.18, 0.12],
+        ['#57a548', 0.62, -0.12, 0.14],
+        ['#d2402a', 0.62, 0.12, 0.11],
+        ['#c98a45', 0.87, 0, 0.12],
+        ['#57a548', 0.14, -0.1, 0.13],
+        ['#f4f1ea', 0.14, 0.14, 0.17],
+      ].forEach(([c, y, z, h]) => i.b(shiny, c, -1.03, Y + y, 13.05 + z, 0.03, h, 0.13));
       solid(-1.38, 13.05, 0.74, 0.72, 1.8);
       i.b(wood, '#8d6540', 1.7, Y + 0.7, 13.55, 1.5, 0.05, 0.86);
       for (const a of [-1, 1]) for (const b of [-1, 1]) i.b(wood, C.dark, 1.7 + a * 0.67, Y, 13.55 + b * 0.35, 0.07, 0.7, 0.07);
@@ -746,11 +759,9 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
       i.a(cloth, cyl(0.08, 0.14, 0.17, 12), '#f6e3b8', -7.66, Y + 0.77, 19.55);
       solid(-7.66, 19.55, 0.46, 0.44, 0.6);
       i.b(wood, '#8d6540', -6.75, Y, 15.98, 1.9, 2.1, 0.6); // wardrobe
-      for (const s of [-1, 1]) {
-        i.b(wood, '#a87a4c', -6.75 + s * 0.46, Y + 0.12, 16.29, 0.88, 1.88, 0.03);
-        for (let j = 0; j < 3; j++) i.a(wood, LIFE.k.box, C.gold, -6.75 + s * 0.46, Y + 0.6 + j * 0.46, 16.31, 0.16, 0.16, 0.015, 0, 0, Math.PI / 4);
-        i.a(shiny, ball, C.brass, -6.75 + s * 0.09, Y + 1.05, 16.33, 0.03);
-      }
+      i.b(wood, '#4a3220', -6.75, Y + 0.14, 16.275, 1.78, 1.84, 0.02); // inside; its doors are in home.js
+      i.a(shiny, bar, '#b9bfc0', -6.75, Y + 1.84, 16.28, 0.025, 1.76, 0.025, 0, 0, Math.PI / 2);
+      ['#f3efe4', '#f2c21c', '#b4532a', '#1f7a5a', '#a63d6a', '#5b7f8f', '#3d6fa8'].forEach((c, j) => i.b(cloth, c, -7.45 + j * 0.235, Y + 0.86 - (j % 3) * 0.16, 16.283, 0.17, 0.94 + (j % 3) * 0.16, 0.025));
       solid(-6.75, 15.98, 1.9, 0.62, 2.1);
       i.b(wood, '#8d6540', -3.4, Y + 0.7, 19.2, 0.62, 0.04, 1.3); // desk and mirror
       for (const a of [-1, 1]) for (const b of [-1, 1]) i.b(wood, C.dark, -3.4 + a * 0.26, Y, 19.2 + b * 0.59, 0.06, 0.7, 0.06);
@@ -953,7 +964,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
           g.add(o);
           d.leaves.push([o, s]);
           this.g.add(g);
-          (this.moving ??= []).push(g);
+          this.moving.push(g);
         }
         const p = this.at(along ? h.c : fix, along ? fix : h.c);
         d.x = p[0];
@@ -984,17 +995,29 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
       }
       G.noise(0.14, d.want ? 420 : 260, 0.05);
     },
-    // things app.js should not simplify or merge
     movers() {
-      return this.moving || [];
+      return this.moving;
+    },
+    // under the main roof or the roof of the veranda?
+    roofed(x, z) {
+      const [u, v] = this.local(x, z);
+      return u > -8.7 && u < 5.7 && v > 10.2 && v < 25.1;
     },
 
     tick(dt) {
       if (!this.g) return;
       const { night, POST, V } = LIFE.k,
-        n = night();
-      this.U.hK.value = n * (POST ? 2.6 : 1.9);
-      this.U.hD.value = (1 - n) * 0.42;
+        n = night(),
+        dark = Math.max(n, LIFE.clock.grey * 0.3, 0.12), // a lamp shows a little by day as well
+        off = LIFE.save.s.off;
+      this.U.hK.value = dark * (POST ? 2.6 : 1.9);
+      this.U.hD.value = (1 - n) * (0.42 - 0.14 * LIFE.clock.grey);
+      Object.keys(ROOMS).forEach((r, i) => {
+        const v = this.U.hL.value[i],
+          on = off[['veranda', 'landing', 'back'].includes(r) ? 'outside' : r] ? 0 : 1;
+        v.w += (ROOMS[r].k * on - v.w) * Math.min(1, dt * 14);
+        this.bulb[r].emissiveIntensity = (v.w / ROOMS[r].k) * Math.max(dark, 0.3) * 2.4 * (POST ? 0.58 : 1);
+      });
       const p = LIFE.at || V,
         d = Math.hypot(p.x - SITE.x, p.z - SITE.z);
       this.inn.visible = d < 90;
@@ -1033,6 +1056,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
     },
     // a little house that always shows which way home is; and the boat, while the player is ashore
     pin(dot, q, G) {
+      LIFE.route.draw(q, dot, G);
       const p = this.icon;
       dot(p[0], p[1], '#2f7f7a', 11);
       const [x, y] = G.edge;

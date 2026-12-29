@@ -23,7 +23,7 @@
     },
     step() {
       let best = null;
-      if (LIFE.mode == 'foot') {
+      if (LIFE.mode == 'foot' && !LIFE.player.job && !['sit', 'lie'].includes(LIFE.player.st) && !LIFE.ui.still) {
         const p = LIFE.player,
           fx = Math.cos(p.a),
           fz = -Math.sin(p.a);
@@ -35,7 +35,7 @@
           if (d > o.r || Math.abs(o.y - p.y) > 1.3) continue;
           const turned = d > 0.35 && !o.any ? 1 - (dx * fx + dz * fz) / d : 0; // 0 in front, 2 behind
           if (turned > 1.35) continue;
-          const q = d + turned * 0.8;
+          const q = d + turned * 0.8 + (o.low ? 0.9 : 0);
           if (q < m && o.label()) {
             m = q;
             best = o;
@@ -48,7 +48,7 @@
     },
     use() {
       const o = this.now;
-      if (!o || LIFE.k.G.paused) return;
+      if (!o || LIFE.k.G.paused || LIFE.ui.still || LIFE.photos.on) return;
       this.now = null;
       o.use();
     },
@@ -61,7 +61,7 @@
     },
     show() {
       const { $, txt } = LIFE.k,
-        o = LIFE.k.G.paused ? null : this.now,
+        o = LIFE.k.G.paused || LIFE.ui.still || LIFE.photos.on ? null : this.now,
         s = o ? o.label() : '';
       if (this.shown !== !!s) $('use').hidden = !(this.shown = !!s);
       if (s) txt('usel', s);

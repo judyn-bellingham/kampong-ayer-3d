@@ -24,6 +24,11 @@ page = page.slice(0, head) + `<script type="text/plain" id="meshopt">${meshopt}<
 page = page.replace('<link rel="stylesheet" href="fonts.css">', () => '');
 const css = await readFile(at('fonts.css'), 'utf8');
 page = page.replace('<style>', () => `<style>${css}`);
+const own = '<link rel="stylesheet" href="life/life.css">';
+if (page.split(own).length !== 2) throw new Error('Expected one link to life.css');
+page = page.replace(own, '');
+const lifeCss = await readFile(at('life/life.css'), 'utf8');
+page = page.replace('</style>', () => `${lifeCss}</style>`);
 for (const pic of ['title-wide.jpg', 'title-tall.jpg']) {
   if (page.split(`url(${pic})`).length !== 2) throw new Error(`Expected one use of ${pic}`);
   page = page.replace(`url(${pic})`, `url(data:image/jpeg;base64,${(await readFile(at(pic))).toString('base64')})`);

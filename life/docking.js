@@ -67,7 +67,7 @@
       return !!(this.sl || this.st);
     },
     reset() {
-      this.tied = this.sl = this.st = this.at = null;
+      this.tied = this.sl = this.st = this.at = this.due = null;
       if (this.rope) this.rope.visible = this.mark.visible = false;
     },
     // a public jetty can be used when there is something to step onto. Worked out once
@@ -205,6 +205,7 @@
         return;
       }
       if (this.tied) this.hold(this.tied.x, this.tied.z, this.tied.a);
+      this.fetched(dt);
       if (this.st) this.steps(dt, t);
       else if (LIFE.mode == 'foot') this.offers();
     },
@@ -214,7 +215,7 @@
       const P = LIFE.player,
         T = this.tied,
         { G } = LIFE.k;
-      if (P.way || P.st == 'climb' || P.st == 'air') return;
+      if (P.way || P.job || ['climb', 'air', 'sit', 'lie'].includes(P.st)) return;
       if (P.st == 'swim') {
         // which part of the boat is closest
         const c = Math.cos(G.a),
@@ -328,6 +329,8 @@
         P.thud = 0.4;
         G.noise(0.09, 300, 0.09);
         LIFE.go('foot');
+        LIFE.emit('ashore', this.tied.s.life ? 'home' : this.tied.s.n);
+        if (this.tied.s.life) LIFE.emit('home');
         if (!this.tipped) {
           this.tipped = 1;
           G.say(LIFE.k.touchy() ? 'Walk with the left stick. Drag to look around' : 'WASD to walk, Shift to run, Space to jump. Move the mouse to look', 5);
@@ -430,11 +433,49 @@
       LIFE.camera.aim(a, 0.2);
       LIFE.camera.cut();
       LIFE.go('foot');
-      G.say(`Welcome home. Your boat is tied up at the landing`, 4);
+      // the first day begins in the morning; later the day goes on where it was
+      LIFE.clock.fresh ? LIFE.clock.set(7.5, 1) : LIFE.clock.set(LIFE.save.s.h);
+      G.say(LIFE.save.s.did.hello ? `Welcome home. Your boat is tied up at the landing` : 'Welcome home. Go in through the green door', 4);
+      LIFE.emit('home');
+    },
+    // the closest place where a boat can wait for the player
+    nearest() {
+      const P = LIFE.at;
+      if (!P) return null;
+      let best = this.home,
+        m = Math.hypot(this.home.foot[0] - P.x, this.home.foot[2] - P.z);
+      for (const s of LIFE.k.G.stops) {
+        if (s.crew || !this.spot(s)) continue;
+        const d = Math.hypot(s.foot[0] - P.x, s.foot[2] - P.z);
+        if (d < m) {
+          m = d;
+          best = s;
+        }
+      }
+      return m < 260 ? best : null;
+    },
+    // somebody else brings the boat there. It takes a little while
+    fetch(s) {
+      this.due = { s, t: 18 };
+    },
+    fetched(dt) {
+      const D = this.due,
+        { G } = LIFE.k;
+      if (!D || LIFE.mode != 'foot' || (D.t -= dt) > 0) return;
+      this.due = null;
+      const s = D.s,
+        b = s.life ? s.bt : G.berth(s);
+      this.tied = { s, b, x: b.x, z: b.z, a: b.a, foot: s.life ? s.foot : this.spot(s) };
+      this.hold(b.x, b.z, b.a);
+      G.ca = b.a;
+      this.tie();
+      LIFE.people.msg('kopi', `Your boat is at ${s.life ? 'your landing' : s.n}. I only hit one post on the way.`);
+      if (LIFE.route.pin?.n == 'Your boat') LIFE.route.clear();
     },
     // from the pause menu, for a player who is lost: straight back to the tiller
     recall() {
       const P = LIFE.player;
+      this.due = null;
       this.st = null;
       this.tied = null;
       this.rope.visible = false;

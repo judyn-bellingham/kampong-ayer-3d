@@ -1,0 +1,65 @@
+'use strict';
+// How much energy the player has. Walking, running and swimming use it; food, sitting down and sleep bring it back.
+// It never touches the boat: driving costs a little energy, but a tired driver drives as well as ever.
+{
+  const LOW = 12;
+  LIFE.add('energy', {
+    LOW,
+    get v() {
+      return LIFE.save.s.en;
+    },
+    add(n) {
+      const s = LIFE.save.s,
+        was = s.en;
+      s.en = Math.max(0, Math.min(100, s.en + n));
+      return Math.round(s.en - was);
+    },
+    get tired() {
+      return this.v < LOW;
+    },
+    step(dt) {
+      const P = LIFE.player,
+        C = LIFE.clock;
+      if (!C.live) return;
+      let use = 0.035;
+      if (LIFE.mode == 'foot') {
+        const v = P.speed;
+        if (P.st == 'sit') use = -0.55;
+        else if (P.st == 'lie') use = 0;
+        else if (P.st == 'swim') use = 0.22 + v * 0.06;
+        else use += v > 2.9 ? 0.26 : v > 0.5 ? 0.05 : 0;
+        // cold rain, without an umbrella or a raincoat
+        const wet = C.out && P.st != 'swim' && !LIFE.bag.count('bag', 'payung') && LIFE.save.s.wear != 'hujan';
+        if (wet) {
+          use += 0.14 * C.wet;
+          if ((this.damp = (this.damp || 0) + dt) > 4 && !this.said) {
+            this.said = 1;
+            LIFE.k.G.say('You’re getting soaked. An umbrella would help', 4);
+          }
+        } else if (!C.wet) this.damp = this.said = 0;
+      } else if (this.v < 25) use = 0;
+      this.add(-use * dt);
+      if (this.tired && !this.low) {
+        this.low = 1;
+        if (LIFE.out) LIFE.k.G.say('You’re tired. Eat something, sit down, or go to bed', 5);
+      } else if (this.v > LOW + 8) this.low = 0;
+    },
+    hud() {
+      if (!LIFE.out) return;
+      const { txt, $ } = LIFE.k,
+        s = LIFE.save.s,
+        e = Math.round(s.en);
+      if (e !== this.shown) {
+        this.shown = e;
+        $('hE').style.width = e + '%';
+        $('hE').style.background = e < LOW + 8 ? 'var(--bad)' : '';
+        $('hE').parentNode.setAttribute('aria-valuenow', e);
+      }
+      txt('hD', `Day ${s.day}, ${LIFE.clock.shown}`);
+    },
+    reset() {
+      this.low = this.said = this.damp = 0;
+      this.shown = -1;
+    },
+  });
+}

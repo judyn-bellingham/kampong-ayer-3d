@@ -13,6 +13,7 @@
 //   reset    a new drive starts, or the player goes back to the main menu
 {
   const systems = [],
+    heard = {},
     all = (name, ...a) => {
       for (const s of systems) s[name]?.(...a);
     };
@@ -26,6 +27,13 @@
     // where the player is when they are not at the helm, for the small map and the other boats
     get at() {
       return this.mode == 'boat' ? null : this.player;
+    },
+    // small news between the systems: LIFE.on('slept', f), LIFE.emit('slept')
+    on(name, f) {
+      (heard[name] ??= []).push(f);
+    },
+    emit(name, v) {
+      for (const f of heard[name] || []) f(v);
     },
     add(name, system) {
       this[name] = system;
@@ -57,6 +65,8 @@
         name = { living: 'Living room', bedroom: 'Bedroom', hall: 'Hall', bathroom: 'Bathroom', storage: 'Store room', kitchen: 'Kitchen', veranda: 'Veranda' }[r];
       if (this.mode != 'foot') return this.mode == 'aboard' ? 'Going aboard' : 'Going ashore';
       if (P.st == 'swim') return 'Swimming · find steps, a jetty or your boat';
+      const pin = this.route.line();
+      if (pin) return pin;
       if (h.inside(P.x, P.z) || name == 'Veranda') return `${h.name} · ${name || 'Home'}`;
       const q = h.icon,
         w = Math.hypot(P.x - q[0], P.z - q[1]);

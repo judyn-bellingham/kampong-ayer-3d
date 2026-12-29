@@ -1,0 +1,213 @@
+'use strict';
+// The people in the player's phone: who they are, what they write, and what they can do when called.
+{
+  const WHO = {
+    nini: { n: 'Nini Siti', s: 'Your grandmother', f: { sk: '#a87850', scarf: '#8a55a8', bg: '#e9d9f3' } },
+    kopi: { n: 'Abang Kopi', s: 'Water taxi driver', f: { sk: '#97674a', cap: '#7a4a2a', bg: '#f0dcc2', stache: 1 } },
+    kedai: { n: 'Kedai Haji Salleh', s: 'The shop that delivers by boat', f: { sk: '#a8724a', songkok: 1, specs: 1, bg: '#cfe8d8' } },
+    bengkel: { n: 'Boat workshop', s: 'Repairs', f: { sk: '#84553a', cap: '#d2672a', bg: '#fbdcc4', stache: 1 } },
+    galeri: { n: 'Cik Lina, the Gallery', s: 'Buys photos of the village', f: { sk: '#b98a62', scarf: '#1f7a7a', specs: 1, bg: '#f7e3b0' } },
+    bank: { n: 'Your bank', s: 'Notices', f: null },
+  };
+  const pick = (l) => l[(Math.random() * l.length) | 0],
+    money = (c) => LIFE.k.money(c);
+
+  LIFE.add('people', {
+    WHO,
+    soon: [],
+
+    // a small portrait with the same big round eyes as the figures in the game
+    face(id) {
+      const f = WHO[id].f;
+      if (!f) return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#ffc72e"/><path d="M8 20 24 9l16 11v3H8zM11 26h5v10h-5zm10.500 0h5v10h-5zM32 26h5v10h-5zM8 38h32v3H8z" fill="#0b3050"/></svg>';
+      let s = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="${f.bg}"/>`;
+      s += `<path d="M8 50c1-10 8-13 16-13s15 3 16 13z" fill="${f.scarf || (f.songkok ? '#2f7f7a' : '#3d6fa8')}"/>`;
+      if (f.scarf) s += `<path d="M24 5c11 0 16 8 16 18 0 9-4 18-16 20C12 41 8 32 8 23 8 13 13 5 24 5z" fill="${f.scarf}"/>`;
+      s += `<ellipse cx="24" cy="25" rx="${f.scarf ? 11.5 : 13}" ry="13.500" fill="${f.sk}"/>`;
+      if (f.cap) s += `<path d="M10 21c0-10 6-14 14-14s14 4 14 14c-9-3-19-3-28 0z" fill="${f.cap}"/><path d="M12 20c8-3 17-3 26 0l4 3c-10-3-20-3-30-1z" fill="${f.cap}" stroke="#0003"/>`;
+      if (f.songkok) s += '<path d="M11 18l1-11h24l1 11c-9-3-17-3-26 0z" fill="#17151a"/>';
+      for (const x of [19, 29]) s += `<ellipse cx="${x}" cy="24" rx="3.800" ry="4.200" fill="#fff"/><circle cx="${x}" cy="24.500" r="1.900" fill="#16110f"/>${f.specs ? `<circle cx="${x}" cy="24" r="5" fill="none" stroke="#20242a" stroke-width="1.200"/>` : ''}`;
+      if (f.stache) s += '<path d="M17 31c3-3 5-2 7-1 2-1 4-2 7 1-3 2-5 1-7 0-2 1-4 2-7 0z" fill="#1d1512"/>';
+      return s + '<path d="M20 34c2 2 6 2 8 0" fill="none" stroke="#6a2a1c" stroke-width="1.600" stroke-linecap="round"/></svg>';
+    },
+
+    // ---- messages
+    msg(w, t, q = '') {
+      const s = LIFE.save.s;
+      s.msgs.push({ w, t, d: s.day, h: s.h ?? 0, me: 0, u: 1, q });
+      if (s.msgs.length > 80) s.msgs.shift();
+      LIFE.save.soon();
+      LIFE.emit('message', w);
+      LIFE.phone.note(w, t);
+    },
+    thread: (w) => LIFE.save.s.msgs.filter((m) => m.w == w),
+    unread(w) {
+      return LIFE.save.s.msgs.reduce((n, m) => n + (m.u && (!w || m.w == w) ? 1 : 0), 0);
+    },
+    read(w) {
+      for (const m of LIFE.save.s.msgs) if (m.w == w) m.u = 0;
+      LIFE.phone.badge();
+    },
+    // what can be answered to the last message
+    answers(w) {
+      const l = this.thread(w),
+        m = l[l.length - 1];
+      return m && !m.me && REPLY[m.q] ? REPLY[m.q] : [];
+    },
+    answer(w, r) {
+      const s = LIFE.save.s;
+      s.msgs.push({ w, t: r[0], d: s.day, h: s.h ?? 0, me: 1, u: 0, q: '' });
+      LIFE.save.soon();
+      this.later(1.6, r[1]);
+    },
+    later(t, f) {
+      this.soon.push({ t, f });
+    },
+    step(dt) {
+      if (!this.soon.length) return;
+      for (const e of this.soon) e.t -= dt;
+      const l = this.soon.filter((e) => e.t <= 0);
+      this.soon = this.soon.filter((e) => e.t > 0);
+      for (const e of l) e.f();
+    },
+    reset() {
+      this.soon = [];
+    },
+
+    ready() {
+      LIFE.on('home', () => {
+        const s = LIFE.save.s;
+        if (s.did.hello) return;
+        s.did.hello = 1;
+        this.later(3.5, () => this.msg('nini', 'Welcome home, sayang! I put eggs, milk and water in your refrigerator, and rice, noodles and tea on the shelf in the store room. Cook yourself something warm.', 'hello'));
+      });
+      LIFE.on('day', (day) => {
+        const C = LIFE.clock,
+          f = C.forecast(day),
+          wet = f.findIndex((k, i) => i > 0 && C.KIND[k].wet);
+        if (wet > 0 && !LIFE.bag.count('bag', 'payung') && LIFE.save.s.did.hello)
+          this.later(4, () => this.msg('nini', `${C.name(f[wet], 12)} this ${C.PARTS[wet].toLowerCase()}, they say. Do you own an umbrella? The shop has them.`));
+      });
+    },
+
+    // ---- calls. Each person has a few things they can do; go() returns what they say
+    calls(id) {
+      const { G, SV } = LIFE.k,
+        s = LIFE.save.s,
+        C = LIFE.clock,
+        near = LIFE.docking.nearest();
+      return {
+        nini: () => [
+          {
+            n: 'Ask about tomorrow’s weather',
+            go: () => {
+              const f = C.forecast(s.day + 1).map((k) => C.name(k, 12).toLowerCase());
+              return `Tomorrow? ${f[1]} in the morning, ${f[2]} in the afternoon, ${f[3]} in the evening. My knees agree.`.replace(/\? (.)/, (m, c) => '? ' + c.toUpperCase());
+            },
+          },
+          { n: 'Ask if she needs anything', go: () => LIFE.tasks.hint() },
+          {
+            n: 'Just say hello',
+            go: () => {
+              if (s.did.chat == s.day) return 'You called already today, sayang! Go outside and get some air.';
+              s.did.chat = s.day;
+              const n = LIFE.energy.add(4);
+              return pick(['Have you eaten? You always sound hungry.', 'Your grandfather built the bench on that veranda himself. Sit on it sometimes.', 'The river was full of otters this morning. Come and see me soon.']) + (n ? ` (+${n} energy)` : '');
+            },
+          },
+        ],
+        kopi: () => [
+          {
+            n: 'Bring my boat to me',
+            r: '$2.00',
+            off: !LIFE.out ? 'You’re in it' : !near ? 'No jetty near you' : LIFE.docking.tied?.s === near ? 'It is already here' : SV.cash < 200 ? 'You need $2.00' : '',
+            go: () => {
+              LIFE.bank.pay(200, 'Abang Kopi, for bringing the boat');
+              LIFE.docking.fetch(near);
+              return `On my way. I’ll leave her at ${near.life ? 'your landing' : near.n}. Don’t swim, just wait there.`;
+            },
+          },
+          {
+            n: 'Ask where my boat is',
+            off: LIFE.out ? '' : 'You’re in it',
+            go: () => {
+              LIFE.route.set({ x: G.x, z: G.z, n: 'Your boat' });
+              const t = LIFE.docking.tied?.s;
+              return t ? `She’s tied up at ${t.life ? 'your own landing' : t.n}. I put a pin on your map.` : 'I see her drifting out there. I put a pin on your map.';
+            },
+          },
+        ],
+        kedai: () => [
+          {
+            n: 'Ask about my order',
+            off: s.orders.length || s.parcel.length ? '' : 'Nothing ordered',
+            go: () => (s.parcel.length ? 'It’s on your landing. Fetch it before the chickens do!' : `The boat gets to you at ${LIFE.market.when(s.orders[0].at)}.`),
+          },
+          {
+            n: 'Order the usual',
+            r: s.last.length ? money(LIFE.market.total(s.last)) : '',
+            off: !s.last.length ? 'You have not ordered yet' : SV.cash < LIFE.market.total(s.last) ? 'Not enough money' : '',
+            go: () => {
+              LIFE.market.order(s.last.map((q) => ({ ...q })));
+              return `Same as last time: ${LIFE.market.words(s.last)}. It’ll be with you at ${LIFE.market.when(s.orders[s.orders.length - 1].at)}.`;
+            },
+          },
+        ],
+        bengkel: () => {
+          const c = G.fixCost() + 200;
+          return [
+            {
+              n: 'Repair my boat where it lies',
+              r: G.hull > 98.5 ? '' : money(c),
+              off: !LIFE.out ? 'Step ashore first' : this.fixing ? 'They’re on their way' : G.hull > 98.5 ? 'Nothing to fix' : SV.cash < c ? 'Not enough money' : '',
+              go: () => {
+                LIFE.bank.pay(c, 'Boat workshop, repair at the jetty');
+                this.fixing = 1;
+                this.later(25, () => {
+                  this.fixing = 0;
+                  G.hull = SV.hull = 100;
+                  G.showScars();
+                  LIFE.k.save();
+                  this.msg('bengkel', 'Done! New planks, fresh paint. Try to miss the houses next time.');
+                });
+                return 'I’ll send a boy with a hammer. Half an hour.';
+              },
+            },
+            { n: 'Ask how my boat is', go: () => (G.hull > 98.5 ? 'Good as new, from what I hear.' : `About ${Math.round(G.hull)} percent boat, the rest is holes.`) },
+          ];
+        },
+        galeri: () => [
+          {
+            n: 'Ask which photos she needs',
+            go: () => {
+              const l = LIFE.photos.wanted();
+              if (!l.length) return 'You sent me every one of them. The wall is full. Thank you!';
+              LIFE.route.set({ x: l[0].x, z: l[0].z, n: l[0].n });
+              return `I still need ${l.length}. The closest to you is ${l[0].n}, so I sent you a pin. I pay ${money(LIFE.photos.PAY)} for each one.`;
+            },
+          },
+        ],
+        bank: () => [],
+      }[id]();
+    },
+  });
+
+  const say = (w, t, q) => LIFE.people.msg(w, t, q),
+    REPLY = {
+      hello: [
+        ['Terima kasih, Nini!', () => say('nini', 'Sama-sama. The stove is in the kitchen, near the window. You need ingredients in the house, that’s all.')],
+        ['What should I do first?', () => say('nini', 'Eat, then order what you need from the Marketplace. The shop’s boat leaves it on your landing. Look in Tasks if you forget.')],
+      ],
+      cooked: [
+        ['Come and eat with me', () => say('nini', 'With my knees on those stairs? Eat it while it’s hot. I’ll come on Friday.')],
+        ['It was only a little burnt', () => say('nini', 'Then you’re family.')],
+      ],
+      job: [
+        ['I’ll do it today', () => say('nini', 'Good. It counts until midnight.')],
+        ['Maybe tomorrow', () => say('nini', 'Then tomorrow I’ll have something else.')],
+      ],
+      photo: [
+        ['Which ones?', () => say('galeri', 'The mosques, the bridges, the old Custom House, the boat maker, and so on. Take the picture with your phone, from land or from your boat, then send it to me from the Camera app.')],
+      ],
+    };
+}

@@ -1,0 +1,273 @@
+'use strict';
+// The panels of the house: bag, refrigerator, shelf, stove, wardrobe and bed.
+{
+  const h = (...a) => LIFE.ui.el(...a),
+    I = () => LIFE.bag.ITEMS,
+    ICON = {
+      tick: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.500l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      no: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.500 5.500l9 9m0-9l-9 9" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>',
+      bolt: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.500 1.500L4 11.500h5l-1.500 7L15.500 8h-5z" fill="currentColor"/></svg>',
+    };
+
+  LIFE.add('panel', {
+    open: null,
+    ICON,
+    show(name) {
+      const { G } = LIFE.k,
+        P = LIFE.player;
+      if (LIFE.ui.open == 'panel') {
+        const same = this.open == name;
+        LIFE.ui.close();
+        if (same) return;
+      }
+      if (G.paused || G.cine || G.busy() != LIFE.out || (LIFE.out && (LIFE.mode != 'foot' || P.job || P.st == 'swim'))) return;
+      if (G.race || G.tour) return;
+      this.open = name;
+      this.sel = null;
+      LIFE.ui.swap('panel');
+      if (name == 'wardrobe') {
+        // clothes from the bag go on the rail, and the camera comes round to the front
+        for (const q of [...LIFE.bag.list('bag')])
+          if (I()[q.id].w) {
+            LIFE.wardrobe.hang(I()[q.id].w);
+            LIFE.bag.take('bag', q, q.n);
+          }
+        P.a = LIFE.house.a - 1.1;
+        LIFE.camera.aim(P.a + Math.PI - 0.5, 0.1);
+        LIFE.camera.cut();
+      }
+      if (name == 'fridge') G.noise(0.12, 260, 0.06);
+      this.draw();
+      this.focus();
+    },
+    closed() {
+      if (this.open == 'fridge') LIFE.k.G.noise(0.1, 200, 0.07);
+      if (this.open == 'wardrobe') LIFE.camera.aim(LIFE.player.a, 0.2);
+      this.open = null;
+    },
+    focus() {
+      const r = LIFE.k.$('pan');
+      (r.querySelector('.sel') || r.querySelector('#panb button:not(:disabled)') || LIFE.k.$('panx')).focus({ preventScroll: true });
+    },
+    draw() {
+      const { $ } = LIFE.k,
+        n = this.open,
+        t = { bag: 'Your bag', fridge: 'Refrigerator', shelf: 'Store room shelf', stove: 'Stove', wardrobe: 'Wardrobe', bed: 'Your bed' }[n];
+      $('pant').textContent = t;
+      $('pan').dataset.k = n;
+      const act = document.activeElement?.dataset?.key;
+      $('panb').replaceChildren(...[this[n == 'fridge' || n == 'shelf' ? 'store' : n]()].flat());
+      if (act) $('panb').querySelector(`[data-key="${act}"]`)?.focus({ preventScroll: true });
+    },
+
+    // ---- bag and stores: a grid of stacks, and one line about the chosen one
+    grid(where) {
+      const l = LIFE.bag.list(where),
+        cap = LIFE.bag.CAP[where];
+      return h(
+        'section.store',
+        { 'aria-label': LIFE.bag.NAME[where] },
+        h('h3', null, LIFE.bag.NAME[where], h('small', null, `${l.length} of ${cap}`)),
+        h(
+          'div.cells',
+          null,
+          l.map((q, i) => {
+            const d = LIFE.bag.fresh(q, where),
+              on = this.sel?.q === q;
+            return h(
+              'button.cell' + (on ? '.sel' : '') + (d != null && d <= 1 ? '.soon' : ''),
+              {
+                'data-key': where + i,
+                'aria-label': `${I()[q.id].n}, ${q.n}`,
+                'aria-pressed': on,
+                onclick: () => {
+                  // a second press on the same stack moves it across
+                  if (on && this.open != 'bag') return this.across(where, q);
+                  this.sel = { where, q };
+                  this.draw();
+                },
+                html: LIFE.bag.pic(q.id) + (q.n > 1 ? `<b>${q.n}</b>` : ''),
+              },
+            );
+          }),
+          Array.from({ length: Math.max(0, cap - l.length) }, () => h('span.cell')),
+        ),
+      );
+    },
+    across(where, q, n) {
+      const to = where == 'bag' ? this.open : 'bag',
+        k = LIFE.bag.move(where, to, q, n);
+      LIFE.k.G.noise(0.05, k ? 900 : 200, 0.06);
+      if (!k) LIFE.k.G.say(`${LIFE.bag.NAME[to]} is full`, 2);
+      if (!LIFE.bag.list(where).includes(q)) this.sel = null;
+      this.draw();
+      if (!this.sel) this.focus();
+    },
+    about() {
+      const s = this.sel;
+      if (!s)
+        return h(
+          'div.about',
+          null,
+          h('p.hint', null, this.open == 'bag' ? (LIFE.bag.list('bag').length ? 'Choose something to eat it, use it or throw it away.' : 'Nothing in it yet. Order food in the Marketplace on your phone, or take some from the kitchen.') : 'Choose something to move it between your bag and here.'),
+        );
+      const q = s.q,
+        it = I()[q.id],
+        d = LIFE.bag.fresh(q, s.where),
+        A = [];
+      if (this.open != 'bag') {
+        const to = s.where == 'bag' ? 'Put in' : 'Take out';
+        A.push(h('button.hot', { 'data-key': 'one', onclick: () => this.across(s.where, q, 1) }, q.n > 1 ? `${to} one` : to));
+        if (q.n > 1) A.push(h('button', { 'data-key': 'all', onclick: () => this.across(s.where, q) }, `${to} all ${q.n}`));
+      }
+      if (it.k == 'food')
+        A.push(
+          h(
+            'button' + (this.open == 'bag' ? '.hot' : ''),
+            {
+              'data-key': 'eat',
+              onclick: () => {
+                LIFE.ui.close();
+                LIFE.bag.eat(s.where, q);
+              },
+            },
+            ['air', 'tehsusu', 'kelapa'].includes(q.id) ? 'Drink' : 'Eat',
+          ),
+        );
+      if (this.open == 'bag' && it.k != 'food' && it.k != 'bin') A.push(null);
+      if (this.open == 'bag' || it.k == 'bin')
+        A.push(
+          h(
+            'button',
+            {
+              'data-key': 'bin',
+              onclick: () => {
+                LIFE.bag.bin(s.where, q);
+                this.sel = null;
+                this.draw();
+                this.focus();
+              },
+            },
+            'Throw away',
+          ),
+        );
+      const info =
+        it.k == 'food'
+          ? `Gives ${it.en} energy.`
+          : it.k == 'cook'
+            ? 'For cooking.'
+            : it.k == 'home'
+              ? 'Opens by itself when it rains.'
+              : it.k == 'wear'
+                ? 'Open your wardrobe to hang it up and put it on.'
+                : 'Not even the chickens want it.';
+      const keep = d == null ? '' : d == Infinity ? ' Stays fresh in here.' : d <= 1 ? ' Goes off tonight.' : ` Goes off in ${d} days, unless it’s in the refrigerator.`;
+      return h('div.about', null, h('span.pic', { html: LIFE.bag.pic(q.id) }), h('p', null, h('b', null, it.n), h('i', { lang: 'ms' }, it.m), h('small', null, info + keep)), h('div.acts', null, A));
+    },
+    bag() {
+      return [this.grid('bag'), this.about()];
+    },
+    store() {
+      return [h('div.two', null, this.grid('bag'), this.grid(this.open)), this.about()];
+    },
+
+    // ---- stove
+    stove() {
+      const H = LIFE.home;
+      return h(
+        'div.rows',
+        null,
+        H.RECIPES.map((r) => {
+          const it = I()[r.id],
+            ok = H.can(r);
+          return h(
+            'button.row' + (ok ? '' : '.poor'),
+            {
+              disabled: !ok,
+              onclick: () => {
+                LIFE.ui.close();
+                H.cook(r);
+              },
+            },
+            h('span.pic', { html: LIFE.bag.pic(r.id) }),
+            h(
+              'span.txt',
+              null,
+              h('b', null, it.n),
+              h(
+                'small',
+                null,
+                r.use.map((id) => h('em' + (LIFE.bag.have(id) ? '.ok' : ''), { html: LIFE.bag.have(id) ? ICON.tick : ICON.no }, I()[id].n)),
+              ),
+            ),
+            h('span.gain', { html: ICON.bolt }, `+${it.en}`),
+          );
+        }),
+        h('p.hint', null, 'Uses what is in your bag, the refrigerator and the store room. Missing something? Order it in the Marketplace on your phone.'),
+      );
+    },
+
+    // ---- wardrobe
+    wardrobe() {
+      const W = LIFE.wardrobe,
+        s = LIFE.save.s;
+      return [
+        h(
+          'div.rows',
+          null,
+          Object.entries(W.OUTFITS).map(([id, o]) => {
+            const own = s.own[id],
+              on = s.wear == id;
+            return h(
+              'button.row' + (on ? '.sel' : own ? '' : '.poor'),
+              {
+                'data-key': 'w' + id,
+                disabled: !own,
+                'aria-pressed': on,
+                onclick: () => {
+                  W.wear(id);
+                  this.draw();
+                },
+              },
+              h('span.pic', { html: I()[id] ? LIFE.bag.pic(id) : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 7l7 3 7-3 9 6-4 7-4-2v16H12V18l-4 2-4-7z" fill="${o.f.sh}"/></svg>` }),
+              h('span.txt', null, h('b', null, o.n), h('small', null, own ? o.s : 'For sale in the Marketplace')),
+              on ? h('span.gain', { html: ICON.tick }) : null,
+            );
+          }),
+        ),
+        h(
+          'div.skins',
+          { role: 'group', 'aria-label': 'Skin colour' },
+          W.SKIN.map((c, i) =>
+            h('button', {
+              'data-key': 's' + i,
+              style: `background:${c}`,
+              'aria-label': `Skin colour ${i + 1}`,
+              'aria-pressed': s.skin == i,
+              onclick: () => {
+                W.skin(i);
+                this.draw();
+              },
+            }),
+          ),
+        ),
+      ];
+    },
+
+    // ---- bed
+    bed() {
+      const s = LIFE.save.s,
+        day = s.h > 7 && s.h < 17,
+        go = (how) => () => {
+          LIFE.ui.close();
+          LIFE.home.sleep(how);
+        },
+        b = [
+          h('button.row', { onclick: go('night') }, h('span.txt', null, h('b', null, 'Sleep until morning'), h('small', null, 'Wake up at 6:30 am with full energy. Your game is saved'))),
+          h('button.row', { onclick: go('nap') }, h('span.txt', null, h('b', null, 'Take a nap'), h('small', null, 'Two hours, +30 energy'))),
+        ];
+      if (day) b.reverse();
+      return h('div.rows', null, b);
+    },
+  });
+}

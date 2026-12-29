@@ -901,9 +901,10 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
         dim: { value: 1 },
         hd: { value: POST ? 1 : 0 },
         disc: { value: 1 },
+        cv: { value: 0 }, // clouds: 0 as painted, 1 all over
       },
       vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 d;uniform vec3 top,low,glow,sd;uniform float t,nt,dim;
+      fragmentShader: `varying vec3 d;uniform vec3 top,low,glow,sd;uniform float t,nt,dim,cv;
  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
  float b(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
@@ -911,7 +912,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
  // undo the film curve, so the sky keeps its colours but its clouds and sun can be far brighter than white
  vec3 unfilm(vec3 c){c=clamp(mat3(0.64304,0.05927,0.00596,0.31119,0.93144,0.06393,0.04578,0.00929,0.93012)*min(c,vec3(.93)),0.,.95);vec3 A=1.-.983729*c,B=.0245786-.432951*c,C=-.238081*c;vec3 v=(-B+sqrt(B*B-4.*A*C))/(2.*A);return max(mat3(1.76474,-0.14703,-0.03634,-0.67578,1.16025,-0.16244,-0.08896,-0.01322,1.19877)*v*.6,0.);}
  void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(low,top,pow(smoothstep(0.,.55,y),.75));float s=max(dot(v,sd),0.);c+=glow*(pow(s,9.)*.22+pow(s,900.)*3.*(1.-hd))*(1.-nt);
- vec2 p=v.xz/(y+.16)*1.15+t*.004;float m=b(p),k=smoothstep(.47,.74,m)*smoothstep(.015,.2,y),sh=b(p+sd.xz*.16);vec3 cl=mix(vec3(1.),low*.62,clamp((sh-.35)*1.5,0.,.85));cl=mix(cl*(glow*.35+.68),top*1.7+.01,nt);c=mix(c,cl,k*.88);
+ vec2 p=v.xz/(y+.16)*1.15+t*.004;float m=b(p),k=smoothstep(.47-cv*.42,.74-cv*.4,m)*smoothstep(.015-cv*.03,.2-cv*.17,y),sh=b(p+sd.xz*.16);vec3 cl=mix(vec3(1.),low*.62,clamp((sh-.35)*1.5,0.,.85));cl=mix(cl*(glow*.35+.68)*(1.-cv*.42),top*1.7+.01,nt);c=mix(c,cl,k*.88);
  c+=nt*step(.9975,h(floor(v.xz/(y+.3)*190.)))*(1.-k)*.6*smoothstep(.05,.3,y);if(hd>.5){c=unfilm(c);float up=smoothstep(-.02,.03,v.y);c+=glow*(smoothstep(.99985,.99992,s)*34.*disc+pow(s,900.)*(.4+1.8*disc)+pow(s,140.)*.55+pow(s,24.)*.22)*up*(1.-.8*k)*(1.-nt);if(disc<.01)c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.68);}gl_FragColor=vec4(c*dim,1.);
  #include <colorspace_fragment>
  }`,
@@ -11421,8 +11422,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   }
   let hour = 16.6,
     dirty = 1,
-    night = 0;
-  function setTime(h) {
+    night = 0,
+    envH = -9,
+    envG = 0,
+    shH = -9;
+  // soft: the clock moves on a little. The reflected sky and the shadows, which cost most, then follow in bigger steps
+  function setTime(h, soft) {
     hour = h;
     let i = 1;
     while (i < key.length - 1 && key[i][0] < h) i++;
@@ -11463,8 +11468,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     golds.forEach((m) => (m.emissiveIntensity = 0.12 + night * 0.8));
     sky.material.uniforms.nt.value = night;
     rm.color.set(0x7d6c4e).multiplyScalar(1 - night * 0.45);
-    clearTimeout(envT);
-    envT = setTimeout(bake, ready ? 220 : 0);
+    LIFE.clock.paint(U, sun, hemi, sc.fog, uP);
+    if (!soft || Math.abs(h - envH) > 0.25 || Math.abs(LIFE.clock.grey - envG) > 0.12) {
+      envH = h;
+      envG = LIFE.clock.grey;
+      clearTimeout(envT);
+      envT = setTimeout(bake, ready ? 220 : 0);
+    }
     const H = Math.floor(h) % 24,
       m = Math.floor((h % 1) * 60),
       s = `${H % 12 || 12}:${String(m).padStart(2, '0')} ${H < 12 ? 'am' : 'pm'}`;
@@ -11473,7 +11483,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     $('clock').textContent =
       (h < 5.5 || h >= 19 ? 'Night' : h < 8 ? 'Morning' : h < 11.5 ? 'Late morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : 'Sunset') +
       ' on the Brunei River';
-    dirty = 1;
+    if (!soft || Math.abs(h - shH) > 0.1) {
+      shH = h;
+      dirty = 1;
+    }
   }
 
   // ---------- camera: look at a point on the map; d distance, a heading, e tilt from overhead
@@ -11555,6 +11568,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   const pts = new Map(),
     cv = $('gl');
   cv.addEventListener('pointerdown', (e) => {
+    if (document.pointerLockElement) return; // the mouse is already held for looking around
     cv.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, [e.clientX, e.clientY]);
     fly = null;
@@ -11564,7 +11578,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     if (!p) return;
     const dx = e.clientX - p[0],
       dy = e.clientY - p[1];
-    if (G.on && LIFE.out) LIFE.input.look(dx, dy);
+    if (G.on && (LIFE.out || LIFE.photos.on)) LIFE.input.look(dx, dy);
     else if (G.on) G.look -= dx * 0.005;
     else if (ride >= 0) {
       const b = boats[ride];
@@ -12443,6 +12457,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       pm: 0,
       pl: 0,
       pw: 0,
+      life: LIFE.save.read(), // the house, the bag, the phone: see life/save.js
     };
     try {
       const s = JSON.parse(stored(skey(i)) || 'null');
@@ -12468,6 +12483,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         d.at = +s.at || 0;
         d.met = s.met == null || s.met ? 1 : 0;
         d.has = 1;
+        d.life = LIFE.save.read(s.life);
       }
     } catch (e) {}
     return d;
@@ -13061,6 +13077,16 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         const a = i * 2.4;
         B.push([ball, i % 2 ? '#fff3d0' : '#e0457a', Math.cos(a) * 0.16, 0.14 + (i % 5) * 0.07, Math.sin(a) * 0.2, 0.03, 0.03, 0.03]);
       }
+    if (F.batik)
+      for (let i = 0; i < 18; i++) {
+        const a = i * 2.4;
+        B.push([ball, ['#f3d9a4', '#2f6f7a', '#f3d9a4'][i % 3], Math.cos(a) * 0.157, 0.1 + (i % 6) * 0.065, Math.sin(a) * 0.196, 0.026, 0.026, 0.026]);
+      }
+    if (F.sampin) {
+      // a short woven skirt over the trousers, with gold thread
+      B.push([cyl(0.186, 0.222, 0.4, 16), F.sampin, 0, -0.1, 0, 0.9, 1, 1.12]);
+      for (const y of [-0.28, -0.1, 0.06]) B.push([cyl(0.2 - y * 0.08, 0.202 - y * 0.08, 0.018, 16), '#e0a92e', 0, y, 0, 0.92, 1, 1.13]);
+    }
     if (n == 'tourist')
       B.push([box, '#22262a', 0.2, 0.2, 0, 0.07, 0.1, 0.15], [cyl(0.035, 0.035, 0.05, 10).rotateZ(Math.PI / 2), '#11161a', 0.25, 0.2, 0]);
     if (n == 'student') B.push([box, '#d9a531', -0.2, 0.28, 0, 0.16, 0.38, 0.3], [box, '#b98a22', -0.285, 0.22, 0, 0.03, 0.2, 0.22]);
@@ -13105,11 +13131,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         [ball, F.scarf, -0.02, 0.04, 0, 0.17, 0.12, 0.19],
         [ball, F.scarf, 0.075, 0.03, 0, 0.085, 0.06, 0.12],
       );
+    else if (F.songkok)
+      H.push([ball, '#1a1412', -0.03, 0.235, 0, 0.152, 0.15, 0.154], [cyl(0.148, 0.156, 0.13, 20), '#17151a', -0.012, 0.35, 0, 1.06, 1, 0.98]);
     else if (F.hat)
       H.push(
         [ball, '#2a1d16', -0.03, 0.24, 0, 0.15, 0.15, 0.15],
         [cyl(0.27, 0.29, 0.022, 22), F.hat, 0, 0.32, 0],
-        [n == 'nelayan' ? new T.ConeGeometry(0.25, 0.17, 22) : cyl(0.12, 0.15, 0.13, 16), F.hat, 0, 0.39, 0],
+        [n == 'nelayan' || F.cone ? new T.ConeGeometry(0.25, 0.17, 22) : cyl(0.12, 0.15, 0.13, 16), F.hat, 0, 0.39, 0],
       );
     else if (F.cap)
       H.push(
@@ -13126,7 +13154,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       );
     const A = [
         [pill(0.055, 0.2), sh, 0, -0.13, 0],
-        [pill(0.045, 0.2), F.tie || F.skirt || F.badge ? sh : sk, 0, -0.35, 0],
+        [pill(0.045, 0.2), F.tie || F.skirt || F.badge || F.long ? sh : sk, 0, -0.35, 0],
         [ball, sk, 0, -0.5, 0, 0.058, 0.066, 0.05],
       ],
       LT = [[pill(F.skirt ? 0.115 : 0.08, 0.28), F.tr, 0, -0.2, 0]],
@@ -13894,6 +13922,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         G.padUp = false;
         return null;
       }
+      if (LIFE.ui.pad(p)) return null; // the phone is open
       const b = (i) => p.buttons[i]?.value > 0.3,
         x = p.axes[0] || 0,
         was = (G.pb ??= {}),
@@ -17858,6 +17887,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     pay(c, big) {
       c = Math.max(-SV.cash, Math.round(c));
       SV.cash += c;
+      LIFE.bank.note(c, big);
       if (!big) G.score += c;
       if (c && G.on) {
         const e = $('pop');
@@ -18310,6 +18340,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       REV.ride(p);
       G.pay(base - cut + tip);
       G.done += n;
+      LIFE.emit('carried', n);
       G.ding(cut ? [300, 240] : [620, 780, 1040]);
       G.say(
         cut
@@ -20899,7 +20930,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   });
   addEventListener('keydown', (e) => {
     if (e.key != 'Tab') return;
-    const d = ['pc', 'visit', 'gm', 'shop'].map($).find((d) => !d.hidden);
+    const d = ['pc', 'visit', 'gm', 'shop', 'pan', 'phone'].map($).find((d) => !d.hidden);
     if (!d) return;
     const l = [...d.querySelectorAll('button,a[href],input')].filter((b) => b.offsetParent),
       a = document.activeElement,
@@ -22012,7 +22043,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             'Drive a water taxi through Brunei’s village on the water.',
             [
               ...(SV.has ? [['Continue', () => TT.play(), { sub: `${SV.name || NAME0}, ${money(SV.cash)}` }]] : []),
-              ['Village life', () => TT.dip(() => TT.play(1)), { sub: 'Start at your own stilt house' }],
+              ['Village life', () => TT.dip(() => TT.play(1)), { sub: SV.life.did.hello ? `Day ${SV.life.day} at your stilt house` : 'Start at your own stilt house' }],
               ['New game', () => TT.go('new')],
               ...(any > 1 ? [['Saved games', () => TT.go('load')]] : []),
               ['Race', () => TT.go('race')],
@@ -23472,6 +23503,35 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         walkers: () => walkers,
         night: () => night,
         redraw: () => (dirty = 1),
+        setTime,
+        hour: () => hour,
+        save,
+        money,
+        places: P,
+        hemi,
+        small,
+        // the picture as it is now, w by h, without rings and arrows
+        grab(w, h) {
+          const s = G.set.visible,
+            m = LIFE.route.mark.visible,
+            c = document.createElement('canvas');
+          G.set.visible = LIFE.route.mark.visible = LIFE.docking.mark.visible = false;
+          cam.updateMatrixWorld();
+          mirror();
+          F.still = true;
+          draw();
+          F.still = false;
+          c.width = w;
+          c.height = h;
+          const k = Math.max(w / cv.width, h / cv.height),
+            a = w / k,
+            b = h / k;
+          c.getContext('2d').drawImage(cv, (cv.width - a) / 2, (cv.height - b) / 2, a, b, 0, 0, w, h);
+          G.set.visible = s;
+          LIFE.route.mark.visible = m;
+          return c;
+        },
+        keep: (data, filename) => dl?.save({ filename, data }).catch(() => {}),
       });
       LIFE.plan();
       walks();

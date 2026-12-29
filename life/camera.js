@@ -20,6 +20,7 @@
       this.far = +stored('ka-fcam') == 1 ? 1 : 0;
     },
     zoom(k) {
+      if (LIFE.photos.on) return LIFE.photos.zoom(k);
       this.size = Math.max(0.5, Math.min(1.7, this.size * k));
     },
     // close or further back
@@ -55,7 +56,10 @@
     // instead of G.cam1 while playing
     frame(dt) {
       const { G, cam } = LIFE.k;
-      if (!LIFE.out || G.cine) G.cam1();
+      if (LIFE.photos.on && !G.cine) {
+        this.bl = 0;
+        LIFE.photos.frame();
+      } else if (!LIFE.out || G.cine) G.cam1();
       else this.follow(dt);
       if (this.bl <= 0) return;
       this.bl = Math.max(0, this.bl - dt / this.len);
@@ -72,7 +76,7 @@
         P = LIFE.player,
         g = LIFE.ground,
         tall = narrow(),
-        touch = matchMedia('(pointer:coarse)').matches ? 2 : 1,
+        touch = (matchMedia('(pointer:coarse)').matches ? 2 : 1) * [0.55, 1, 1.7][LIFE.save.s.set.mouse],
         paused = G.paused;
       this.yaw -= I.lx * 0.0026 * touch;
       this.pitch = Math.max(-0.62, Math.min(1.15, this.pitch + I.ly * 0.0022 * touch));

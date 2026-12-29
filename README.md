@@ -15,6 +15,10 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - Passengers leave star reviews, and each saved game keeps its rating.
 - Race three rivals on four courses for prize money.
 - Village life: you have your own stilt house, Rumah Kitani, across the river from the city. Tie up at its landing, walk up the steps, and go through the front door into the living room, kitchen, bedroom, bathroom and storage room. There is no loading screen.
+- Live in it: cook on the stove, keep food in the refrigerator, sleep in the bed, watch television, take a bucket bath, change clothes at the wardrobe, switch each lamp on and off, and sit on every sofa, chair and bench.
+- A phone in your pocket with nine apps: Maps shows the way on foot through the walkways, the Marketplace delivers to your landing by boat, Cik Lina at the gallery buys photos you take with the Camera, and there are Messages, a Bank with savings, Weather, Contacts, Tasks and Settings.
+- Days pass, one minute for each second you play, with sun, clouds, rain and thunderstorms. The forecast on the phone is what really comes.
+- A bag, a refrigerator and a shelf for food, ingredients, clothes and an umbrella. Fresh food goes off unless it is kept cold. Running and swimming cost energy; food, a seat and sleep bring it back.
 - Step ashore at 54 public jetties and explore the walkways on foot. Walk, run, jump, swim, and climb back out or into your boat.
 
 ## Run it
@@ -67,6 +71,10 @@ On foot:
 | Jump | Space | Round button | A |
 | Look around | Click once, then move the mouse. Escape lets go | Drag anywhere else | Right stick |
 | Camera distance | C or the mouse wheel | | Y |
+| Phone | T | Phone button beside the small map | Up on the D-pad |
+| Bag | B | Bag button beside the small map | Down on the D-pad |
+
+With the phone open you can keep walking or driving with W, A, S, D. The arrow keys and Enter, or the D-pad and A, choose things on it. Escape or B goes back.
 
 You can tie up when nobody is in your boat, waiting at that jetty or in the water, and no shift, tour or race is on. Lost on foot? Pause, then Go back to the boat.
 
@@ -78,7 +86,18 @@ Pause, then Settings, switches a phone back to Go, Back and arrow buttons. In me
 |---|---|
 | `index.html` | The page, its styles and all the text around the picture |
 | `app.js` | The 3D village, the boat, the passengers and the police |
-| `life/core.js` | Starts the parts below and passes them what they need from `app.js` |
+| `life/core.js` | Starts the parts below, passes them what they need from `app.js`, and carries news between them |
+| `life/save.js` | What a saved game remembers about life ashore |
+| `life/clock.js`, `life/energy.js` | Time of day, weather, rain; and the player's energy |
+| `life/bag.js`, `life/wardrobe.js` | Everything that can be owned: food, ingredients, things, clothes |
+| `life/home.js` | Bed, refrigerator, stove, seats, television, lamps and water in the house |
+| `life/market.js`, `life/bank.js` | The shop and its deliveries; the list of payments and the savings |
+| `life/people.js`, `life/tasks.js` | Contacts, messages and calls; small jobs with a reward |
+| `life/route.js` | Pins, and the search for a way on foot |
+| `life/photos.js` | Taking, keeping and selling pictures |
+| `life/ui.js`, `life/panel.js` | Opening one screen at a time, keys and controllers; the panels of the house |
+| `life/phone.js`, `life/maps.js`, `life/apps.js` | The phone, the map, and the other eight apps |
+| `life/life.css` | How all of that looks |
 | `life/ground.js` | What can be walked on and what stops you: walkways, platforms, stairs, walls, railings |
 | `life/input.js` | Keys, mouse, touch stick and game controller while on foot |
 | `life/interaction.js` | The E button: picks the closest thing you can use |
