@@ -12347,7 +12347,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   }
   // Things too small to see are not drawn: a villager a kilometre away is less than one point high. A quarter of the list is looked at
   // in each frame. Layers are used, because `visible` belongs to whoever made the thing
-  const specks = { l: [], i: 0, off: 0 };
+  const specks = { l: [], i: 0, off: 0, at: new T.Vector3(), in: null };
   function specksFind() {
     const b = new T.Box3(),
       e = new T.Box3(),
@@ -12381,8 +12381,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     const l = specks.l,
       f = (VH * 0.5) / Math.tan((cam.fov * Math.PI) / 360), // points on the screen for one metre at one metre
       min = [2.6, 2.2, 1.8, 1.3, 1][lv] * (small ? 0.8 : 1);
+    // after a jump, or on the way into a building, all of them at once and with fresh positions
+    const all = specks.at.distanceToSquared(cam.position) > 25 || specks.in !== LIFE.places.now;
+    specks.at.copy(cam.position);
+    specks.in = LIFE.places.now;
+    if (all) sc.updateMatrixWorld();
     specks.i = (specks.i + 1) & 3;
-    for (let i = specks.i; i < l.length; i += 4) {
+    for (let i = all ? 0 : specks.i; i < l.length; i += all ? 1 : 4) {
       const u = l[i],
         d = q2.copy(u.c).applyMatrix4(u.m.matrixWorld).distanceTo(cam.position),
         on = u.R * f > d * (u.on ? min : min * 1.1);
@@ -22606,6 +22611,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               'Graphics',
               [
                 ['', 'Auto'],
+                ['0', 'Low'],
                 ['1', 'Light'],
                 ['2', 'Medium'],
                 ['3', 'High'],

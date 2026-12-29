@@ -240,12 +240,12 @@ Real speeds for the boats, and writing on the phone.
 
 Measured on a machine without a graphics chip, with the same scenes before and after. No real weak phone or laptop was at hand.
 
-- Nothing that is smaller than one to three points on the screen is drawn. Before, villagers two kilometres away were drawn in seven pieces each. At home 355 to 392 pieces are drawn, before it was about 554. A test looked at 66,000 left-out pieces from many places and found none larger than 2.3 points.
+- Nothing that is smaller than one to three points on the screen is drawn. Before, villagers two kilometres away were drawn in seven pieces each. At home 355 to 392 pieces are drawn, before it was about 554. A test looked at 75,000 left-out pieces, also right after jumps and on entering buildings, at the lowest setting: the largest measured less than five points from its middle to its edge.
 - The river and the sky are drawn last, so what stands behind houses is never worked out. The picture is the same.
 - The lowest picture setting has a lighter way of working out shine and ripples. It draws 10 to 36% faster than the old lowest setting, depending on the place.
 - Devices without a graphics chip, or with two processor cores or 2 GB of memory, start with the lowest setting and climb by themselves if they can. If even that is too slow, sharpness goes down in two more steps. Writing and buttons stay sharp.
 - Memory for the game's data went from 212 to 123 MB. Heavy shapes stayed in memory after their lighter versions had replaced them.
-- The picture chosen in Settings was forgotten at every start. It is kept now.
+- The picture chosen in Settings was forgotten at every start. It is kept now, and the lowest level can be chosen there too.
 
 ## Known and not fixed
 
