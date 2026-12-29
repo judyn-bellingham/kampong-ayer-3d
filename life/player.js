@@ -172,7 +172,7 @@
     // ---- sitting and lying. e: where to stand up again
     sit(x, y, z, a, e, seat) {
       Object.assign(this, { st: 'sit', x, z, y, a, up1: e, seat, vx: 0, vz: 0, vy: 0, thud: 0, way: null, free: 0 });
-      LIFE.k.G.noise(0.12, 260, 0.05);
+      LIFE.noise(0.12, 260, 0.05);
       LIFE.emit('sat', seat);
     },
     lie(x, y, z, a, e) {
@@ -185,7 +185,7 @@
       this.put(...e, this.a);
       this.sy = s;
       this.seat = null;
-      LIFE.k.G.noise(0.1, 320, 0.04);
+      LIFE.noise(0.1, 320, 0.04);
     },
     show(v) {
       this.p.root.visible = this.spot.visible = v;
@@ -212,7 +212,7 @@
       if (this.st != 'ground') return;
       this.st = 'air';
       this.vy = JUMP;
-      LIFE.k.G.noise(0.07, 420, 0.05);
+      LIFE.noise(0.07, 420, 0.05);
     },
     // walk by itself to a point, then do something. Only for a few steps, such as going to the edge of the jetty
     walkTo(x, z, then) {
@@ -428,7 +428,7 @@
           this.vy = 0;
           this.st = 'ground';
           this.floor = f;
-          G.noise(0.09, 300, 0.05 + this.thud * 0.1);
+          LIFE.noise(0.09, 300, 0.05 + this.thud * 0.1);
         } else if (this.y < h - 0.95) this.swim(1);
         else if (this.y < h - 0.2 && this.vy < -4 && !this.wet) {
           this.wet = 1;
@@ -505,7 +505,7 @@
         this.st = 'ground';
         this.wet = 0;
         this.up = null;
-        LIFE.k.G.noise(0.1, 380, 0.07);
+        LIFE.noise(0.1, 380, 0.07);
       }
     },
 
@@ -608,7 +608,7 @@
         if ((this.rp = (this.rp || 0) - dt * (0.6 + go)) < 0) {
           this.rp = 1;
           LIFE.k.ringAt(this.x, this.z, 0.04 + go * 0.05);
-          if (go) LIFE.k.G.noise(0.22, 700, 0.022);
+          if (go) LIFE.noise(0.22, 700, 0.022);
         }
       } else {
         const s = Math.sin(this.w);
@@ -701,10 +701,9 @@
       m.scale.setScalar(1 + Math.max(0, h) * 0.3);
     },
     foot(r) {
-      const { G } = LIFE.k,
-        wood = !!this.floor?.d;
-      if (this.wade > 0.05) G.noise(0.16, 800, 0.03);
-      else G.noise(wood ? 0.055 : 0.07, wood ? 300 + LIFE.rnd() * 160 : 900, (wood ? 0.055 : 0.016) * (0.7 + 0.6 * r));
+      const wood = !!this.floor?.d;
+      if (this.wade > 0.05) LIFE.noise(0.16, 800, 0.03);
+      else LIFE.noise(wood ? 0.055 : 0.07, wood ? 300 + LIFE.rnd() * 160 : 900, (wood ? 0.055 : 0.016) * (0.7 + 0.6 * r));
       if (this.wade > 0.05) LIFE.k.ringAt(this.x, this.z, 0.04);
     },
     // where the camera looks: the head, wherever the figure is

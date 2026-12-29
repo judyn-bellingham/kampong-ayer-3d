@@ -51,12 +51,11 @@
       this.after = 0.9;
     },
     press() {
-      const s = this.s,
-        { G } = LIFE.k;
+      const s = this.s;
       if (!s || this.rest > 0 || this.after > 0) return;
       if (s.k == 'tap') {
         this.c++;
-        G.noise(0.07, 260 + LIFE.rnd() * 90, 0.14);
+        LIFE.noise(0.07, 260 + LIFE.rnd() * 90, 0.14);
         if (this.c >= s.n) this.score(1 - Math.max(0, this.t - s.n * 0.19) / (s.n * 0.24));
       } else if (s.k == 'flip') {
         const lo = 0.64 + this.jit,
@@ -67,17 +66,16 @@
         this.turned(v);
       } else if (s.k == 'stir') {
         this.x = Math.min(1, this.x + 0.15);
-        G.noise(0.09, 700, 0.04);
+        LIFE.noise(0.09, 700, 0.04);
       }
     },
     // one side is done
     turned(v) {
-      const { G } = LIFE.k;
       this.sum += v;
       this.c++;
       this.say = v > 0.7 ? 'Golden!' : v > 0.3 ? 'Nearly' : this.x > 0.9 ? 'Burnt' : 'Still raw';
       this.sayT = 0.6;
-      G.noise(0.25, v > 0.3 ? 2800 : 1200, 0.07);
+      LIFE.noise(0.25, v > 0.3 ? 2800 : 1200, 0.07);
       this.x = 0;
       this.jit = LIFE.rnd() * 0.12 - 0.04;
       if (this.c >= this.s.n) this.score(this.sum / this.s.n);
@@ -94,19 +92,18 @@
       this.used = [];
       const draw = () => LIFE.knack.choose(l.map((id, i) => ({ html: LIFE.bag.pic(id), n: LIFE.dishes.name(id), off: this.used.includes(i) })));
       LIFE.knack.on.pick = (i) => {
-        const { G } = LIFE.k;
         if (this.after > 0 || !l[i] || this.used.includes(i)) return;
         if (l[i] == s.l[this.c]) {
           this.used.push(i);
           this.c++;
-          G.noise(0.1, 900, 0.07);
+          LIFE.noise(0.1, 900, 0.07);
           if (this.c >= s.l.length) this.score(1 - this.miss * 0.36);
           draw();
         } else {
           this.miss++;
           this.say = 'Not that one yet';
           this.sayT = 0.9;
-          G.noise(0.12, 220, 0.09);
+          LIFE.noise(0.12, 220, 0.09);
         }
       };
       draw();
@@ -154,7 +151,7 @@
         }
         if (s.k == 'hold' && K.held && (this.puff = (this.puff || 0) - dt) < 0) {
           this.puff = 0.3;
-          G.noise(0.25, 500, 0.03);
+          LIFE.noise(0.25, 500, 0.03);
         }
         K.show({ title: this.x >= hi ? (s.k == 'hold' ? 'Too hot' : 'Too fast') : this.x <= lo && this.warm ? (s.k == 'hold' ? 'Too cool' : 'Too slow') : head, text: s.k == 'hold' ? `${s.t}: hold ${key}, and let go in time` : `${s.t}: press ${key} again and again`, b: s.k == 'hold' ? 'Heat' : 'Stir', bar: { at: this.x, lo, hi, red: 0.93 }, done: this.c / s.s });
         if (this.c >= s.s) {

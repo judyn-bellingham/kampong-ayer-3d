@@ -163,7 +163,7 @@
         this.flash = 1;
         this.boom = 0.7 + LIFE.rnd() * 2.2;
       }
-      if (this.boom > 0 && (this.boom -= dt) <= 0) LIFE.k.G.noise(2.6, 110, 0.34);
+      if (this.boom > 0 && (this.boom -= dt) <= 0) LIFE.noise(2.6, 110, 0.34);
     },
 
     // called by app.js each time it works out the light: clouds take the colour and the sun away

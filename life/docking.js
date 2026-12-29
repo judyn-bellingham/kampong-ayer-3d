@@ -196,7 +196,7 @@
           this.sl = null;
           G.W.tv += 0.25;
           LIFE.k.ringAt(S.b.tx, S.b.tz, 0.06);
-          G.noise(0.16, 170, 0.12);
+          LIFE.noise(0.16, 170, 0.12);
           const s = S.s;
           this.tied = { s, b: S.b, x: S.to[0], z: S.to[1], a: S.to[2], foot: s.life ? s.foot : this.spot(s) };
           this.tie();
@@ -258,14 +258,13 @@
       this.place(HELM[0], 0);
     },
     aboard(u) {
-      const { G } = LIFE.k,
-        P = LIFE.player;
+      const P = LIFE.player;
       P.way = null;
       this.st = { k: 'aboard', t: 0, u: u ?? BOW, w: 0, hop: 0, from: [P.x, P.sy + HIP, P.z], wet: P.st == 'swim' };
       P.vx = P.vz = 0;
       P.tilt = P.low = 0;
       LIFE.go('aboard');
-      G.noise(0.07, 380, 0.05);
+      LIFE.noise(0.07, 380, 0.05);
     },
     // where the figure stands in the boat: u metres forward of the middle
     place(u, dir) {
@@ -327,7 +326,7 @@
         this.st = null;
         P.put(...F, P.a);
         P.thud = 0.4;
-        G.noise(0.09, 300, 0.09);
+        LIFE.noise(0.09, 300, 0.09);
         LIFE.go('foot');
         LIFE.emit('ashore', this.tied.s.life ? 'home' : this.tied.s.n);
         if (this.tied.s.life) LIFE.emit('home');
@@ -353,7 +352,7 @@
         G.bo.add(r);
         this.place(S.u, -1);
         G.W.tv -= 0.25;
-        G.noise(0.12, 200, 0.1);
+        LIFE.noise(0.12, 200, 0.1);
         return;
       }
       S.u = Math.max(HELM[0], S.u - PACE * dt);

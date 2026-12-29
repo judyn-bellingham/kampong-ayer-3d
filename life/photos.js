@@ -167,14 +167,14 @@
     async snap() {
       if (!this.on || this.busy) return;
       this.busy = 1;
-      const { G, grab, $ } = LIFE.k,
+      const { grab, $ } = LIFE.k,
         s = LIFE.save.s,
         sub = this.subject(),
         H1 = LIFE.house,
         P = LIFE.player,
         room = LIFE.out && (H1.inside(P.x, P.z) || H1.room(P.x, P.z)),
         n = this.on.self ? `You${room ? ', at home' : ''}` : sub?.n || (room ? H1.name : 'Brunei River');
-      G.noise(0.05, 3400, 0.16);
+      LIFE.noise(0.05, 3400, 0.16);
       const c = grab(W, H);
       $('fflash').classList.remove('go');
       void $('fflash').offsetWidth;

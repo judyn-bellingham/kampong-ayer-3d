@@ -148,7 +148,7 @@
             G.say(q.g == 2 ? 'Ready to pick tomorrow' : 'It will grow overnight', 2);
             LIFE.save.soon();
           });
-          G.noise(1.3, 1700, 0.045);
+          LIFE.noise(1.3, 1700, 0.045);
         }),
       );
       put(6.3, 25.2, H.F, 1.35, () => 'Cook on the grill', () => LIFE.panel.show('grill'));
@@ -269,7 +269,7 @@
             G.ding([700, 940], 0.06);
             LIFE.emit('picked', 'kelapa');
           }
-          G.noise(0.15, 700, 0.09);
+          LIFE.noise(0.15, 700, 0.09);
         }
       }
     },

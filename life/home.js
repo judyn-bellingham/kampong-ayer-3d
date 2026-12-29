@@ -185,7 +185,7 @@
     light(n, v) {
       const o = LIFE.save.s.off;
       o[n] = v ?? (o[n] ? 0 : 1);
-      LIFE.k.G.noise(0.03, 2600, 0.1);
+      LIFE.noise(0.03, 2600, 0.1);
       LIFE.save.soon();
     },
     // ---- water
@@ -193,7 +193,7 @@
       const s = LIFE.save.s,
         { G } = LIFE.k,
         now = LIFE.clock.now;
-      G.noise(0.7, 1900, 0.05);
+      LIFE.noise(0.7, 1900, 0.05);
       LIFE.player.do('drink', 1.4, () => {
         if (now - (this.sip ?? -9) < 1) return G.say('Ah. Enough water for now', 2);
         this.sip = now;
@@ -212,7 +212,7 @@
         G.say(n ? `Cold, and wonderful: +${n} energy` : 'Clean again', 2.4);
         LIFE.save.soon();
       });
-      for (const t of [0.5, 1.3, 2.1]) LIFE.people.later(t, () => G.noise(0.5, 1300, 0.11));
+      for (const t of [0.5, 1.3, 2.1]) LIFE.people.later(t, () => LIFE.noise(0.5, 1300, 0.11));
     },
     // ---- cooking: simple dishes for now
     can(r) {
@@ -244,7 +244,7 @@
       this.tv = v ?? !this.tv;
       this.screen.visible = !!this.tv;
       this.pt = 0;
-      LIFE.k.G.noise(0.05, 1500, 0.06);
+      LIFE.noise(0.05, 1500, 0.06);
       if (this.tv) this.paint();
     },
     paint() {
@@ -364,7 +364,7 @@
         LIFE.interact.offer({ first: 1, label: () => (this.tv ? 'Switch off the television' : 'Switch on the television'), use: () => this.watch() });
       if (this.fl && (this.sz = (this.sz || 0) - dt) < 0) {
         this.sz = 0.16;
-        LIFE.k.G.noise(0.2, 3200, 0.018);
+        LIFE.noise(0.2, 3200, 0.018);
       }
       if (this.tv && LIFE.house.inside(LIFE.player.x, LIFE.player.z) && (this.pt = (this.pt || 0) + dt) > 1.4) {
         this.pt = 0;

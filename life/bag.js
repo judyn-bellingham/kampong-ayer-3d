@@ -165,7 +165,7 @@
     },
     bin(where, q) {
       this.take(where, q, q.n);
-      LIFE.k.G.noise(0.16, 500, 0.06);
+      LIFE.noise(0.16, 500, 0.06);
     },
   });
 }

@@ -175,14 +175,13 @@
 
     // ---- the button
     down() {
-      const { G } = LIFE.k;
       switch (this.on) {
         case 'aim':
           this.set('swing');
           break;
         case 'wait':
           // too early: the bait comes back, and the fish are startled
-          G.noise(0.14, 700, 0.05);
+          LIFE.noise(0.14, 700, 0.05);
           LIFE.k.ringAt(this.fx, this.fz, 0.08);
           this.set('aim');
           this.float.visible = false;
@@ -208,15 +207,14 @@
       return this.w.setFromMatrixPosition(P.p.root.matrixWorld);
     },
     cast() {
-      const { G } = LIFE.k,
-        o = this.from(),
+      const o = this.from(),
         d = REACH[0] + this.power * (REACH[1] - REACH[0] + (this.r == 2 ? 4 : 0)),
         a = this.face;
       this.tip.getWorldPosition(this.v);
       this.fly = { x0: this.v.x, y0: this.v.y, z0: this.v.z, x: o.x + Math.cos(a) * d, z: o.z - Math.sin(a) * d, d: 0.35 + d * 0.034 };
       this.set('fly');
       this.float.visible = true;
-      G.noise(0.25, 1800, 0.06);
+      LIFE.noise(0.25, 1800, 0.06);
     },
     land() {
       const { G, ringAt, room } = LIFE.k,
@@ -224,13 +222,13 @@
       this.fx = F.x;
       this.fz = F.z;
       if (!this.wet(F.x, F.z)) {
-        G.noise(0.05, 500, 0.12);
+        LIFE.noise(0.05, 500, 0.12);
         G.say('That was not water', 2);
         this.float.visible = false;
         return this.set('aim');
       }
       ringAt(F.x, F.z, 0.16);
-      G.noise(0.18, 1000, 0.08);
+      LIFE.noise(0.18, 1000, 0.08);
       this.shoal = this.shoals.some((s) => s.on && Math.hypot(s.x - F.x, s.z - F.z) < 2.6);
       this.bait = LIFE.bag.count('bag', 'umpan') > 0;
       this.id = LIFE.fish.roll({ near: room(F.x, F.z) < 4, boat: !!this.boat, bait: this.bait, shoal: this.shoal });
@@ -244,12 +242,11 @@
     },
     // ---- the fish is on
     hook() {
-      const { G } = LIFE.k,
-        id = this.id,
+      const id = this.id,
         f = LIFE.fish.FISH[id],
         o = this.from();
       if (this.bait) LIFE.bag.use('umpan');
-      G.noise(0.2, 1400, 0.1);
+      LIFE.noise(0.2, 1400, 0.1);
       LIFE.k.ringAt(this.fx, this.fz, 0.2);
       this.kg = f ? LIFE.fish.weigh(id, this.shoal) : 0;
       const big = f ? to1((this.kg - f.w[0]) / (f.w[1] - f.w[0])) : 0;
@@ -262,7 +259,7 @@
       this.set('reel');
     },
     reel(dt, t) {
-      const { G, ringAt } = LIFE.k,
+      const { ringAt } = LIFE.k,
         K = LIFE.knack,
         str = this.r == 2 ? 0.58 : 1; // a stronger line fills up more slowly
       // the fish rests and runs by turns
@@ -278,7 +275,7 @@
         this.ten += dt * (0.22 + p * 1.02) * str;
         if ((this.click = (this.click || 0) - dt) < 0) {
           this.click = 0.07;
-          G.noise(0.02, 3000, 0.035);
+          LIFE.noise(0.02, 3000, 0.035);
         }
       } else {
         this.far += dt * p * 1.8;
@@ -299,7 +296,7 @@
     lose(s) {
       const { G } = LIFE.k;
       G.say(s, 3);
-      G.noise(0.1, 2400, 0.1);
+      LIFE.noise(0.1, 2400, 0.1);
       this.float.visible = false;
       this.set('aim');
     },
@@ -395,7 +392,7 @@
         if (this.t > this.due) {
           this.set('bite');
           LIFE.k.ringAt(this.fx, this.fz, 0.2);
-          G.noise(0.16, 900, 0.14);
+          LIFE.noise(0.16, 900, 0.14);
           G.ding([988, 1319], 0.06);
           G.buzz(80);
         }
@@ -510,7 +507,7 @@
         if (s.on && (s.j = (s.j ?? 4) - dt) < 0) {
           s.j = 5 + LIFE.rnd() * 9;
           ringAt(s.x + LIFE.rnd() - 0.5, s.z + LIFE.rnd() - 0.5, 0.09);
-          if (d < 22 && LIFE.out) G.noise(0.1, 1100, 0.03);
+          if (d < 22 && LIFE.out) LIFE.noise(0.1, 1100, 0.03);
         }
       }
       this.dark.instanceMatrix.needsUpdate = true;

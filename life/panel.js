@@ -36,12 +36,12 @@
         LIFE.camera.aim(P.a + Math.PI - 0.5, 0.1);
         LIFE.camera.cut();
       }
-      if (name == 'fridge') G.noise(0.12, 260, 0.06);
+      if (name == 'fridge') LIFE.noise(0.12, 260, 0.06);
       this.draw();
       this.focus();
     },
     closed() {
-      if (this.open == 'fridge') LIFE.k.G.noise(0.1, 200, 0.07);
+      if (this.open == 'fridge') LIFE.noise(0.1, 200, 0.07);
       if (this.open == 'wardrobe') LIFE.camera.aim(LIFE.player.a, 0.2);
       this.open = null;
     },
@@ -97,7 +97,7 @@
     across(where, q, n) {
       const to = where == 'bag' ? this.open : 'bag',
         k = LIFE.bag.move(where, to, q, n);
-      LIFE.k.G.noise(0.05, k ? 900 : 200, 0.06);
+      LIFE.noise(0.05, k ? 900 : 200, 0.06);
       if (!k) LIFE.k.G.say(`${LIFE.bag.NAME[to]} is full`, 2);
       if (!LIFE.bag.list(where).includes(q)) this.sel = null;
       this.draw();

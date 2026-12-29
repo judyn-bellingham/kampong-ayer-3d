@@ -148,7 +148,7 @@
         deal = K.deal(),
         set = (id, n) => {
           n > 0 ? (B.l[id] = Math.min(I()[id].one ? 1 : 9, n)) : delete B.l[id];
-          LIFE.k.G.noise(0.03, 2200, 0.05);
+          LIFE.noise(0.03, 2200, 0.05);
           F.draw();
         },
         tabs = F.seg(

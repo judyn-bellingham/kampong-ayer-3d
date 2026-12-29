@@ -26,7 +26,7 @@
       if (!OUTFITS[id] || !s.own[id] || s.wear == id) return;
       s.wear = id;
       LIFE.player.dress();
-      LIFE.k.G.noise(0.16, 1600, 0.04);
+      LIFE.noise(0.16, 1600, 0.04);
       LIFE.emit('dressed', id);
       LIFE.save.soon();
     },

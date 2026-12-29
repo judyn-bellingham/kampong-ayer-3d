@@ -984,7 +984,6 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
       }
     },
     swing(d) {
-      const { G } = LIFE.k;
       d.want = d.want ? 0 : 1;
       // away from the player
       if (d.want) {
@@ -993,7 +992,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
         d.way = (d.along ? v : u) > fix ? 1 : -1;
         d.wall.off = 1;
       }
-      G.noise(0.14, d.want ? 420 : 260, 0.05);
+      LIFE.noise(0.14, d.want ? 420 : 260, 0.05);
     },
     movers() {
       return this.moving;
@@ -1029,7 +1028,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
         for (const [o, s] of e.leaves) o.rotation.y = k * 1.72 * s * (e.along ? e.way || 1 : -(e.way || 1));
         if (!e.open) {
           e.wall.off = 0;
-          LIFE.k.G.noise(0.09, 180, 0.09);
+          LIFE.noise(0.09, 180, 0.09);
         }
       }
     },

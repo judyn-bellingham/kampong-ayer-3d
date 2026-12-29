@@ -20,6 +20,16 @@
   const dice = Math.random;
   window.LIFE = {
     rnd: () => dice(), // chance in the life part, apart from the boat game's own
+    // the game's soft noises, with that same chance
+    noise(...a) {
+      const m = Math.random;
+      Math.random = dice;
+      try {
+        this.k.G.noise(...a);
+      } finally {
+        Math.random = m;
+      }
+    },
     k: null, // what app.js shares
     // who has the controls: 'boat' (at the helm), 'foot' (walking or swimming), 'ashore' and 'aboard' (on the way between them)
     mode: 'boat',
