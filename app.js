@@ -12511,7 +12511,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   gl.domElement.addEventListener('webglcontextrestored', () => location.reload());
 
   // ---------- your money, your boat and your records, kept in this browser between visits
-  const money = (c) => (c < 0 ? '−$' : '$') + (Math.abs(c) / 100).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  const money = (c) => {
+      // by hand: the browser's own way is slow, and this is written in every frame
+      const s = (Math.abs(c) / 100).toFixed(2);
+      return (c < 0 ? '−$' : '$') + (s.length > 6 ? s.replace(/\d(?=(\d{3})+\.)/g, '$&,') : s);
+    },
     clamp01 = (v) => Math.max(0, Math.min(1, v)),
     RATE = 300,
     MINFARE = 150, // cents: $3 a kilometre, never less than $1.50
@@ -14082,6 +14086,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         G.padUp = false;
         return null;
       }
+      G.padT = p.buttons.some((q) => q.pressed) || p.axes.some((v) => Math.abs(v) > 0.4) ? performance.now() : G.padT || -1e9;
       if (LIFE.knack.pad(p) || LIFE.ui.pad(p)) return null; // the phone is open
       const b = (i) => p.buttons[i]?.value > 0.3,
         x = p.axes[0] || 0,
@@ -14732,13 +14737,18 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       q.stroke();
       G.dots2(q, w);
       q.setTransform(1, 0, 0, 1, 0, 0);
-      q.font = '700 24px "Barlow Semi Condensed", sans-serif';
-      q.textAlign = 'center';
-      q.lineWidth = 5;
+      q.beginPath(); // north: an N in three strokes
+      q.moveTo(w / 2 - 6, 24);
+      q.lineTo(w / 2 - 6, 8);
+      q.lineTo(w / 2 + 6, 24);
+      q.lineTo(w / 2 + 6, 8);
+      q.lineJoin = 'round';
+      q.lineWidth = 8;
       q.strokeStyle = '#0b3050';
-      q.strokeText('N', w / 2, 25);
-      q.fillStyle = '#fff';
-      q.fillText('N', w / 2, 25);
+      q.stroke();
+      q.lineWidth = 3.5;
+      q.strokeStyle = '#fff';
+      q.stroke();
     },
     hush() {
       if (G.vol) G.vol.gain.value = G.hiss.gain.value = 0;
@@ -14766,6 +14776,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       if (!calm && !G.mute && !G.shy)
         try {
           navigator.vibrate?.(ms);
+          // a game controller shakes too, if it was used last
+          if (G.padT > performance.now() - 9000)
+            [...navigator.getGamepads()]
+              .find((p) => p?.connected)
+              ?.vibrationActuator?.playEffect('dual-rumble', { duration: Math.min(400, Math.max(...[ms].flat()) * 2), strongMagnitude: 0.5, weakMagnitude: 0.4 })
+              ?.catch?.(() => {});
         } catch (e) {}
     },
     pause(v) {
@@ -14807,6 +14823,15 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               : []),
             ...(G.race
               ? [
+                  [
+                    'Start the race again',
+                    () => {
+                      const i = RACES.indexOf(G.race.r);
+                      G.offRace();
+                      G.pause(false);
+                      G.startRace(i);
+                    },
+                  ],
                   [
                     'Give up the race',
                     () => {
@@ -20911,6 +20936,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.keys = {};
     });
     addEventListener('pagehide', () => G.on && save());
+    // the controller is gone or its battery is empty: the boat must not drive on
+    addEventListener('gamepaddisconnected', () => {
+      if (!G.on || !(G.padT > performance.now() - 60000)) return;
+      G.pause(true);
+      $('gp').textContent = 'The controller is gone. Connect it again, or carry on with keys.';
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (G.on) save();
@@ -22514,7 +22545,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       TT.go('copy');
       e.click();
     },
-    // puts a copy into a free place. Returns what to tell the player
+    // puts a copy into a free place. Returns what to tell the player. It gets a number of its own,
+    // so that deleting it never takes the pictures of the first game along
     unpack(s) {
       let d;
       try {
@@ -22523,7 +22555,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       if (!d || typeof d != 'object' || !(d.cash >= 0) || typeof d.fit != 'object') return 'That file is not a saved game.';
       const i = SLOTS.find((k) => !readSV(k).has);
       if (i == null) return 'All three places are taken. Delete a game first.';
-      if (!store(skey(i), JSON.stringify({ ...d, at: Date.now() }))) return 'This browser doesn’t keep saved games.';
+      if (!store(skey(i), JSON.stringify({ ...d, at: Date.now(), life: { ...d.life, id: 0 } }))) return 'This browser doesn’t keep saved games.';
       TT.use(i);
       return `${SV.name || NAME0} is loaded: ${TT.tell(SV)}.`;
     },

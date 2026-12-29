@@ -248,6 +248,271 @@ Measured on a machine without a graphics chip, with the same scenes before and a
 - On the phone, “please” at the end of a sentence was read as “yes”. Orders to people who don't sell food now get a fitting answer: who has it, what it costs, and a pin if wanted. Mak Limah tells her menu.
 - The picture chosen in Settings was forgotten at every start. It is kept now, and the lowest level can be chosen there too.
 
+## Added in version 31: a round of bugs and improvements
+
+121 bugs fixed and 103 small improvements. Bugs were found by reading the code, by a simulated player who presses, types and walks at random and checks the game after every step, by looking at the screens in ten sizes from 280 to 1920 points wide, and by writing about 200 new messages to the people in the phone. Another simulated player walked from home to all 46 places that the map says can be reached, up to 3.5 km away, and got there.
+
+### Bugs fixed: 121
+
+**House, bag, shop and money**
+
+1. “Show me the way” stopped with an error on four tasks
+2. Clothes could be bought twice in the Marketplace, also while they were on the way
+3. The same at the shop counters, and for the umbrella and things for cats
+4. Money and amounts that were too large in a damaged saved game became negative
+5. Savings and stall money above the limit became zero
+6. More than $1 million in the wallet fell back to $5
+7. With five orders open, “the usual” was called “ordered” although nothing was
+8. “The usual” ordered clothes again that the player already owned
+9. Ingredients at home were used up while cooking somewhere else
+10. Nini Siti’s loom counted gold thread that lay at home
+11. Nini Siti’s message about the rain ignored an umbrella at home
+12. Selling fish to Pak Daud did not lower the price, as it does everywhere else
+13. The same for dishes sold to Mak Limah
+14. Gifts lay unsorted in the parcel, and everything after the fortieth was lost on loading
+15. Furniture was lost when the house was full
+16. Furniture was lost when the game ended while it was being carried
+17. “Back in your bag” was said although the thing went to the landing
+18. Prawns from the crab pot were lost when the bag was full
+19. A fishing rod could be given away as a present by a slip
+20. “Throw away” took the whole stack at once, even the only rod, without asking
+21. A bill paid partly from savings was missing in the bank’s list
+22. A reduced fare of $1 was listed as “Nini, for petrol”
+23. Small police fines were listed as “Flipped the boat”
+24. A payment of nothing gave its name to the next payment
+25. Five minutes in bed gave full energy
+
+**Phone, tasks and people**
+
+26. An hour saved as 24 stopped the phone’s home screen with an error
+27. Friendship for the daily message could be earned again after loading
+28. The same for the daily call
+29. Calling Abang Kopi twice charged twice for bringing the boat
+30. The same when asking him face to face
+31. Money for bringing the boat was gone when the player left before it came
+32. A paid repair never happened when the player left before it was done
+33. The boat workshop then stayed “on its way” for ever
+34. A failed job took away a pin that the player had set
+35. Amin’s race pin stayed on the map after leaving the game
+36. People repeated the same sentence several times in a row
+37. A guest who had eaten could be served again after loading
+38. Asking Comot with a fish used the one in the refrigerator at home
+39. The daily visit could stop with an error when no jetty was known yet
+40. “Another 1 hours”
+41. “You’re at Your boat”, “There is Home”, “To Your boat”
+42. The title “White with patches cat”
+43. The Call button was cut off in a talk
+44. Pages that are only text could not be scrolled with keys
+45. The Tab key reached buttons behind the open phone
+46. The map in the phone could be pushed out of the picture
+47. Photos in a frame, or still wanted by the gallery, were the first to go when the album was full
+48. A photo was deleted at one press, even one that hangs in the house
+49. Photos of a deleted game stayed in the browser for ever
+50. One failed picture blocked the camera until the page was loaded again
+51. The button for a picture of oneself reset the zoom in the boat
+
+**River, races, clock and controls**
+
+52. The phone button stood on the screen in races, shifts and the tour, where it does nothing
+53. After a race, “Other races” and then “Not now” left the river without passengers
+54. Race starts on the small map were measured from the boat while walking
+55. Broken best times and places in a saved game showed as “NaN”
+56. The boat’s condition could be saved as zero after a race
+57. The best shift was shared by all three saved games
+58. The game said nothing when the browser keeps no saved games
+59. Closing the page lost up to half a minute of play
+60. The game was not written down when the graphics failed
+61. Setting the time of day back froze the stall, orders and plants
+62. Lightning left the wrong light behind
+63. With rain switched off, the phone and people still talked about rain
+64. The television promised a calm river before a thunderstorm
+65. The television ran without electricity
+66. The stove’s flame, steam and sound went on after walking away
+67. The result of a dish closed at once when the key was still being pressed
+68. Ctrl, Alt and Cmd shortcuts made the player walk
+69. W, A, S and D did nothing on keyboards with another alphabet
+70. The keys that turn the map did nothing with caps lock on
+71. Many openings in the railings were 40 cm wide, too narrow to walk through, and the map led there, for one to Haji Salleh’s shop
+72. Pressing twice made two postcards
+73. The postcard explained a mouse to phones and fingers to computers
+
+**Screens and reading aloud**
+
+74. How to play and Settings were hard to read upright on a light sky
+75. The speed gauge covered the horn upright
+76. The camera’s buttons lay under the walking stick
+77. Messages ran over the time panel on a phone on its side
+78. Several buttons were too small for a finger
+79. The fare card was so narrow upright that names of jetties broke into many lines
+80. Rows in the workshop were squeezed over each other when the list was longer than its box
+81. “Whole map” was hidden under the bar on a small phone on its side
+82. On very narrow phones the title ran out of the picture
+83. There, rudder and throttle lay on top of each other
+84. There, the mooring picture stuck out of its box
+85. There, the day and the time were behind the small map
+86. There, two of the camera’s buttons were outside the screen
+87. There, the shop’s filter words ran into each other
+88. Numbers of things were not read out in the list of gifts
+89. Numbers of answers were not read out, and the Messages badge had a different name than it shows
+90. A greyed-out last button let the Tab key leave a window
+91. The workshop forgot where the keyboard was when a tab was chosen
+92. The boat, the mood and the time slider had no value for people who listen to the page
+
+**Messages that were taken for something else**
+
+93. “How much is a ride?” was answered with the price of rice
+94. “2 milk” ordered coconut milk
+95. “I want a cat” offered a cat tree
+96. “What is the cheapest food?” named today’s offer, which was not the cheapest
+97. “Do you sell fishing rods?” and other plurals were not understood
+98. “Can I pay later?” was taken for goodbye
+99. “100 eggs” became 9 without a word
+100. “How do I catch a big fish?” gave a recipe
+101. Questions about one kind of fish got a general answer
+102. “What is good to sell?” showed the menu
+103. Asking the bank for a loan started a withdrawal
+104. “How much do you pay?” to the gallery sent people to the shop
+105. “How much is a new engine?” did too
+106. “You suck” was comforted
+107. “How old is the village?” was answered with “Old enough!”
+108. “How much is a repair?” ordered the repair and paid for it
+109. “How much are 3 eggs?” gave the price of one
+110. “No eggs please, only rice” packed eggs
+111. “2 rice 2 eggs” packed one egg
+112. “I don’t want eggs” ordered eggs
+113. “When will it rain?” only spoke about today
+114. “The police caught me” was about fishing
+115. “My line broke” was about being poor
+116. “What do I need for soto?” gave its price
+117. “What time should I fish?” told the time
+118. “Transfer $5 to savings” showed the balance
+119. “How much interest do I get?” asked how much to take out
+120. Offering something for sale to the shop got “I don’t sell that”
+121. In recipes, sentences began with small letters
+
+### Improvements: 103
+
+**Phone and shop**
+
+1. Large amounts have separators: $12,345.67
+2. The bank’s list names purchases in the workshop, prizes, fares, fines and tips
+3. It shows what today brought and cost
+4. It says what the savings will bring tonight
+5. The shop says how many of a thing you have
+6. The last order can be put into the basket again with one press
+7. The basket can be emptied
+8. A whole stack can be sold at once
+9. An order can be called off, and the money comes back
+10. A dish that lacks something can order it from the stove
+11. Contacts say where somebody is now, and until when
+12. Messages can all be marked as read
+13. Pressing a note opens what it is about
+14. Suggested questions stand above the writing field
+15. Photos can be paged through
+16. They can be shared, and you are told if saving did not work
+17. The album says how full it is, and which photo hangs in your house
+18. Tasks show how many are done
+19. A job can be given up; its giver will ask again
+20. The Notebook has a page of records: passengers, races, fish, friends and more
+21. The list of places says what is open, who is there and which photo is still wanted
+22. Number keys open the apps
+23. The weather app says when the rain waters the plants
+
+**House and village**
+
+24. The bag, the refrigerator and the shelf can be tidied
+25. Everything that goes off can be put into the refrigerator at once
+26. One piece or all can be thrown away, and dear things ask again
+27. An ingredient says which dishes it is for
+28. The stove lists first what can be cooked now
+29. The wardrobe says what was hung up
+30. The bed tells tomorrow’s weather
+31. In the morning there is a line about yesterday’s money
+32. The colours of paint have names
+33. Plants say in how many days they are ready
+34. The crab pot says how many hours are left
+35. So does the drying rack
+36. Shops say when they close in less than an hour
+37. When you are tired, one press eats something from the bag
+38. On any seat you can let an hour go by
+39. Television has a third programme: what bites now, and what it is worth
+40. A word when rain begins, and where your umbrella is
+41. The cats can be called
+42. A catch says what it is worth
+43. You are told when the last bait is used
+44. Favourite presents are remembered and marked
+45. A line under the hearts shows how far the next one is
+46. Everything can be put out on the stall at once
+47. The shop counter says when your bag is full
+48. The warung’s menu shows your money and energy
+
+**Getting about**
+
+49. “Walk me there”: your feet follow the way to a pin, open doors and go round people
+50. G starts and stops that
+51. H shows the way home
+52. Abang Kopi drives you home from any jetty
+53. A task in the city has its own pin
+54. The small map opens the large one
+55. It has an N for north
+56. + and − move the camera on foot
+57. Always run, without holding a key
+58. Looking up and down can be turned round
+59. The camera shows how far it is zoomed in
+60. The figure is hidden and shown only when needed, not worked out in every frame
+
+**Boat and races**
+
+61. At each race gate you see how far you are ahead of your best run, or behind it
+62. The result says by how much a record was beaten or missed
+63. So does the timed shift
+64. After a win, one press starts the next race
+65. The pause menu can start a race again
+66. The workshop scrolls to the chosen tab
+
+**Everywhere**
+
+67. The game opens without internet after the first visit
+68. A saved game can be kept as a file and opened on another device
+69. The list of saved games says when each was last played
+70. Volume: quiet, normal or loud
+71. Vibration can be switched off
+72. Larger text for the phone and the panels
+73. More contrast for those who ask their device for it
+74. A game controller shakes when the boat hits something
+75. The game pauses when the controller is gone
+76. Its left stick also moves through the phone and the panels
+77. Text pages scroll with keys
+78. In a talk, the reading voice says who wrote each message
+79. Village life and Race can be started from the icon on the home screen
+80. A link to the game shows a picture
+81. How to play lists the new keys
+
+**Things people can now talk about**
+
+82. “Take me home” to Abang Kopi
+83. The price of a ride
+84. Kapten Potong
+85. The condition of your boat
+86. What somebody likes
+87. Which dish to learn next
+88. What a dish is
+89. What a sight is, with a pin
+90. How old the village is, and how many live there
+91. How to avoid the police
+92. How to tie up
+93. Being lost
+94. Where to buy clothes
+95. How to make friends
+96. Percentages
+97. How a word is spelled
+98. Greetings on feast days
+99. What there is for your cat
+100. What your things would sell for
+101. Fish that must not be eaten
+102. Opening hours
+103. Prices of engines, paint and other parts
+
 ## Known and not fixed
 
 - People on the phone understand many everyday questions, not every sentence. When they are lost they say what they can be asked.

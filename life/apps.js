@@ -168,6 +168,7 @@
           ),
         ];
       }
+      this.sure = null;
       return [
         h('button.hot.wide', { 'data-key': 'take', onclick: () => P.start() }, 'Take a photo'),
         P.all.length
@@ -183,6 +184,7 @@
   F[':photos'].save = async (p) => LIFE.k.G.say((await LIFE.k.keep(p.b, `kampong-ayer-day-${p.d}.jpg`)) ? 'Saved with your downloads' : 'Not saved. Press and hold the picture instead', 3);
   F[':photos'].next = (p, d) => {
     const l = LIFE.photos.all;
+    F[':photos'].sure = null;
     F.at[F.at.length - 1] = ['photos', l[(l.indexOf(p) + d + l.length) % l.length]];
     F.draw();
   };

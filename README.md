@@ -33,7 +33,8 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - Write to anybody in the phone, in English or Malay. “2 eggs and rice” orders from the shop, “bring my boat” brings it, “where is Yayasan” sets a pin, “save $5” does just that, and small talk gets an answer too. The Marketplace and Maps have a search field.
 - Days pass, one minute for each second you play, with sun, clouds, rain and thunderstorms. The forecast on the phone is what really comes.
 - A bag, a refrigerator and a shelf for food, ingredients, clothes and an umbrella. Fresh food goes off unless it is kept cold. Running and swimming cost energy; food, a seat and sleep bring it back.
-- Step ashore at 54 public jetties and explore the walkways on foot. Walk, run, jump, swim, and climb back out or into your boat.
+- Step ashore at 54 public jetties and explore the walkways on foot. Walk, run, jump, swim, and climb back out or into your boat. Set a pin and let your feet find the way, or let Abang Kopi drive you home.
+- After the first visit the game also opens without internet. A saved game can be kept as a small file and opened on another device: Settings, Save or load a copy.
 
 ## Run it
 
@@ -88,7 +89,9 @@ On foot:
 | Run | Shift | Push the stick all the way | Right trigger |
 | Jump | Space | Round button | A |
 | Look around | Click once, then move the mouse. Escape lets go | Drag anywhere else | Right stick |
-| Camera distance | C or the mouse wheel | | Y |
+| Camera distance | C, + and −, or the mouse wheel | | Y |
+| The way home | H | Home, in Maps | |
+| Walk to the pin by itself | G | Walk me there, in Maps | |
 | Phone | T | Phone button beside the small map | Up on the D-pad |
 | Bag | B | Bag button beside the small map | Down on the D-pad |
 | Fishing and cooking games | E, Space or the left mouse button. Escape stops | The big yellow button | A. B stops |
@@ -148,6 +151,7 @@ Pause, then Settings, switches a phone back to Go, Back and arrow buttons. In me
 | `fonts.css` | The lettering, cut down to the letters the game uses |
 | `title-wide.jpg`, `title-tall.jpg` | The picture shown while the village loads, taken from the same camera as the title screen |
 | `manifest.webmanifest`, `icon-*.png` | Let phones install the game as a full-screen app |
+| `sw.js` | Keeps a copy of the files in the browser, for days without internet. The newest files always win |
 | `tools/` | A local server, the one-file builder, and `tools/jolt`, which makes `jolt.js` |
 | `AUDIT.md` | Bugs and speed problems found, and what was done about each |
 

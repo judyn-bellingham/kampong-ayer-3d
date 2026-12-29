@@ -211,6 +211,7 @@
       } catch (_) {
         this.noPad = 1;
       }
+      if (p && (p.buttons.some((q) => q.pressed) || p.axes.some((v) => Math.abs(v) > 0.4))) LIFE.k.G.padT = performance.now();
       if (!p || LIFE.knack.pad(p) || LIFE.ui.pad(p)) return null;
       const b = (i) => p.buttons[i]?.value > 0.3,
         was = (this.pb ??= {}),
