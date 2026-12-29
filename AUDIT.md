@@ -245,6 +245,7 @@ Measured on a machine without a graphics chip, with the same scenes before and a
 - The lowest picture setting has a lighter way of working out shine and ripples. It draws 10 to 36% faster than the old lowest setting, depending on the place.
 - Devices without a graphics chip, or with two processor cores or 2 GB of memory, start with the lowest setting and climb by themselves if they can. If even that is too slow, sharpness goes down in two more steps. Writing and buttons stay sharp.
 - Memory for the game's data went from 212 to 123 MB. Heavy shapes stayed in memory after their lighter versions had replaced them.
+- On the phone, “please” at the end of a sentence was read as “yes”. Orders to people who don't sell food now get a fitting answer: who has it, what it costs, and a pin if wanted. Mak Limah tells her menu.
 - The picture chosen in Settings was forgotten at every start. It is kept now, and the lowest level can be chosen there too.
 
 ## Known and not fixed

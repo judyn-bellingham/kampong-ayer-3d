@@ -63,6 +63,16 @@
   // ---------- what can be meant. The first that fits is taken, so the order counts. (w): only for these people
   // whole words only: “.*(?:” may skip words, but never starts or ends in the middle of one
   const T = (s) => new RegExp(` (?:${s.replace(/\.\*\(\?:/g, '(?:.* )?(?:').replace(/\)\.\*/g, ')(?: .*)?')}) `),
+    // a short answer counts at the start of a message only: “please” at the end of an order is not a yes
+    A = (s) => new RegExp(`^ (?:(?:oh|um|umm|uh|well|hm|hmm|so|but|and|then|ah|eh|aiyah|wah|nini|abang|kopi|mak|pak|haji|cikgu) )*(?:${s})(?: .*)? $`),
+    FOODWISH = [
+      '.*(?:order|buy|want|send|bring|give me|can i (?:have|get)|i need|would like|beli|mau|mahu|nak|pesan|hantar|minta|kirim).*(?:GOOD).*',
+      '(?:NUMB|\\d+) (?:GOOD|kopi|coffee).*',
+      '.*(?:GOOD) .*please',
+      '.*(?:GOOD) (?:NUMB|\\d+|please)',
+      '.*(?:order|buy|want|send|bring|give me|have|get|need|like|beli|mau|mahu|nak|pesan|hantar|minta|kirim) (?:(?:NUMB|\\d+|some|your|hot|cup of) )*(?:kopi|coffee)',
+      '(?:kopi|coffee) please',
+    ].join('|'),
     MEAN = [
       ['care', T('kill myself|suicide|suicidal|want to die|end my life|hurt myself|self harm|bunuh diri|mau mati')],
       ['sum', /(\d+(?:\.\d+)?) ?(\+|-|\*|\/|x|plus|minus|times|divided by|tambah|tolak|kali|bahagi) ?(\d+(?:\.\d+)?)/, 'rina nini kedai'],
@@ -86,6 +96,8 @@
       ['order', T('.*(?:order|buy|need|want|send|bring|give me|have|get|beli|mau|mahu|nak|pesan|hantar|minta|kirim|take|please).*(?:GOOD).*'), 'kedai'],
       ['order', T('(?:NUMB|\\d+) (?:GOOD).*'), 'kedai'],
       ['whatsell', T('.*(?:what (?:do|can|are|is|else).*(?:sell|have|buy|stock)|jual apa|apa ada|ada apa).*'), 'kedai'],
+      ['foodwish', T(FOODWISH), 'limah'],
+      ['menu', T('.*(?:menu|what (?:do|can|are|is|else).*(?:sell|cook|cooking|have|eat|serve)|for (?:lunch|dinner)|jual apa|apa ada|ada apa|masak apa).*'), 'limah'],
       ['wheresellsbest', T('.*(?:sell|sells|popular|jual).*'), 'limah'],
       ['whopic', T('.*(?:(?:who|siapa) (?:is|are|was)?|tell me about|do you know|kenal|about) (?:the )?(?:FOLK).*')],
       ['where', T('.*(?:where (?:is|are|can|do|s)|where|how (?:do i|to) (?:get|go)|find|looking for|way to|take me to|show me|mana|arah|jalan ke|cari).* (?:FOLK|SITE).*|(?:FOLK|SITE) (?:where|mana|di mana).*')],
@@ -99,6 +111,7 @@
       ['fishtalk', T('.*(?:fish|fishing|caught|ikan|memancing|siakap|catch).*')],
       ['cook4me', T('.*(?:what (?:should|can|do) i (?:cook|eat|make)|masak apa|makan apa|(?:i am |so |very )?(?:hungry|starving)|lapar|something to eat).*')],
       ['cat', T('.*(?:cats?|kitten|kucing|comot|meow).*')],
+      ['foodwish', T(FOODWISH)],
       ['quiz', T('.*(?:quiz|question|test me|ask me|soalan|kuiz).*'), 'rina'],
       ['task', T('.*(?:bored|what (?:should|can|do|must) i do|(?:any |a |my )?(?:task|tasks|job|jobs|work|mission)|need (?:any )?help|can i help|help you|bosan|kerja|tugas).*')],
       ['race', T('.*(?:race|how fast|fast|faster|fastest|speed|engine|engines|horsepower|hp|twin|115|laju|lumba|enjin).*')],
@@ -118,12 +131,12 @@
       ['swear', T('.*(?:fuck\\w*|shit|bitch|asshole|damn|babi|pukimak|sial\\w*).*')],
       ['hello', T('(?:hi|hello|hey|hai|helo|yo|hiya|salam|assalamualaikum|waalaikumsalam|good (?:morning|afternoon|evening|day)|selamat (?:pagi|petang|tengahari|malam)|morning)(?: .*)?')],
       ['bye', T('.*(?:bye|goodbye|good night|see you|selamat malam|jumpa lagi|later|got to go|ttyl).*')],
-      ['haha', T('(?:(?:ha){2,}h?|(?:he){2,}|lol|lmao|rofl|xd|(?:ha )+)(?: .*)?')],
-      ['yes', T('(?:yes|ok|sure|alright|fine|boleh|baik|setuju|please|do it|go ahead|confirm|correct|deal|of course|great|perfect|jadi)(?: .*)?')],
-      ['no', T('(?:no|not now|tidak|cancel|stop|never|tidak payah|batal|maybe later|wait|forget it)(?: .*)?')],
-      ['why', T('(?:why|kenapa|how come|mengapa)(?: .*)?')],
-      ['can', T('.*(?:what can (?:you|i)|help|tolong|how does this work|what do you do|apa boleh).*')],
-      ['wow', T('(?:wow|really|seriously|cool|nice|omg|awesome|betul|iakah|yakah|interesting)(?: .*)?')],
+      ['haha', A('(?:(?:ha){2,}h?|(?:he){2,}|lol|lmao|rofl|xd|(?:ha )+)')],
+      ['yes', A('(?:yes|ok|sure|alright|fine|boleh|baik|setuju|please|do it|go ahead|confirm|correct|deal|of course|great|perfect|jadi)')],
+      ['no', A('(?:no|not now|tidak|cancel|stop|never|tidak payah|batal|maybe later|wait|forget it)')],
+      ['why', A('(?:why|kenapa|how come|mengapa)')],
+      ['can', T('.*(?:what can (?:you|i)|what do you (?:sell|have)|help|tolong|how does this work|what do you do|apa boleh).*')],
+      ['wow', A('(?:wow|really|seriously|cool|nice|omg|awesome|betul|iakah|yakah|interesting)')],
     ];
 
   // ---------- small talk, for each person. '*' is for everybody else
@@ -387,6 +400,10 @@
         n = l.length > 1 ? l.filter((v) => v !== c.said) : l;
       return (c.said = pick(n));
     },
+    menu() {
+      const W = LIFE.work;
+      return `Today: ${W.MENU.map((d) => `${low(d)} ${money(W.price(d))}`).join(', ')}. Come to the warung and eat it hot.`;
+    },
     pin(p, n = p.n) {
       LIFE.route.set({ x: p.x, z: p.z, n, foot: p.foot });
     },
@@ -398,8 +415,10 @@
       return !c ? null : c.off ? `${cap(c.off.replace(/\.$/, ''))}.` : c.go();
     },
 
-    reply(w, text) {
-      const [k, s] = this.mean(w, text),
+    reply(w, text, as) {
+      const m = this.mean(w, text),
+        k = as || m[0],
+        s = m[1],
         c = (this.ctx[w] ??= {}),
         st = S(),
         C = LIFE.clock,
@@ -409,10 +428,11 @@
       c.last = k;
       // yes and no belong to the question before
       if (c.yes && C.now < c.t) {
-        const { yes, no } = c;
-        if (k == 'yes' || k == 'thanks') return ((c.yes = null), yes());
-        if (k == 'no') return ((c.yes = null), no?.() || pick(['All right, then not.', 'No problem.']));
-        c.yes = null;
+        const { yes, no } = c,
+          small = SAY[k] || ['lost', 'can', 'why', 'wow'].includes(k);
+        if (k == 'no' || (small && k != 'yes' && / (?:no|not|dont|tidak|cancel|never) /.test(s))) return ((c.yes = null), no?.() || pick(['All right, then not.', 'No problem.']));
+        if (k == 'yes' || k == 'thanks' || (small && / (?:yes|yea|ok|sure|please|boleh|great|perfect) /.test(s))) return ((c.yes = null), yes());
+        if (k != 'price') c.yes = null; // “how much is it?” does not take the offer away
       }
       if (SAY[k]) {
         if (V.F[w] && st.did['w' + w] != st.day && !['rude', 'swear'].includes(k)) {
@@ -461,6 +481,8 @@
           return w == 'kopi' ? this.call('kopi', 'Ask where my boat') : (LIFE.out ? (this.pin({ x: LIFE.k.G.x, z: LIFE.k.G.z, n: 'Your boat' }), 'I can see it from here. I put a pin on your map.') : 'You’re sitting in it, no?');
         // ---- the shop
         case 'order': {
+          const plate = this.basket(s);
+          if (plate.length && plate.every((q) => LIFE.work.MENU.includes(q.id))) return this.reply(w, text, 'foodwish');
           const M = LIFE.market,
             l = this.basket(s).filter((q) => I()[q.id].c);
           if (!l.length) return `I don’t sell that, but the river might have it. What else?`;
@@ -479,12 +501,36 @@
           return `Today only: ${low(d)} for ${money(LIFE.market.price(d))} instead of ${money(I()[d].c)}. Do you want one?`;
         }
         case 'price': {
-          const d = item();
-          if (!d) return c.item ? `${cap(low(c.item))} is ${money(LIFE.market.price(c.item))}.` : w == 'kedai' ? 'How much is what? Write me the name of it.' : 'Ask Haji Salleh, he knows every price.';
+          const d = item() || c.item,
+            W = LIFE.work,
+            menu = W.MENU.includes(d);
+          if (!d) return w == 'kedai' ? 'How much is what? Write me the name of it.' : w == 'limah' ? this.menu() : 'How much is what? Haji Salleh knows every price.';
           c.item = d;
+          if (menu) return w == 'limah' ? `${cap(low(d))} is ${money(W.price(d))}, fresh from the pan.` : `At the warung, ${low(d)} is ${money(W.price(d))}.`;
           if (w == 'limah' || !I()[d].c) return I()[d].v ? `People pay about ${money(LIFE.market.worth(d))} for ${low(d)} today.` : 'That has no price.';
           if (w == 'kedai') this.ask(w, () => this.reply(w, `order ${low(d)}`));
-          return `${cap(low(d))} is ${money(LIFE.market.price(d))}${d == LIFE.market.deal() ? ', only today' : ''}.${w == 'kedai' ? ' Shall I send one?' : ''}`;
+          return `${cap(low(d))} is ${money(LIFE.market.price(d))}${d == LIFE.market.deal() ? ', only today' : ''}${w == 'kedai' ? '. Shall I send one?' : ' at Haji Salleh’s shop.'}`;
+        }
+        case 'menu':
+          return this.menu();
+        // somebody wants to buy something from a person who doesn't deliver: say so, and who can help
+        case 'foodwish': {
+          const W = LIFE.work,
+            l = this.basket(s),
+            hot = l.filter((q) => W.MENU.includes(q.id)),
+            shop = l.filter((q) => !hot.includes(q) && I()[q.id].c),
+            many = (g) => g.map((q) => (q.n > 1 ? q.n + ' ' : '') + low(q.id)).join(' and '),
+            no = { kopi: l.length ? 'I drive people, not plates!' : 'Everybody tries that! The name is Kopi, the work is boats. No coffee on board.', limah: '', kedai: 'I sell what goes into it, not the dish.' }[w] ?? 'I don’t sell food, but I know who does.';
+          if (l.length) c.item = (hot[0] || l[0]).id;
+          if (hot.length) {
+            const door = LIFE.places.door('warung'),
+              sum = money(hot.reduce((v, q) => v + q.n * W.price(q.id), 0)),
+              open = LIFE.places.open('warung');
+            this.ask(w, () => (this.pin(door), w == 'limah' ? 'The pin is on your map. Come hungry!' : 'I put a pin on your map. Tell her I sent you.'));
+            return `${w == 'limah' ? `${cap(many(hot))}: ${sum}. I cook, I don’t deliver.` : `${no} Mak Limah cooks ${many(hot)} at the warung, ${sum}.`} ${open ? `${w == 'limah' ? 'Come over' : 'It’s open'} now.` : 'It’s closed at this hour, but opens in the morning.'} Shall I put a pin on your map?`;
+          }
+          if (shop.length) return `${no} For ${many(shop)}, write to Haji Salleh. His boat brings it.`.trim();
+          return l.length ? `${no} ${cap(low(l[0].id))}? Nobody sells that. You catch it or cook it yourself.`.trim() : no || this.menu();
         }
         case 'whatsell':
           return `Rice, eggs, noodles, vegetables, bait, thread, cat food, even furniture. Write what you need. Today’s offer is ${low(LIFE.market.deal())} for ${money(LIFE.market.price(LIFE.market.deal()))}.`;
