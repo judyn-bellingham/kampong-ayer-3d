@@ -175,11 +175,12 @@
     },
     // something hot at a table, for a little more than it costs to cook
     MENU: ['soto', 'katok', 'bakar', 'sambaludang', 'tehsusu'],
-    price: (id) => (id == 'tehsusu' ? 80 : Math.round((LIFE.bag.ITEMS[id].v * 1.5) / 10) * 10),
-    order(id) {
+    COURT: ['katok', 'soto', 'migoreng', 'nasitelur', 'kelapa', 'tehsusu'], // the food court in the city
+    price: (id) => (LIFE.bag.ITEMS[id].v ? Math.round((LIFE.bag.ITEMS[id].v * 1.5) / 10) * 10 : { tehsusu: 80, kelapa: 180 }[id] || 160),
+    order(id, city) {
       const { G } = LIFE.k,
         I = LIFE.bag.ITEMS[id];
-      if (!LIFE.bank.pay(this.price(id), 'Warung Mak Limah')) return;
+      if (!LIFE.bank.pay(this.price(id), city ? 'Food court' : 'Warung Mak Limah')) return;
       LIFE.ui.close();
       LIFE.player.do(
         'eat',

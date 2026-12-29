@@ -12,12 +12,12 @@
   Object.assign(N.TITLE, {
     talk: (id) => LIFE.villagers.name(id),
     gift: (id) => `Something for ${LIFE.villagers.name(id)}`,
-    counter: 'Kedai Haji Salleh',
+    counter: (a) => (a == 'city' ? 'Pasar raya' : a == 'wear' ? 'Clothes shop' : 'Kedai Haji Salleh'),
     cat: (o) => (o.c ? o.c.n : LIFE.cats.COATS[o.id].n + ' cat'),
     stall: 'Your stall',
     read: (o) => o.title,
     picture: (i) => (LIFE.save.s.sent[LIFE.k.places[i].n] ? LIFE.k.places[i].n : 'An empty frame'),
-    menu: 'Today at the warung',
+    menu: (c) => (c ? 'Food court' : 'Today at the warung'),
   });
   Object.assign(N, {
     // ---- talking to somebody
@@ -46,9 +46,10 @@
       const K = LIFE.market,
         { SV, money } = LIFE.k,
         deal = K.deal(),
-        l = K.goods.filter((q) => q.k != 'wear' && (q.k != 'furn' || q.id == 'cat') && !(q.set && LIFE.save.s.catset[q.id]));
+        // the village shop has what is needed every day; in the city there are clothes and furniture as well
+        l = K.goods.filter((q) => (alone == 'wear' ? q.k == 'wear' && !LIFE.save.s.own[q.w] : alone == 'city' ? q.k != 'wear' : q.k != 'wear' && (q.k != 'furn' || q.id == 'cat')) && !(q.set && LIFE.save.s.catset[q.id]));
       return [
-        h('p.hint', null, `You have ${money(SV.cash)}. ${LIFE.villagers.good('kedai') ? 'Friends pay 10% less.' : 'No delivery fee here.'}`),
+        h('p.hint', null, `You have ${money(SV.cash)}. ${alone == 'wear' && !l.length ? 'You own every piece they sell.' : alone != 'city' && alone != 'wear' && LIFE.villagers.good('kedai') ? 'Friends pay 10% less.' : 'No delivery fee here.'}`),
         h(
           'div.shelf',
           null,
@@ -62,7 +63,7 @@
                   'data-key': 'b' + q.id,
                   disabled: SV.cash < c || !LIFE.bag.room('bag', q.id),
                   onclick: () => {
-                    if (!LIFE.bank.pay(c, 'Kedai Haji Salleh')) return;
+                    if (!LIFE.bank.pay(c, alone == 'city' || alone == 'wear' ? 'Yayasan complex' : 'Kedai Haji Salleh')) return;
                     LIFE.bag.add('bag', q.id);
                     LIFE.k.G.ding([660, 880], 0.05);
                     LIFE.emit('bought', q.id);
@@ -89,13 +90,13 @@
         ? [ph ? h('img.big', { src: ph.u, alt: p.n }) : null, h('p.tale', null, p.t), p.s ? h('p.hint', null, p.s) : null, h('p.hint', null, 'Photo: you')]
         : [h('p.tale', null, `${p.n} is still missing on this wall.`), h('p.hint', null, `Photograph it with your phone and give the picture to Cik Lina. She pays ${LIFE.k.money(LIFE.photos.pay())}.`), h('button.hot', { 'data-key': 'way', onclick: () => (LIFE.ui.close(), LIFE.route.set({ x: LIFE.k.X(p.x), z: LIFE.k.Z(p.y), n: p.n })) }, 'Show me the way')];
     },
-    menu() {
+    menu(city) {
       const W = LIFE.work,
         { SV, money } = LIFE.k;
       return h(
         'div.rows',
         null,
-        W.MENU.map((id) => h('button.row' + (SV.cash < W.price(id) ? '.poor' : ''), { 'data-key': id, disabled: SV.cash < W.price(id), onclick: () => W.order(id) }, h('span.pic', { html: LIFE.bag.pic(id) }), h('span.txt', null, h('b', null, I()[id].m), h('small', null, `+${I()[id].en} energy, eat it here`)), h('span.gain', null, money(W.price(id))))),
+        (city ? W.COURT : W.MENU).map((id) => h('button.row' + (SV.cash < W.price(id) ? '.poor' : ''), { 'data-key': id, disabled: SV.cash < W.price(id), onclick: () => W.order(id, city) }, h('span.pic', { html: LIFE.bag.pic(id) }), h('span.txt', null, h('b', null, I()[id].m), h('small', null, `+${I()[id].en} energy, eat it here`)), h('span.gain', null, money(W.price(id))))),
       );
     },
 

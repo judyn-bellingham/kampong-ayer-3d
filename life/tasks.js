@@ -4,7 +4,7 @@
 {
   const LIST = {
       meal: { n: 'Something warm', d: 'Cook a meal or a drink on your stove', ev: 'cooked', of: 1, pay: 200, next: ['order', 'rod'] },
-      order: { n: 'Shop from home', d: 'Order in the Marketplace, then pick up the parcel on your landing', ev: 'parcel', of: 1, pay: 200, next: ['stock', 'sleep', 'meet', 'cat'] },
+      order: { n: 'Shop from home', d: 'Order in the Marketplace, then pick up the parcel on your landing', ev: 'parcel', of: 1, pay: 200, next: ['stock', 'sleep', 'meet', 'cat', 'town'] },
       stock: { n: 'A full refrigerator', d: 'Keep four different things in it', ev: 'chilled', of: 4, pay: 200, now: () => new Set(LIFE.bag.list('fridge').map((q) => q.id)).size, next: ['clothes'] },
       sleep: { n: 'A good night', d: 'Sleep in your own bed', ev: 'slept', of: 1, pay: 100, next: ['save', 'sights'] },
       save: { n: 'For a rainy day', d: 'Put $5.00 in your savings, in the Bank app', ev: 'saved', of: 500, pay: 100, now: () => LIFE.save.s.sav, cash: 1 },
@@ -34,9 +34,10 @@
     },
     // the village's rooms, and your own
     ROOMS = {
-      rooms: { n: 'Open doors', d: 'Visit Nini Siti’s house, Haji Salleh’s shop, Mak Limah’s warung and the gallery', ev: 'rooms', of: 4, pay: 300, now: () => Object.keys(LIFE.places.LIST).filter((id) => LIFE.save.s.did['in_' + id]).length, next: ['shift', 'weave'] },
+      rooms: { n: 'Open doors', d: 'Visit Nini Siti’s house, Haji Salleh’s shop, Mak Limah’s warung and the gallery', ev: 'rooms', of: 4, pay: 300, now: () => ['nini', 'kedai', 'warung', 'galeri'].filter((id) => LIFE.save.s.did['in_' + id]).length, next: ['shift', 'weave'] },
       shift: { n: 'An honest day', d: 'Work in the shop or cook at the warung. Ask the owner', ev: 'shift', of: 1, pay: 150 },
       weave: { n: 'A thread of gold', d: 'Weave songket on Nini Siti’s loom. You need 2 hearts and 2 spools of gold thread', ev: 'wove', of: 1, pay: 400 },
+      town: { n: 'A trip to town', d: 'Tie up at the Yayasan landing across the river, and visit the shopping complex', ev: 'entered', x: 'yayasan', of: 1, pay: 300 },
       furnish: { n: 'Make it yours', d: 'Put 3 pieces of furniture in your house', ev: 'furnished', of: 3, pay: 300, now: () => LIFE.decor.list.length, next: ['paint', 'host'] },
       paint: { n: 'A fresh colour', d: 'Paint a part of your house', ev: 'painted', of: 1, pay: 200 },
       host: { n: 'Food tastes better together', d: 'Invite a friend with 2 hearts to your house, and serve a meal', ev: 'hosted', of: 1, pay: 400 },
@@ -87,6 +88,7 @@
         // and from before there were people to talk to
         if (s.tasks.order?.done) (this.give('meet'), this.give('cat'));
         if (s.tasks.meet?.done) (this.give('rooms'), this.give('furnish'));
+        if (s.tasks.order?.done) this.give('town');
       });
       LIFE.on('day', (day) => {
         const s = LIFE.save.s;
@@ -135,6 +137,7 @@
       if (s.tasks[id]) return;
       s.tasks[id] = { p: 0, done: 0 };
       const say = (t, x, q) => P.later(t, () => P.msg('nini', x, q));
+      if (id == 'town') say(40, 'If you go to the city, tie up at the Yayasan landing. From between the big buildings you can see the golden dome. And try the cendol!');
       if (id == 'meet') say(22, 'You live here now, so people should know your face. My house has the purple door at Bakut Siraja Muda, Haji Salleh has his shop, and Mak Limah her warung. Maps shows where everybody is. Come and say hello!');
       if (id == 'rod' && s.did.rod) return this.bump('rod');
       if (id == 'rod') say(16, 'Your grandfather’s fishing rod still stands in the store room. He would want you to use it. Take it, sayang.', 'rod');

@@ -146,7 +146,7 @@
             go: () => {
               LIFE.bank.pay(200, 'Abang Kopi, for bringing the boat');
               LIFE.docking.fetch(near);
-              return `On my way. I’ll leave her at ${near.life ? 'your landing' : near.n}. Don’t swim, just wait there.`;
+              return `On my way. I’ll leave her at ${near.own ? 'your landing' : near.n}. Don’t swim, just wait there.`;
             },
           },
           {
@@ -155,7 +155,7 @@
             go: () => {
               LIFE.route.set({ x: G.x, z: G.z, n: 'Your boat' });
               const t = LIFE.docking.tied?.s;
-              return t ? `She’s tied up at ${t.life ? 'your own landing' : t.n}. I put a pin on your map.` : 'I see her drifting out there. I put a pin on your map.';
+              return t ? `She’s tied up at ${t.own ? 'your own landing' : t.n}. I put a pin on your map.` : 'I see her drifting out there. I put a pin on your map.';
             },
           },
         ],

@@ -16,6 +16,7 @@
       this.pl ??= [
         ...LIFE.photos.sights().map((p) => ({ ...p, k: 'Sights' })),
         ...G.stops.filter((s) => LIFE.docking.spot(s)).map((s) => ({ n: s.n, x: s.foot[0], z: s.foot[2], k: 'Jetties' })),
+        ...LIFE.docking.more.map((s) => ({ n: s.n, x: s.foot[0], z: s.foot[2], k: 'Jetties' })),
         ...G.shops.map((s, j) => ({ n: `Boat workshop ${j + 1}`, x: s.x, z: s.z, k: 'Workshops' })),
       ];
       const V = LIFE.villagers;

@@ -21,7 +21,7 @@
       bakar: 'ikan bakar|grilled fish', ambuyat: 'ambuyat', katok: 'nasi katok', soto: 'soto', penyaram: 'penyaram', selurut: 'selurut', sambaludang: 'sambal udang|prawn sambal', ketamcili: 'chilli crab|chili crab|crab', ikangoreng: 'fried fish', songket: 'songket',
     },
     PEOPLE = { nini: 'nini siti|nini|grandma|granny|grandmother|nenek', kopi: 'abang kopi|kopi|taxi driver', kedai: 'haji salleh|salleh|shopkeeper|haji', limah: 'mak limah|limah', daud: 'pak daud|daud|fisherman', galeri: 'cik lina|lina', rina: 'cikgu rina|rina|cikgu|teacher', amin: 'amin|the boy', bengkel: 'mechanic' },
-    PLACE = { warung: 'warung|restaurant|cafe', kedai: 'the shop|kedai|shop|store', galeri: 'the gallery|gallery|galeri|museum', nini: 'nini siti s house|your house' };
+    PLACE = { yayasan: 'yayasan|kompleks yayasan|the mall|mall|shopping complex|supermarket|food court', warung: 'warung|restaurant|cafe', kedai: 'the shop|kedai|shop|store', galeri: 'the gallery|gallery|galeri|museum', nini: 'nini siti s house|your house' };
 
   // plain small letters: no accents, no signs, short forms written out
   const plain = (t) =>
@@ -260,7 +260,7 @@
       delete good.teman;
       const site = {};
       for (const p of LIFE.maps.places()) if (!p.who && p.k != 'home' && p.k != 'boat') for (const n of [p.n, p.n.replace(/^(The|Kampong) |,.*| Mosque$/g, '')]) site[plain(n).trim()] ??= p;
-      for (const [n, k] of [['yayasan', 'Yayasan complex'], ['mosque', 'Omar ‘Ali Saifuddien Mosque'], ['masjid', 'Omar ‘Ali Saifuddien Mosque'], ['golden mosque', 'Omar ‘Ali Saifuddien Mosque'], ['bridge', 'Saleha Bridge'], ['waterfront', 'City waterfront'], ['city', 'City waterfront'], ['bandar', 'City waterfront'], ['police', 'Police station'], ['school', 'Haji Tarif Primary School'], ['museum', 'The Gallery']]) {
+      for (const [n, k] of [['mosque', 'Omar ‘Ali Saifuddien Mosque'], ['masjid', 'Omar ‘Ali Saifuddien Mosque'], ['golden mosque', 'Omar ‘Ali Saifuddien Mosque'], ['bridge', 'Saleha Bridge'], ['waterfront', 'City waterfront'], ['city', 'City waterfront'], ['bandar', 'City waterfront'], ['police', 'Police station'], ['school', 'Haji Tarif Primary School'], ['museum', 'The Gallery']]) {
         const p = LIFE.maps.places().find((q) => q.n == k);
         if (p) site[n] = p;
       }

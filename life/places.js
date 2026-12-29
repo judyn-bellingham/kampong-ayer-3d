@@ -13,6 +13,14 @@
 
   LIFE.add('places', {
     LIST,
+    // a room from another file: what LIST says about it, and what is in it
+    add(id, spec, room) {
+      LIST[id] = spec;
+      ROOM[id] = room;
+    },
+    get shelf() {
+      return shelf;
+    },
     now: null, // the id of the room the player is in
     is: (id) => LIFE.places.now == id,
     get name() {
@@ -29,8 +37,10 @@
         g = LIFE.ground;
       for (const id in LIST) {
         const P = LIST[id];
-        let x, z, a, solid;
-        if (P.hall) {
+        let x, z, a, solid,
+          D = DECK;
+        if (P.site) ({ x, z, a, D } = P.site());
+        else if (P.hall) {
           // the gallery: a door in the side of its long hall, and a few planks from the walkway to its platform
           const f = g.from(X(1381), Z(1082), 0.18),
             q = f.at(10, 3);
@@ -49,8 +59,8 @@
           solid = g.walls.filter((w) => w.house && Math.abs(w.hx - h.L * 0.45) < 0.01).sort((a, b) => Math.hypot(a.x - X(h[0]), a.z - Z(h[1])) - Math.hypot(b.x - X(h[0]), b.z - Z(h[1])))[0];
         }
         const f = g.from(x, z, a),
-          D = DECK,
           W = P.w / 2,
+          ht = (P.ht ??= HT),
           wall = (...w) => {
             const o = f.wall(...w);
             o.off = 1;
@@ -58,10 +68,11 @@
             return o;
           };
         Object.assign(P, { x, z, a, f, D, solid, walls: [] });
-        wall(0, 0.05, W, 0.09, D - 0.3, D + HT);
-        wall(0, P.d, W, 0.09, D - 0.3, D + HT);
-        for (const s of [-1, 1]) wall(s * W, P.d / 2, 0.09, P.d / 2, D - 0.3, D + HT);
-        wall(0, P.d / 2, W, P.d / 2, D + HT - 0.05, D + HT + 0.3, { lid: 1 });
+        wall(0, 0.05, W, 0.09, D - 0.3, D + ht);
+        wall(0, P.d, W, 0.09, D - 0.3, D + ht);
+        if (P.site) f.deck(0, P.d / 2, W, P.d / 2, D);
+        for (const s of [-1, 1]) wall(s * W, P.d / 2, 0.09, P.d / 2, D - 0.3, D + ht);
+        wall(0, P.d / 2, W, P.d / 2, D + ht - 0.05, D + ht + 0.3, { lid: 1 });
         P.solids = (u, v, hx, hz, y1, y0 = 0) => wall(u, v, hx, hz, D + y0, D + y1, { thin: 1 });
         ROOM[id].plan?.(P);
       }
@@ -120,6 +131,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
       for (const id in LIST) {
         const P = LIST[id],
           D = P.D,
+          HT = P.ht,
           W = P.w / 2,
           out = new T.Group(),
           inn = new T.Group();
@@ -184,7 +196,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
             p(P.wall, Math.max(L, lo), hi);
           },
           hole = (u) => [u, 1.3, 1, 2.1];
-        for (let i = 0, n = Math.round(P.w / 0.24); i < n; i++) k.b(M.wood, H.tint(P.floor, 0.2), -W + ((i + 0.5) * P.w) / n, 0.005, P.d / 2, P.w / n - 0.014, 0.02, P.d);
+        for (let i = 0, n = Math.round(P.w / (P.plank || 0.24)); i < n; i++) k.b(M.wood, H.tint(P.floor, 0.2), -W + ((i + 0.5) * P.w) / n, 0.005, P.d / 2, P.w / n - 0.014, 0.02, P.d);
         wall(P.w, P.win.map(hole), face(null, 0.1, 1));
         wall(P.w, P.back.map(hole), face(null, P.d - 0.03, 1));
         for (const s of [-1, 1]) wall(P.d, [], (a, b, lo, hi) => face(s * (W - 0.03), null, 0)(a + P.d / 2, b + P.d / 2, lo, hi));
@@ -273,7 +285,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
           const p = P.f.at(0, 1.15),
             U = this.U;
           U.pO.value.set(P.x, P.z, Math.cos(P.a), Math.sin(P.a));
-          P.lamps.forEach(([u, v], i) => U[i ? 'pB' : 'pA'].value.set(u, P.D + HT - 0.72, v, 1.5));
+          P.lamps.forEach(([u, v], i) => U[i ? 'pB' : 'pA'].value.set(u, P.D + P.ht - 0.72, v, P.w > 15 ? 3.2 : 1.5));
           W.put(p[0], P.D + 0.02, p[1], P.a - Math.PI / 2);
           LIFE.camera.aim(P.a - Math.PI / 2, 0.2);
           LIFE.camera.cut();
@@ -323,7 +335,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
         this.leave();
       }
     },
-    tick() {
+    tick(dt, t) {
       if (!this.U) return;
       const { night, V, G } = LIFE.k,
         n = night(),
@@ -333,7 +345,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
       this.U.pD.value = (1 - n) * (0.62 - 0.12 * g);
       this.lamp.emissiveIntensity = 0.6 + 1.7 * Math.max(n, g * 0.4);
       for (const id in LIST) LIST[id].o.visible = this.now != id && Math.hypot(p.x - LIST[id].x, p.z - LIST[id].z) < (G.on ? 170 : 90);
-      if (this.now) ROOM[this.now].tick?.(LIST[this.now]);
+      if (this.now) ROOM[this.now].tick?.(LIST[this.now], dt, t);
     },
     mode(m) {
       if (m != 'foot' && this.now) this.leave(1);

@@ -27,7 +27,8 @@
         h = [-u[0], -u[1]],
         a = -Math.atan2(h[1], h[0]);
       this.home = {
-        life: 1,
+        life: 1, // this file looks after it, and not the taxi game
+        own: 1,
         n: 'home',
         bt: { x: t[0] - h[0] * TIP, z: t[1] - h[1] * TIP, a, h, tx: t[0], tz: t[1], g, c: 14, E: [E[0], L.y, E[1]], u },
         foot: [E[0], L.y, E[1]],
@@ -114,7 +115,9 @@
       this.at = null;
       if (why === '') return false;
       let best = null;
+      const near = (this.more || []).find((s) => Math.hypot(G.x - s.x, G.z - s.z) < 22);
       if (d < 26) best = H;
+      else if (near) best = near;
       else {
         let m = 13;
         for (const s of G.stops) {
@@ -150,7 +153,7 @@
         }
         this.at = best;
         LIFE.interact.offer({
-          label: () => (best.life ? 'Tie up at home' : 'Tie up and step ashore'),
+          label: () => (best.own ? 'Tie up at home' : best.life ? `Tie up: ${best.n}` : 'Tie up and step ashore'),
           use: () => this.moor(best, b),
         });
       } else if (d > 30) this.said = null;
@@ -328,8 +331,8 @@
         P.thud = 0.4;
         LIFE.noise(0.09, 300, 0.09);
         LIFE.go('foot');
-        LIFE.emit('ashore', this.tied.s.life ? 'home' : this.tied.s.n);
-        if (this.tied.s.life) LIFE.emit('home');
+        LIFE.emit('ashore', this.tied.s.own ? 'home' : this.tied.s.n);
+        if (this.tied.s.own) LIFE.emit('home');
         if (!this.tipped) {
           this.tipped = 1;
           G.say(LIFE.k.touchy() ? 'Walk with the left stick. Drag to look around' : 'WASD to walk, Shift to run, Space to jump. Move the mouse to look', 5);
@@ -381,7 +384,7 @@
     tie() {
       const T = this.tied,
         H = LIFE.house;
-      if (T.s.life) {
+      if (T.s.own) {
         const p = H.at(H.CX + 1.75, H.LD.z1 - 0.3);
         T.post = [p[0], H.LD.y + 0.42, p[1]];
       } else {
@@ -443,8 +446,8 @@
       if (!P) return null;
       let best = this.home,
         m = Math.hypot(this.home.foot[0] - P.x, this.home.foot[2] - P.z);
-      for (const s of LIFE.k.G.stops) {
-        if (s.crew || !this.spot(s)) continue;
+      for (const s of [...LIFE.k.G.stops, ...(this.more || [])]) {
+        if (s.crew || !(s.life ? s.foot : this.spot(s))) continue;
         const d = Math.hypot(s.foot[0] - P.x, s.foot[2] - P.z);
         if (d < m) {
           m = d;
@@ -468,7 +471,7 @@
       this.hold(b.x, b.z, b.a);
       G.ca = b.a;
       this.tie();
-      LIFE.people.msg('kopi', `Your boat is at ${s.life ? 'your landing' : s.n}. I only hit one post on the way.`);
+      LIFE.people.msg('kopi', `Your boat is at ${s.own ? 'your landing' : s.n}. I only hit one post on the way.`);
       if (LIFE.route.pin?.n == 'Your boat') LIFE.route.clear();
     },
     // from the pause menu, for a player who is lost: straight back to the tiller

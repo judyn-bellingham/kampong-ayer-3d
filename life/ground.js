@@ -96,6 +96,8 @@
     },
     // dry or shallow land; the riverbed further out is too deep to stand on
     land(x, z) {
+      const t = LIFE.town.land(x, z); // in town, measured from the pavement up
+      if (t !== undefined) return t;
       const { hAt, M, OX, OY } = LIFE.k,
         y = hAt(x / M + OX, z / M + OY);
       return y > -0.75 ? y : null;
@@ -125,7 +127,7 @@
     },
     // push a round body of radius r out of every wall it touches. y: feet, h: body height
     clear(p, r, y, h = 1.6) {
-      let hit = 0;
+      let hit = LIFE.places.now ? 0 : LIFE.town.clear(p, r, y);
       for (let n = 0; n < 4; n++) {
         const c = this.near(p.x, p.z);
         let any = 0;
@@ -164,6 +166,7 @@
     },
     // does a short step from a to b go through a wall?
     crossed(ax, az, bx, bz, y, h = 1.6) {
+      if (!LIFE.places.now && LIFE.town.crossed(ax, az, bx, bz)) return true;
       const c = this.near((ax + bx) / 2, (az + bz) / 2);
       if (!c) return false;
       for (const w of c.walls) {

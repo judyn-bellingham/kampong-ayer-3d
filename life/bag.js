@@ -142,7 +142,7 @@
       });
     },
 
-    wet: (id) => ['air', 'tehsusu', 'kelapa'].includes(id), // to drink
+    wet: (id) => ['air', 'tehsusu', 'kelapa', 'cendol'].includes(id), // to drink
     // energy in one of these: a dish that came out well gives more
     gives: (q) => Math.round((ITEMS[q.id].en || 0) * [1, 0.8, 1, 1.25][q.s || 0]),
     eat(where, q) {

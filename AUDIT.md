@@ -231,12 +231,16 @@ Real speeds for the boats, and writing on the phone.
 - The passengers' patience without life jackets, the police, the other taxis, spray, engine sound, camera and damage follow the new speeds.
 - Writing on the phone: 103 test messages in English and Malay, some with typing mistakes, are all understood as meant. Answers order food, fetch the boat, set pins, move savings, pay bills and invite guests. It is a list of words and rules inside the page, not an online service, and nothing that is written leaves the browser.
 - While something is being written the keys are letters. Before, W, A, S and D could not be typed in a cat's name, and P paused the game.
+- The city side can be explored on foot. A tool reads the game's own shapes and writes down the height of the ground and every obstacle, each half metre, for 420 by 260 m round the Yayasan complex (36 KB). A simulated player tied up at both new jetties, walked from the landing to the shopping complex, to the wharf and to the mosque end of the promenade, and ran against walls and columns for three and a half minutes without getting into a building.
+- Yayasan has a room to enter with a till, a clothes shop, a food court and four people who walk about. All of it was used by the simulated player.
+- Four footbridges of 4 to 9 m connect neighbourhoods that were cut off by a gap of a few metres. From home 31 of the 54 public jetties can now be reached on foot, before it was 28. The rest lie across wide water.
 - On a phone the writing field stays above the keyboard. This was tried with a simulated keyboard, not on a real phone.
 
 ## Known and not fixed
 
 - People on the phone understand many everyday questions, not every sentence. When they are lost they say what they can be asked.
-- Rain is not drawn while you are inside one of the village's four buildings.
+- Rain is not drawn while you are inside a building other than your own house.
+- On the city side cars drive through you, and beyond the mapped part of town only the bigger houses are solid.
 - A frame or a wall of the gallery shows only photos that are still kept in this browser. For older ones it shows the name.
 - The orange-vested driver in the boat keeps the same clothes, whatever you wear ashore.
 - Photos are kept in this browser, outside the saved game, 36 at most. Clearing the browser's data removes them.
