@@ -17,7 +17,7 @@
     // other words for things in the shop and the kitchen; their own names in both languages are added below
     ALIAS = {
       telur: 'egg eggs', beras: 'rice nasi', mi: 'noodle noodles mee maggi indomie ramen', susu: 'milk', teh: 'tea teabag teabags', air: 'water', pisang: 'banana bananas', roti: 'bread toast', biskut: 'biscuit biscuits cookie cookies', sardin: 'sardine sardines', cili: 'chilli chillies chili chilies cili', sayur: 'vegetable vegetables veg greens kangkung kangkong',
-      kelapa: 'coconut coconuts', ayam: 'chicken', ambulung: 'sago', binjai: 'binjai', mihun: 'bihun vermicelli', taugeh: 'beansprouts sprouts', santan: 'coconut milk', gula: 'sugar', tepung: 'flour', daun: 'banana leaf|banana leaves|leaf|leaves', serai: 'lemongrass', udang: 'prawn prawns shrimp', payung: 'umbrella umbrellas', hujan: 'raincoat', batik: 'batik shirt', joran: 'fishing rod|rod', joran2: 'carbon rod|better rod', umpan: 'bait', benang: 'gold thread|thread', cat: 'paint|house paint', makanan: 'cat food|makanan kucing', bola: 'ball|cat ball', bulu: 'feather', tilam: 'cat bed', kerusi: 'armchair chair', lampu: 'floor lamp|lamp', radio: 'radio', akuarium: 'aquarium|fish tank', rak: 'bookshelf|books', pasu: 'plant|palm', tikar: 'mat|carpet|rug', menara: 'cat tree', bingkai: 'picture frame|frame',
+      kelapa: 'coconut coconuts', ayam: 'chicken', ambulung: 'sago', binjai: 'binjai', mihun: 'bihun vermicelli', taugeh: 'beansprouts sprouts', santan: 'coconut milk|santan', gula: 'sugar', tepung: 'flour', daun: 'banana leaf|banana leaves|leaf|leaves', serai: 'lemongrass', udang: 'prawn prawns shrimp', payung: 'umbrella umbrellas', hujan: 'raincoat', batik: 'batik shirt', joran: 'fishing rod|rod', joran2: 'carbon rod|better rod', umpan: 'bait', benang: 'gold thread|thread', cat: 'paint|house paint', makanan: 'cat food|makanan kucing', bola: 'ball|cat ball', bulu: 'feather', tilam: 'cat bed|bed for the cat', kerusi: 'armchair chair', lampu: 'floor lamp|lamp', radio: 'radio', akuarium: 'aquarium|fish tank', rak: 'bookshelf|books', pasu: 'plant|palm', tikar: 'mat|carpet|rug', menara: 'cat tree|cat tower', bingkai: 'picture frame|frame',
       bakar: 'ikan bakar|grilled fish', ambuyat: 'ambuyat', katok: 'nasi katok', soto: 'soto', penyaram: 'penyaram', selurut: 'selurut', sambaludang: 'sambal udang|prawn sambal', ketamcili: 'chilli crab|chili crab|crab', ikangoreng: 'fried fish', songket: 'songket',
     },
     PEOPLE = { nini: 'nini siti|nini|grandma|granny|grandmother|nenek', kopi: 'abang kopi|kopi|taxi driver', kedai: 'haji salleh|salleh|shopkeeper|haji', limah: 'mak limah|limah', daud: 'pak daud|daud|fisherman', galeri: 'cik lina|lina', rina: 'cikgu rina|rina|cikgu|teacher', amin: 'amin|the boy', bengkel: 'mechanic' },
@@ -34,7 +34,7 @@
         .replace(/'(s|re|m|ll|ve|d)\b/g, (m, a) => ({ s: ' is', re: ' are', m: ' am', ll: ' will', ve: ' have', d: ' would' })[a])
         .replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1 * ')
         .replace(/(\d)\s*x\b|\bx\s*(\d)/g, ' $1$2 ')
-        .replace(/[^a-z0-9$.+*/=-]+/g, ' ')
+        .replace(/[^a-z0-9$.+*/=%-]+/g, ' ')
         .replace(/([a-z])\1{2,}/g, '$1$1')
         .replace(/\.(?!\d)|(?<=[a-z])[-/]/g, ' ')
         .trim()
@@ -75,15 +75,66 @@
     ].join('|'),
     MEAN = [
       ['care', T('kill myself|suicide|suicidal|want to die|end my life|hurt myself|self harm|bunuh diri|mau mati')],
+      ['repairinfo', T('.*(?:how (?:much|long)|price|cost|costs|expensive|berapa|harga).* (?:repair|repairs|fix|fixing|baiki|take).*|.*(?:repair|repairs|fixing) (?:cost|costs|price|take|takes).*'), 'bengkel'],
+      ['police', T('.*(?:police|polis|fine|fines|fined|saman|speed limit|speeding|ticket).*')],
+      ['snapped', T('.*(?:line|tali|rod|hook) .*(?:broke|broken|snapped|snaps|breaks|putus|patah).*|.*(?:lost|lose) (?:the|a|my|every) (?:fish|big one).*'), 'daud'],
+      ['fishhour', T('.*(?:what time|when|bila|which hour).* (?:fish|fishing|memancing|mancing)'), 'daud'],
+      ['interest', T('.*(?:interest|profit|percent).*'), 'bank'],
+      ['lostmoney', T('.*(?:lost|stolen|missing|gone|where is).* (?:money|cash|wallet).*'), 'bank'],
+      ['catthings', T('.*(?:for (?:my|a|the) (?:cat|cats|kitten|kucing)).*'), 'kedai'],
+      ['ibuy', T('.*(?:do you buy|sell you|sell my|buy my|buy fish|can i sell|jual kepada).*'), 'kedai'],
+      ['dockhelp', T('.*(?:how (?:do|to|can) (?:i |you )?)(?:dock|park|tie up|land|moor|stop|drive|steer|use|control).*|.*(?:teach me|learn)(?: how)? to (?:drive|dock|steer|park).*')],
+      ['iamlost', T('(?:.* )?(?:i am|i got|we are) lost(?: .*)?|.*sesat.*')],
+      ['clothes', T('.*(?:clothes|clothing|shirt|dress|outfit|baju|fashion).*')],
+      ['friends', T('.*(?:make friends|be friends|more hearts?|hearts?|like me|friendship).*')],
+      ['feast', T('.*(?:merry christmas|happy new year|hari raya|eid|happy birthday|deepavali|chinese new year|gong xi|national day).*')],
+      ['spelling', T('.*(?:spell|eja) .*'), 'rina'],
+      ['capital', T('.*(?:capital|ibu negara|sultan|biggest city).*')],
+      ['maths', T('.*(?:maths?|algebra|numbers|fractions|science|history class).*'), 'rina'],
+      ['happy', T('.*(?:i (?:won|did it|made it|passed)|i am (?:happy|rich|so happy|excited)|got married|good news|new best).*')],
+      ['no', T('.*(?:do not (?:want|need|send)|no thanks|no thank you).*'), 'kedai limah'],
+      ['cancelorder', T('.*(?:cancel|batal\\w*|call off|do not (?:send|want)).* (?:order|orders|pesanan|delivery|parcel).*'), 'kedai'],
+      ['credit', T('.*(?:pay (?:you )?(?:it )?(?:later|tomorrow|back|next week)|on credit|hutang|for free|percuma).*'), 'kedai limah'],
+      ['loan', T('.*(?:loan|credit|borrow|lend|pinjam|mortgage).*'), 'bank'],
+      ['night', T('.*(?:good night|sweet dreams|going to (?:bed|sleep)).*')],
+      ['potong', T('.*(?:kapten )?(?:potong).*')],
+      ['livecat', / (?:want|buy|sell|get|adopt|need) (?:a |an |your |me |some |real |my own |new |the )*(?:cats?|kittens?|kucing) (?!food|tree|bed|ball|feather|toy|teaser|house)/],
+      ['predator', T('.*(?:sharks?|crocodiles?|croc|crocs|buaya|snakes?).*')],
+      ['fishtalk', T('.*(?:caught|landed) .*'), 'daud'],
+      ['thatfish', T('.*(?:where|when|how|what|which|catch|find|best|eat|bila|mana|macam mana).* (?:FISH).*'), 'daud'],
+      ['bait', T('.*(?:bait|umpan).*'), 'daud'],
+      ['bigfish', T('.*(?:big|bigger|biggest|huge|large|besar).* (?:fish|one|ones|ikan|catch).*'), 'daud'],
+      ['wherebuy', T('.*(?:where (?:do|can|could) (?:i|we) (?:get|buy|find)|who sells|do you have|have you got).* (?:GOOD).*'), 'nini kopi limah daud galeri rina bengkel'],
+      ['howfish', T('.*(?:teach|how (?:do|to|can)|learn|show me|ajar|cara).* (?:fish|fishing|catch|cast|reel|memancing|mancing).*'), 'daud'],
+      ['buyfish', T('.*(?:(?:do|will|would|can|could) you (?:buy|take|want)|sell you|buy my|sell my|jual).*'), 'daud'],
+      ['ridefare', T('.*(?:how much|price|cost|costs|charge|berapa|harga).* (?:ride|rides|trip|taxi|fare|tambang|passengers?|kilometre|person).*')],
+      ['howmany', T('.*(?:how many|berapa).* (?:people|passengers|orang|penumpang|seats).*')],
+      ['partprice', T('.*(?:how much|price|cost|costs|expensive|cheap|cheapest|berapa|harga|buy|sell|new|want|need).* (?:engine|engines|motor|boat|boats|armour|armor|tyres|steel|keel|floats|paint|roof|horn|flag|karaoke|glow|enjin|hp).*'), 'bengkel'],
+      ['paintboat', T('.*(?:paint|colour|color|cat|warna).*'), 'bengkel'],
+      ['photopay', T('.*(?:how much|pay|price|bayar|berapa).*'), 'galeri'],
+      ['cheapest', T('.*(?:cheapest|paling murah).*'), 'kedai'],
+      ['needs', T('.*(?:(?:do|did) you (?:need|want) (?:anything|something|help)|can i (?:bring|get|buy) you|what (?:do|would) you (?:need|want|like)|(?:your|you) (?:favourite|favorite|fav)|do you like|suka apa|perlu apa).*')],
+      ['cooked', T('.*(?:i|we) (?:just )?(?:cooked|made|baked|prepared) .*(?:FOOD|food|breakfast|lunch|dinner).*')],
+      ['learncook', T('.*(?:teach me|learn|show me)(?: how)?(?: to)? (?:cook|cooking|masak).*|.*(?:new|more|which|what) (?:recipes?|dishes|dish).*'), 'nini limah'],
+      ['spicy', T('.*(?:spicy|pedas|chilli hot|too hot).*'), 'limah'],
+      ['noMeat', T('.*(?:vegetarian|vegan|no meat|without meat|allergic|halal).*'), 'limah'],
+      ['delivery', T('.*(?:deliver|delivery|bring it|hantar).*'), 'limah'],
+      ['village', T('.*(?:(?:how old|history|sejarah|what|tell me|about|who (?:built|lives)|how many people).*) (?:kampong ayer|kampung ayer|village|kampong|kampung).*')],
+      ['raceme', T('.*(?:race (?:me|you|with|against)|(?:want|wanna|let us|lets) (?:to )?race|where .*race|beat you).*')],
+      ['hurtboat', T('.*(?:boat|perahu|engine|enjin|hull).* (?:broken|broke|sinking|sank|damaged|holes?|rosak|leaks?|leaking|crashed).*|.*(?:i|we) (?:have )?(?:crashed|sank|flipped|hit).*'), 'nini kopi kedai limah daud galeri rina'],
+      ['boatok', / is (?:my|the) (?:boat|perahu) .*(?:ok|fine|good|alright|whole|safe) | how is (?:my|the) (?:boat|perahu) /, 'nini kopi kedai limah daud galeri rina'],
+      ['part', /(\d+(?:\.\d+)?) ?(?:%|percent) of (\d+(?:\.\d+)?)/, 'rina nini kedai bank'],
       ['sum', /(\d+(?:\.\d+)?) ?(\+|-|\*|\/|x|plus|minus|times|divided by|tambah|tolak|kali|bahagi) ?(\d+(?:\.\d+)?)/, 'rina nini kedai'],
-      ['repair', T('(?:please )?(?:repair|fix|mend|baiki|patch)(?: my| the)?(?: boat| hull| perahu| it)?(?: please)?|.*(?:repair|fix|baiki|holes?|sinking|damage|broken).*'), 'bengkel'],
+      ['repair', T('(?:please )?(?:repair|fix|mend|baiki|patch)(?: my| the)?(?: boat| hull| perahu| it)?(?: please)?|.*(?:repair|fix|baiki|holes?|sinking|damage|broken|sank|sunk|crashed).*'), 'bengkel'],
       ['myboatok', T('.*(?:how is|condition|status|hull).*(?:boat|perahu|hull)?.*'), 'bengkel'],
       ['bill', T('.*(?:bill|bil|electric\\w*|elektrik|lights?).*'), 'bank'],
-      ['save', T('.*(?:save|put|deposit|simpan|masuk).*'), 'bank'],
+      ['save', T('.*(?:save|put|deposit|simpan|masuk|transfer|move|add).*'), 'bank'],
       ['takeout', T('.*(?:take|withdraw|keluar\\w*|get|give).*'), 'bank'],
       ['balance', T('.*(?:balance|how much|baki|berapa|wallet|account|akaun|savings?|simpanan).*'), 'bank'],
       ['fetchboat', T('.*(?:(?:bring|fetch|get|send|deliver|bawa|ambil|hantar).* (?:boat|perahu|bot)|(?:boat|perahu|bot) (?:to me|here|ke sini|ka sini)|pick me up|jemput).*')],
+      ['newboat', T('.*(?:need|want|buy|better|get) (?:a |an |the |some )?(?:new |better |faster |bigger )*(?:boat|engine|perahu).*'), 'nini kopi kedai limah daud galeri rina'],
       ['whereboat', T('.*(?:where|find|lost|mana|see).* (?:my |the )?(?:boat|perahu|bot).*|.*(?:boat|perahu|bot).* (?:where|mana|gone|hilang).*')],
+      ['theirfood', T('.*what (?:are|did|do|will) you (?:cook|cooking|eat|eating|making|have for).*'), 'nini kopi daud galeri rina'],
       ['lookforme', T('.*(?:which|what|need|missing|want).* (?:photo|photos|picture|pictures|gambar).*|.*(?:photo|photos|picture|pictures|gambar).* (?:need|want|missing|left).*'), 'galeri'],
       ['photo', T('.*(?:photos?|pictures?|gambar|camera).*')],
       ['myorder', T('.*(?:where|when|status|mana|bila|arrive|here yet|come yet).*(?:order|parcel|delivery|package|pesanan|barang).*|.*(?:order|parcel|delivery|pesanan).*(?:where|when|late|yet|mana|sampai).*')],
@@ -91,26 +142,29 @@
       ['deal', T('.*(?:deal|cheap|cheapest|offer|discount|sale|special|murah|promosi).*'), 'kedai'],
       ['price', T('.*(?:how much|price|cost|costs|berapa|harga).*')],
       ['invite', T('.*(?:come|eat|dinner|lunch|visit|jemput|datang|makan).* (?:at |to |ke |di |ka )?(?:my (?:house|home|place)|rumah(?: aku| saya)?|with me|with us).*|.*(?:invite|jemput) you.*|.*(?:want|would you like) to (?:eat|come|have (?:dinner|lunch)).*(?:me|over|together)?.*|.*come over.*')],
-      ['word', T('.*(?:what (?:does|is) .* mean|meaning|translate|how do you say|in malay|dalam bahasa|maksud|apa itu|teach me (?:a word|malay)).*')],
+      ['word', T('.*(?:what (?:does|is) .* mean|meaning|translate|how do you say|in malay|dalam bahasa|maksud|apa itu|teach me (?:.* )?(?:words?|malay|bahasa)).*')],
       ['howcook', T('.*(?:how (?:do|to|can|you|does)|teach|recipe|resipi|cara|macam mana|ajar).* (?:cook|make|masak|buat|prepare|recipe)?.*(?:FOOD).*|.*(?:recipe|resipi|masak) .*(?:FOOD).*')],
-      ['order', T('.*(?:order|buy|need|want|send|bring|give me|have|get|beli|mau|mahu|nak|pesan|hantar|minta|kirim|take|please).*(?:GOOD).*'), 'kedai'],
+      ['howcook', T('.*(?:what (?:do|does) .*(?:need|go)|ingredients?).* (?:FOOD).*'), 'nini limah'],
+      ['whatis', T('.*(?:what (?:is|are)|apa itu) (?:a |an |the )?(?:FOOD).*')],
+      ['order', T('.*(?:order|buy|need|want|send|bring|give me|have|get|beli|mau|mahu|nak|pesan|hantar|minta|kirim|take|please|sell).*(?:GOOD).*'), 'kedai'],
       ['order', T('(?:NUMB|\\d+) (?:GOOD).*'), 'kedai'],
       ['whatsell', T('.*(?:what (?:do|can|are|is|else).*(?:sell|have|buy|stock)|jual apa|apa ada|ada apa).*'), 'kedai'],
       ['foodwish', T(FOODWISH), 'limah'],
-      ['menu', T('.*(?:menu|what (?:do|can|are|is|else).*(?:sell|cook|cooking|have|eat|serve)|for (?:lunch|dinner)|jual apa|apa ada|ada apa|masak apa).*'), 'limah'],
       ['wheresellsbest', T('.*(?:sell|sells|popular|jual).*'), 'limah'],
+      ['menu', T('.*(?:menu|what (?:do|can|are|is|else).*(?:sell|cook|cooking|have|eat|serve)|for (?:lunch|dinner)|jual apa|apa ada|ada apa|masak apa).*'), 'limah'],
+      ['about', T('.*(?:tell me about|who built|how old is|what is|history of|do you know).* (?:SITE).*')],
       ['whopic', T('.*(?:(?:who|siapa) (?:is|are|was)?|tell me about|do you know|kenal|about) (?:the )?(?:FOLK).*')],
       ['where', T('.*(?:where (?:is|are|can|do|s)|where|how (?:do i|to) (?:get|go)|find|looking for|way to|take me to|show me|mana|arah|jalan ke|cari).* (?:FOLK|SITE).*|(?:FOLK|SITE) (?:where|mana|di mana).*')],
       ['whereyou', T('.*(?:where (?:are|r) you|mana kita|kita di ?mana|di ?mana kita|di ?mana kau|kau di ?mana|where do you live|your house|are you home|di rumah).*')],
       ['doing', T('.*(?:what (?:are|r) you (?:doing|up to)|what is up|sup|wassup|whats up|buat apa|apa (?:kana )?buat|sibuk|busy).*')],
-      ['howare', T('.*(?:how (?:are|r) (?:you|things)|how is (?:it going|life|everything|your day)|you (?:ok|good|well|fine)|apa khabar|apa kabar|apakhabar|khabar|sihat).*')],
+      ['howare', T('.*(?:how (?:are|r) (?:you|things)|how (?:is|was) (?:it going|life|everything|(?:your|the) (?:day|morning|week))|did you sleep|you (?:ok|good|well|fine)|apa khabar|apa kabar|apakhabar|khabar|sihat).*')],
       ['forecast', T('.*(?:tomorrow|esok|weekend|later|petang|tonight).*(?:rain|weather|hujan|cuaca|sunny|storm).*|.*(?:rain|weather|hujan|cuaca|sunny|storm).*(?:tomorrow|esok).*')],
       ['weather', T('.*(?:weather|rain|raining|rains|sunny|storm|hot today|cuaca|hujan|panas|ribut|umbrella).*')],
       ['hours', T('.*(?:(?:are|r|is) .*(?:open|closed)|opening hours|when (?:do|does) .*(?:open|close)|what time .*(?:open|close)|buka|tutup).*')],
       ['time', T('.*(?:what time|the time|pukul berapa|jam berapa|what day|hari apa).*')],
       ['bites', T('.*(?:what|which|where|when|how|apa|mana|any|ada|best|bait|umpan).*(?:fish|fishing|bite|bites|biting|ikan|memancing|mancing|siakap|catch).*|.*(?:fish|ikan) (?:apa|what|where|mana|now).*')],
       ['fishtalk', T('.*(?:fish|fishing|caught|ikan|memancing|siakap|catch).*')],
-      ['cook4me', T('.*(?:what (?:should|can|do) i (?:cook|eat|make)|masak apa|makan apa|(?:i am |so |very )?(?:hungry|starving)|lapar|something to eat).*')],
+      ['cook4me', T('.*(?:what (?:should|can|do) i (?:cook|eat|make)|masak apa|makan apa|what is for (?:breakfast|lunch|dinner|supper)|(?:i am |so |very )?(?:hungry|starving)|lapar|something to eat).*')],
       ['cat', T('.*(?:cats?|kitten|kucing|comot|meow).*')],
       ['foodwish', T(FOODWISH)],
       ['quiz', T('.*(?:quiz|question|test me|ask me|soalan|kuiz).*'), 'rina'],
@@ -127,14 +181,15 @@
       ['robot', T('.*(?:robot|bot|ai|real person|chatgpt|computer|human).*')],
       ['sorry', T('.*(?:sorry|maaf|apolog\\w*|my bad).*')],
       ['thanks', T('.*(?:thanks|thank|terima kasih|makasih|appreciate|kasih).*')],
-      ['love', T('.*(?:(?:i )?love (?:you|u|it)|miss you|rindu|sayang|you are (?:the best|great|nice|kind|awesome|amazing|cool|funny|beautiful)|best (?:grandma|cook)|good job|baik hati|terbaik).*')],
-      ['rude', T('.*(?:stupid|idiot|dumb|ugly|hate you|shut up|bodoh|bangang|buduh|liar|useless|go away|annoying|fat|loser).*')],
+      ['love', T('.*(?:(?:i )?love (?:you|u|it)|miss you|rindu|sayang|(?:your (?:food|cooking|shop|soto|sambal|tea) (?:is|was) .*(?:good|great|nice|best|delicious|amazing|yummy))|delicious|sedap|you are (?:the best|great|nice|kind|awesome|amazing|cool|funny|beautiful)|best (?:grandma|cook)|good job|baik hati|terbaik).*')],
+      ['rude', T('.*(?:stupid|idiot|dumb|ugly|hate you|shut up|bodoh|bangang|buduh|liar|suck|sucks|terrible|worst|useless|go away|annoying|fat|loser).*')],
       ['swear', T('.*(?:fuck\\w*|shit|bitch|asshole|damn|babi|pukimak|sial\\w*).*')],
+      ['coming', T('.*(?:(?:i am|we are) (?:coming|on my way|on the way)|on my way|i (?:will|shall) (?:be there|come|visit|stop by|drop by)|see you soon).*')],
       ['hello', T('(?:hi|hello|hey|hai|helo|yo|hiya|salam|assalamualaikum|waalaikumsalam|good (?:morning|afternoon|evening|day)|selamat (?:pagi|petang|tengahari|malam)|morning)(?: .*)?')],
-      ['bye', T('.*(?:bye|goodbye|good night|see you|selamat malam|jumpa lagi|later|got to go|ttyl).*')],
+      ['bye', T('.*(?:bye|goodbye|see you|selamat malam|jumpa lagi|see you later|talk later|got to go|ttyl).*')],
       ['haha', A('(?:(?:ha){2,}h?|(?:he){2,}|lol|lmao|rofl|xd|(?:ha )+)')],
       ['yes', A('(?:yes|ok|sure|alright|fine|boleh|baik|setuju|please|do it|go ahead|confirm|correct|deal|of course|great|perfect|jadi)')],
-      ['no', A('(?:no|not now|tidak|cancel|stop|never|tidak payah|batal|maybe later|wait|forget it)')],
+      ['no', A('(?:no|not (?:now|today|really|yet)|tidak|cancel|stop|never|tidak payah|batal|maybe later|wait|forget it)')],
       ['why', A('(?:why|kenapa|how come|mengapa)')],
       ['can', T('.*(?:what can (?:you|i)|what do you (?:sell|have)|help|tolong|how does this work|what do you do|apa boleh).*')],
       ['wow', A('(?:wow|really|seriously|cool|nice|omg|awesome|betul|iakah|yakah|interesting)')],
@@ -300,7 +355,11 @@
       for (const id in PEOPLE) for (const n of PEOPLE[id].split('|')) folk[n] = id;
       const all = (o) => Object.keys(o).filter(Boolean).sort((a, b) => b.length - a.length).map(esc).join('|'),
         dish = Object.keys(good).filter((n) => I()[good[n]].dish || I()[good[n]].hot),
-        swap = (re) => new RegExp(re.source.replace(/GOOD/g, all(good)).replace(/FOLK/g, all(folk)).replace(/SITE/g, all(site)).replace(/FOOD/g, dish.sort((a, b) => b.length - a.length).map(esc).join('|')).replace(/NUMB/g, Object.keys(NUM).join('|')));
+        F = LIFE.fish.FISH,
+        fish = { catfish: 'baung', prawn: 'udang', prawns: 'udang', snapper: 'merah', lobster: 'udang' };
+      for (const id in F) for (const n of [F[id].n, F[id].m]) fish[plain(n).trim()] = id;
+      this.fish = fish;
+      const swap = (re) => new RegExp(re.source.replace(/\bFISH\b/g, all(fish)).replace(/GOOD/g, `(?:${all(good)})s?`).replace(/FOLK/g, all(folk)).replace(/SITE/g, all(site)).replace(/FOOD/g, dish.sort((a, b) => b.length - a.length).map(esc).join('|')).replace(/NUMB/g, Object.keys(NUM).join('|')));
       this.good = good;
       this.site = site;
       this.folk = folk;
@@ -337,17 +396,18 @@
     // which things from the shop are named, and how many of each
     basket(s) {
       const l = [];
-      let t = s;
+      let t = s.replace(/ (?:no|not|without|but no|tanpa|instead of) (?:any |the |more )?[a-z]+(?= )/g, (m) => (/ (?:no|not) (?:problem|thanks|more|so|too|now|just|only)$/.test(m) ? m : ' | '));
       for (const n of Object.keys(this.good).sort((a, b) => b.length - a.length)) {
         for (;;) {
-          const m = new RegExp(` (?:(\\d+|${Object.keys(NUM).join('|')}) (?:of |more |packs? of |bottles? of |bags? of |cans? of |biji |bungkus |helai |ekor )?)?${n}s?(?: (\\d+))? `).exec(t);
+          const m = new RegExp(` (?:(\\d+|${Object.keys(NUM).join('|')}) (?:of |more |packs? of |bottles? of |bags? of |cans? of |biji |bungkus |helai |ekor )?)?${n}s?(?: (\\d+)(?= (?:and |dan |please |[|]|$)))? `).exec(t);
           if (!m) break;
           const k = m[1] || m[2],
             id = this.good[n],
             c = Math.max(1, Math.min(9, +k || NUM[k] || 1)),
+            most = +k > 9,
             o = l.find((q) => q.id == id);
-          o ? (o.n = Math.min(9, o.n + c)) : l.push({ id, n: c });
-          t = t.replace(m[0], ' | ');
+          o ? (o.n = Math.min(9, o.n + c)) : l.push(most ? { id, n: c, most } : { id, n: c });
+          t = t.replace(m[0], m[1] && m[2] ? ` | ${m[2]} ` : ' | ');
         }
       }
       return l;
@@ -364,7 +424,7 @@
         s = this.spell(raw);
       if (!raw.trim()) return ['blank', s];
       // a bare list for the shop is an order, whatever else the words could mean
-      if (who == 'kedai' && !/ (how|much|price|cost|berapa|harga|where|mana|cheap|deal) /.test(s)) {
+      if (who == 'kedai' && !/ (how|much|price|cost|berapa|harga|where|mana|cheap|deal|sell|you buy) /.test(s)) {
         const l = this.basket(s);
         if (l.length && s.trim().split(' ').length <= l.length * 3 + 1) return ['order', s];
       }
@@ -499,14 +559,20 @@
           const plate = this.basket(s);
           if (plate.length && plate.every((q) => LIFE.work.MENU.includes(q.id))) return this.reply(w, text, 'foodwish');
           const M = LIFE.market,
-            l = this.basket(s).filter((q) => I()[q.id].c);
+            l = this.basket(s)
+              .map((q) => (q.id == 'joran' ? { ...q, id: 'joran2' } : q)) // the old rod is grandfather's; the shop has the better one
+              .filter((q) => I()[q.id].c);
           if (!l.length) return `I don’t sell that, but the river might have it. What else?`;
-          for (const q of l) if (I()[q.id].one) q.n = 1;
+          const most = l.some((q) => q.most) ? 'Nine of a kind is all that fits in one box. ' : '';
+          for (const q of l) {
+            delete q.most;
+            if (I()[q.id].one) q.n = 1;
+          }
           const t = M.total(l),
             f = M.fee(l);
           if (SV.cash < t) return `${cap(M.words(l))}: that makes ${money(t)}. You have ${money(SV.cash)}. Sell me some fish first!`;
           this.ask(w, () => (M.order(l) ? `Packed! ${cap(M.words(l))}, on your landing at ${M.when(st.orders[st.orders.length - 1].at)}.` : 'Too many orders at once! Let the boat come back first.'));
-          return `${cap(M.words(l))}: ${money(t)}${f ? `, with ${money(f)} for the boat` : ', delivery is free'}. Shall I send it?`;
+          return `${most}${cap(M.words(l))}: ${money(t)}${f ? `, with ${money(f)} for the boat` : ', delivery is free'}. Shall I send it?`;
         }
         case 'usual':
           return this.call('kedai', 'Order the usual');
@@ -523,19 +589,22 @@
           c.item = d;
           if (menu) return w == 'limah' ? `${cap(low(d))} is ${money(W.price(d))}, fresh from the pan.` : `At the warung, ${low(d)} is ${money(W.price(d))}.`;
           if (w == 'limah' || !I()[d].c) return I()[d].v ? `People pay about ${money(LIFE.market.worth(d))} for ${low(d)} today.` : 'That has no price.';
-          if (w == 'kedai') this.ask(w, () => this.reply(w, `order ${low(d)}`));
+          const many = this.basket(s).find((q) => q.id == d)?.n || 1;
+          if (w == 'kedai') this.ask(w, () => this.reply(w, `order ${many} ${low(d)}`));
+          if (many > 1) return `${many} × ${low(d)}: ${money(LIFE.market.price(d) * many)}${w == 'kedai' ? '. Shall I send them?' : ' at Haji Salleh’s shop.'}`;
           return `${cap(low(d))} is ${money(LIFE.market.price(d))}${d == LIFE.market.deal() ? ', only today' : ''}${w == 'kedai' ? '. Shall I send one?' : ' at Haji Salleh’s shop.'}`;
         }
         case 'menu':
           return this.menu();
         // somebody wants to buy something from a person who doesn't deliver: say so, and who can help
+        case 'wherebuy':
         case 'foodwish': {
           const W = LIFE.work,
             l = this.basket(s),
             hot = l.filter((q) => W.MENU.includes(q.id)),
             shop = l.filter((q) => !hot.includes(q) && I()[q.id].c),
             many = (g) => g.map((q) => (q.n > 1 ? q.n + ' ' : '') + low(q.id)).join(' and '),
-            no = { kopi: l.length ? 'I drive people, not plates!' : 'Everybody tries that! The name is Kopi, the work is boats. No coffee on board.', limah: '', kedai: 'I sell what goes into it, not the dish.' }[w] ?? 'I don’t sell food, but I know who does.';
+            no = { kopi: l.length ? 'I drive people, not plates!' : 'Everybody tries that! The name is Kopi, the work is boats. No coffee on board.', limah: '', kedai: 'I sell what goes into it, not the dish.' }[w] ?? (l.some((q) => ['food', 'cook'].includes(I()[q.id].k)) ? 'I don’t sell food, but I know who does.' : 'Not from me!');
           if (l.length) c.item = (hot[0] || l[0]).id;
           if (hot.length) {
             const door = LIFE.places.door('warung'),
@@ -559,7 +628,7 @@
             d = Object.keys(D.DISH).filter((q) => this.basket(s).some((b) => b.id == q))[0],
             q = LIFE.home.RECIPES.find((r) => this.basket(s).some((b) => b.id == r.id));
           if (d && !D.knows(d)) return `${I()[d].m}? ${D.DISH[d].learn}.`;
-          if (d) return `${I()[d].m}: ${D.DISH[d].use.map((u) => D.name(u).toLowerCase()).join(', ')}. Then: ${D.DISH[d].steps.map((e) => e.t.toLowerCase()).join(', ')}. ${D.can(D.DISH[d].use) ? 'You have everything for it!' : `You’re missing ${D.DISH[d].use.filter((u) => !D.can([u])).map((u) => D.name(u).toLowerCase()).join(' and ')}.`}`;
+          if (d) return `${I()[d].m}: ${D.DISH[d].use.map((u) => D.name(u).toLowerCase()).join(', ')}. Then: ${D.DISH[d].steps.map((e) => e.t.charAt(0).toLowerCase() + e.t.slice(1)).join(', ')}. ${D.can(D.DISH[d].use) ? 'You have everything for it!' : `You’re missing ${D.DISH[d].use.filter((u) => !D.can([u])).map((u) => D.name(u).toLowerCase()).join(' and ')}.`}`;
           return q ? `Easy. You need ${q.use.map((u) => D.name(u).toLowerCase()).join(', ')}, and your stove.` : 'That one I don’t know. Ask Mak Limah.';
         }
         case 'cook4me': {
@@ -601,9 +670,161 @@
           return { nini: r ? 'Weaving, and listening to the river.' : 'Watching people go by. Better than television.', kopi: 'Waiting for passengers. They’re always five minutes away.', kedai: r ? 'Counting sardines. Now I have to start again.' : 'Looking at the river before I open the shop.', limah: r ? 'Cooking for eleven people with two hands.' : 'Choosing vegetables. Slowly. It annoys the seller.', daud: 'Fishing.', galeri: r ? 'Straightening pictures. They move at night, I swear.' : 'My lunch break. The best view is outside.', rina: 'Marking tests. Somebody wrote that ambuyat is a mountain.', bengkel: 'Hammering.', bank: 'Counting.' }[w];
         }
         // ---- the day
+        case 'repairinfo': {
+          const v = Math.round(SV.hull);
+          return v > 98 ? 'Nothing to repair on yours! It takes half an hour, and costs by the hole.' : `Yours is at ${v}%. I send somebody for ${money(LIFE.k.G.fixCost() + 200)}, and it takes half an hour. In a workshop it costs ${money(LIFE.k.G.fixCost())}. Write “fix my boat” if you want it.`;
+        }
+        case 'police':
+          return { nini: 'The police? What did you do! Drive slowly near the houses, and give everybody a life jacket.', kopi: 'They fine you for two things: fast near the houses, and passengers without a life jacket. Stop when they wave. Running makes it dearer.', bank: 'Fines go out of your wallet by themselves, never out of your savings.' }[w] || 'Go slowly near the houses, and give your passengers life jackets. Then the police only wave.';
+        case 'snapped':
+          return 'You pulled too hard. When the line turns red, let go. Let it swim. Then pull again. A fish gets tired, you don’t.';
+        case 'fishhour':
+          return 'Early or late. By day belanak and tilapia, after sunset the catfish. In the rain: siakap. Then I’m out, too.';
+        case 'interest':
+          return `Your savings grow by 1% every night, up to $5.00. You have ${money(st.sav)} there now.`;
+        case 'lostmoney':
+          return `Your wallet has ${money(SV.cash)}. Open the Bank app: under “In and out” you see where every cent went.`;
+        case 'catthings':
+          return `Cat food ${money(LIFE.market.price('makanan'))}, a ball ${money(LIFE.market.price('bola'))}, a bed ${money(LIFE.market.price('tilam'))}, and a cat tree for ${money(LIFE.market.price('menara'))}. Write me what it wishes for.`;
+        case 'ibuy': {
+          const b = LIFE.bag.list('bag').filter((q) => LIFE.market.worth(q.id, q.s)).sort((x, y) => LIFE.market.worth(y.id, y.s) - LIFE.market.worth(x.id, x.s))[0];
+          return `Of course I buy! Fish, and what you cook. In the Marketplace, under “Sell”.${b ? ` For your ${low(b.id)} I pay ${money(LIFE.market.worth(b.id, b.s))} today.` : ''}`;
+        }
+        case 'dockhelp':
+          return `${w == 'kopi' ? 'Thirty years, one rule: slowly. ' : ''}Point the bow at the middle of the jetty, let the lever go, and glide in. A small picture shows the last metres. When it turns green, tie up.`;
+        case 'iamlost':
+          return this.reply(w, 'where is home', 'where');
+        case 'clothes':
+          this.pin(LIFE.places.door('yayasan'));
+          return 'Yayasan has shirts and dresses, across the river. I put a pin on your map. You change at your wardrobe at home.';
+        case 'friends':
+          return 'Say hello every day, bring small gifts, and do somebody a favour. Everybody has something they love: ask them what they like.';
+        case 'feast':
+          return `${/ raya |eid/.test(s) ? 'Selamat Hari Raya! Maaf zahir dan batin.' : 'And the same to you!'} ${w == 'nini' ? 'Come and eat. There is cake.' : ''}`.trim();
+        case 'spelling': {
+          const q = s.trim().split(' ').filter((v) => v.length > 2 && !['how', 'you', 'the', 'spell', 'word', 'please', 'can', 'eja'].includes(v)).pop();
+          return q ? `${[...q].join(' - ').toUpperCase()}. Now you, without looking.` : 'Which word?';
+        }
+        case 'capital':
+          return / sultan /.test(s) ? 'His Majesty lives in the palace up the river. Its name is Istana Nurul Iman.' : 'Bandar Seri Begawan. You can see it from your boat!';
+        case 'maths':
+          return 'Maths doesn’t hate you back. Write me a sum, like 12 x 7 or 15% of 80, and I check it for you.';
+        case 'happy':
+          return { nini: 'I knew it! I tell the whole walkway.', daud: 'Hm! Good.', limah: 'Then we need cake.' }[w] || 'That is wonderful! Tell me everything.';
+        case 'part': {
+          const m = /(\d+(?:\.\d+)?) ?(?:%|percent) of (\d+(?:\.\d+)?)/.exec(s);
+          return `${w == 'rina' ? 'Correct answer:' : 'I count on my fingers, but:'} ${+((m[1] * m[2]) / 100).toFixed(3)}.`;
+        }
+        case 'whatis': {
+          const D = LIFE.dishes,
+            d = this.basket(s)[0]?.id;
+          return D.DISH[d]?.about ? `${D.DISH[d].about} ${w == 'limah' ? 'Mine is the best.' : 'You must try it!'}` : d ? `${cap(I()[d].m)} is ${low(d)}.` : 'Something good to eat.';
+        }
+        case 'about': {
+          const q = this.site[this.of(this.site, s)],
+            P = LIFE.k.places.find((e) => e.n == q.n);
+          this.pin(q);
+          return P ? `${P.t.split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.')} I put a pin on your map.` : `${q.n}? Go and see it! I put a pin on your map.`;
+        }
+        case 'cancelorder': {
+          const c0 = LIFE.market.cancel();
+          return c0 ? `Turned the boat round! ${money(c0)} is back in your wallet.` : st.parcel.length ? 'Too late, it’s on your landing already. Sell back what you don’t need, in the Marketplace.' : 'There is nothing to call off. You have no order with me.';
+        }
+        case 'cheapest': {
+          const M = LIFE.market,
+            l = M.goods.filter((q) => ['food', 'cook'].includes(q.k) && q.id != 'air').sort((a, b) => M.price(a.id) - M.price(b.id)).slice(0, 3);
+          this.ask(w, () => this.reply(w, `order ${low(l[0].id)}`));
+          return `The cheapest I have: ${l.map((q) => `${low(q.id)} for ${money(M.price(q.id))}`).join(', ')}. Shall I send the first one?`;
+        }
+        case 'credit':
+          return w == 'limah' ? 'Pay later, eat later!' : 'My grandfather wrote such things in a book. The river got the book. Cash, please!';
+        case 'loan':
+          return 'We don’t give loans. We only keep what you have, and pay 1% on it each night.';
+        case 'night':
+          return ms ? 'Selamat malam!' : { nini: 'Good night, sayang. Close the window if it rains.', daud: 'Hm. Good night. The catfish are awake now.', limah: 'Good night! Tomorrow there is soto.' }[w] || 'Good night! Sleep well.';
+        case 'potong':
+          return { nini: 'That boy! His mother is a friend of mine. She is ashamed, and proud, both.', kopi: 'Kapten Potong? He steals passengers, yours and mine. Be faster, or sound your horn beside him: they come back to you.' }[w] || 'He cuts in and takes other people’s passengers. Kopi can tell you more, but not politely.';
+        case 'livecat':
+          return `Cats are not for sale, they choose you! Strays sit near the jetties. Bring one a fish on two days, and it comes home with you.${w == 'kedai' ? ' Food, a bed and toys for it, those I have.' : ''}`;
+        case 'predator':
+          return { daud: 'Sharks? Not in here. A crocodile, sometimes, far up. It was here first.', nini: 'Never in front of my window, sayang. But don’t swim at night.' }[w] || 'Ask Pak Daud, he has met everything that swims.';
+        case 'thatfish': {
+          const f = LIFE.fish.FISH[this.fish[this.of(this.fish, s)]],
+            part = Math.min(3, st.h < 5 || st.h >= 20 ? 0 : st.h < 9 ? 1 : st.h < 17 ? 2 : 3),
+            now = f.odds[part] >= Math.max(...f.odds) * 0.6;
+          if (!f.v) return `${f.m}? Don’t eat it! It’s poisonous. Back into the water with it.`;
+          return `${f.m}, the ${f.n.toLowerCase()}? ${f.tip}. ${now ? 'Now is a good time.' : 'Not now. Wait for its hour.'}${f.w[1] > 1.5 ? ' Use bait, or it won’t look at you.' : ''}`;
+        }
+        case 'bait':
+          return `Shrimp. Haji Salleh has it for ${money(LIFE.market.price('umpan'))}. The big ones and the prawns take nothing else.`;
+        case 'bigfish':
+          return 'Big ones want bait. Look for dark shapes going round, cast in the middle. Grouper and snapper: only from a boat, out in open water. And let go when the line turns red.';
+        case 'howfish':
+          return LIFE.bag.have('joran') || LIFE.bag.have('joran2') ? 'Stand still at the water. Hold, swing, let go: that is the cast. Wait. When it bites, press at once. Reel, but let go when the line turns red.' : 'You need a rod first. Your grandfather’s is in your store room. Take it, then stand still at the water.';
+        case 'buyfish':
+          return 'Fish? Always. I pay 15% more than the shop. Bring it to me at the boat maker, by day.';
+        case 'ridefare':
+          return w == 'kopi' ? 'Three dollars a kilometre, never less than one fifty. For everybody the same. You take the same, I hope?' : 'A water taxi costs $3 a kilometre, and at least $1.50.';
+        case 'howmany':
+          return w == 'kopi' ? 'Four. Three, if one of them brings a refrigerator.' : / (?:live|lives|people|orang) /.test(s) ? this.reply(w, text, 'village') : 'Four fit in a water taxi.';
+        case 'partprice': {
+          const P = LIFE.k.PARTS,
+            has = (re) => re.test(s),
+            t = has(/ (?:boats?|perahu) /) ? 'boat' : has(/ (?:armou?r|tyres|steel) /) ? 'hull' : has(/ (?:keel|floats) /) ? 'keel' : has(/ (?:paint) /) ? 'paint' : has(/ (?:roof) /) ? 'roof' : has(/ (?:horn|flag|karaoke|glow) /) ? 'extra' : 'engine',
+            l = P[t].filter((q) => q.c);
+          return `${l.slice(0, 4).map((q) => `${q.n} ${money(q.c)}`).join(', ')}. Come to a floating workshop, or open the boat workshop in the main menu.`;
+        }
+        case 'paintboat':
+          return `Of course! Seven paints: ${LIFE.k.PARTS.paint.slice(1, 6).map((q) => q.n.toLowerCase()).join(', ')} … Open the boat workshop in the main menu and choose “Paint”. You see it on your boat before you pay.`;
+        case 'photopay':
+          return `${money(LIFE.photos.PAY)} for the first good picture of each sight. Ask me which ones I still need!`;
+        case 'needs': {
+          const l = V.F[w]?.like;
+          if (!l) return w == 'bank' ? 'Only your trust.' : 'Drive carefully. That is all we want.';
+          return `${pick(['Since you ask:', 'You are kind!', 'Well …'])} I never say no to ${I()[l[(st.day + (this.n = (this.n || 0) + 1)) % l.length]].m.toLowerCase()}.`;
+        }
+        case 'cooked': {
+          const d = this.basket(s).find((q) => I()[q.id].dish || I()[q.id].hot)?.id;
+          return d && LIFE.bag.have(d) ? `${cap(low(d))}? ${w == 'nini' ? 'And you write to me, instead of bringing it?' : 'Then bring me some!'} You have it with you, no?` : w == 'nini' ? 'You cooked! Now I can retire. Bring me a plate next time.' : 'Then bring me a plate next time!';
+        }
+        case 'learncook': {
+          const D = LIFE.dishes,
+            l = Object.keys(D.DISH).filter((q) => !D.DISH[q].craft),
+            next = l.find((q) => !D.knows(q)),
+            can = l.filter((q) => D.knows(q));
+          return `${can.length ? `You can cook ${can.map((q) => I()[q].m.toLowerCase()).slice(-3).join(', ')} already. ` : ''}${next ? `Next comes ${I()[next].m.toLowerCase()}. ${D.DISH[next].learn}.` : 'I have nothing left to teach you. Now you teach me!'}`;
+        }
+        case 'spicy':
+          return 'Is the river wet? But nasi katok I can make mild. If you ask nicely.';
+        case 'noMeat':
+          return / halal /.test(s) ? 'Everything here is halal, of course!' : 'Then make kuih at home: penyaram and selurut are only flour, sugar and coconut. In my warung, take the tea.';
+        case 'delivery':
+          return 'I cook, I don’t deliver. A dish has to hiss when it arrives! Come to the warung.';
+        case 'village':
+          return / how many /.test(s) ? '8,902 people lived over the water in 2021. In 1981 there were 28,000. And everybody knows your business.' : { galeri: 'Come and see it in the gallery! Our story starts in the 10th century. In 1521 a visitor counted 25,000 hearths, all built in the water.', nini: 'Older than anybody’s grandmother. My grandmother’s grandmother was born on these stilts.' }[w] || 'Hundreds of years, all on stilts. Cik Lina in the gallery knows the whole story.';
+        case 'raceme':
+          return `${w == 'kopi' ? 'With my back? Ask the young ones!' : 'Me? No, no.'} But there are real races: look for the flags on your small map, or choose “Race” in the main menu.`;
+        case 'newboat':
+          return `Ask the boat workshop! ${LIFE.k.PARTS.boat.slice(1).map((q) => `A ${q.n} costs ${money(q.c)}`).join(', a').replace(', aA ', ', a ')}, and engines start at ${money(LIFE.k.PARTS.engine[1].c)}. You find it in the main menu.`;
+        case 'coming':
+          return V.F[w] ? (V.in(w) ? `Good! I’m here until ${C.text(V.F[w].h[1])}.` : `Not now, it’s late. From ${C.text(V.F[w].h[0])} I’m here.`) : 'Good. We don’t run away.';
+        case 'theirfood':
+          return { nini: 'Ikan bakar, and too much rice. There is always a plate for you.', daud: 'Fish.', limah: 'Look at my menu!' }[w] || 'Whatever Mak Limah has today. She cooks for half the village.';
+        case 'hurtboat': {
+          const v = Math.round(SV.hull);
+          return `${{ nini: 'Are YOU all right? That is what counts.', kopi: 'Again? The jetty was there first, my friend.', daud: 'Boats mend. People too, slower.' }[w] || 'Oh no!'} ${v > 95 ? 'Your boat looks fine to me, though.' : `Your boat is at ${v}%. Write to the boat workshop: they send a boy with a hammer.`}`;
+        }
+        case 'boatok': {
+          const v = Math.round(SV.hull);
+          return v > 95 ? 'She floats, she shines. Nothing wrong with her!' : v > 60 ? `A few scratches, ${v}%. She’ll do.` : `Only ${v}% of her is still whole. Write to the boat workshop!`;
+        }
         case 'forecast':
         case 'weather': {
           if (k == 'forecast' && !/ (tonight|petang|later) /.test(s)) return LIFE.people.calls('nini')[0].go();
+          if (/ (?:when|bila) /.test(s) && !C.KIND[C.kind()].wet) {
+            const l = [0, 1, 2, 3, 4].flatMap((d) => C.forecast(st.day + d).map((q, i) => [d, i, q])).find(([d, i, q]) => (d || i > ((st.h / 6) | 0)) && C.KIND[q].wet);
+            return !l ? 'Not in the next days, says the radio.' : `${['Today', 'Tomorrow'][l[0]] || `In ${l[0]} days`}, in the ${C.PARTS[l[1]].toLowerCase()}${l[2] == 'storm' ? '. A storm, even!' : '.'}`;
+          }
           const p = Math.min(3, (st.h / 6) | 0),
             f = C.forecast(st.day),
             next = f.findIndex((q, i) => i > p && C.KIND[q].wet),
@@ -614,7 +835,7 @@
           const id = { kedai: 'kedai', limah: 'warung', galeri: 'galeri', nini: 'nini' }[w],
             q = Object.keys(LIFE.places.LIST).find((k) => s.includes(` ${k} `) || (k == 'yayasan' && / (mall|yayasan) /.test(s)) || (k == 'galeri' && / gallery /.test(s)) || (k == 'kedai' && / shop /.test(s))) || id,
             L = q && LIFE.places.LIST[q];
-          return !L ? 'The shops open in the morning and close in the evening. The signs on the doors say when.' : `${L.n} is open from ${C.text(L.h[0])} to ${C.text(L.h[1])}. ${LIFE.places.open(q) ? 'So yes, now.' : 'Not at this hour.'}`;
+          return w == 'bengkel' && !L ? 'Always open. Boats don’t break by the clock.' : !L ? 'The shops open in the morning and close in the evening. The signs on the doors say when.' : `${L.n} is open from ${C.text(L.h[0])} to ${C.text(L.h[1])}. ${LIFE.places.open(q) ? 'So yes, now.' : 'Not at this hour.'}`;
         }
         case 'time':
           return `It’s ${C.text()}, day ${st.day} of your new life.`;
@@ -627,7 +848,7 @@
           const b = LIFE.fish.book(),
             l = Object.keys(b).sort((x, y) => b[y][1] - b[x][1]),
             F = LIFE.fish.FISH;
-          return !l.length ? (w == 'daud' ? 'Catch one first. Then we talk.' : 'Have you caught one yet? Your grandfather’s rod is in the store room.') : w == 'daud' ? `Your best is a ${F[l[0]].m.toLowerCase()} of ${b[l[0]][1].toFixed(1)} kilos. ${b[l[0]][1] > 3 ? 'Hm! Respect.' : 'There are bigger ones.'}` : `${LIFE.fish.kinds()} kinds so far, I hear! The ${F[l[0]].n.toLowerCase()} must have been something.`;
+          return !l.length ? (w == 'daud' ? 'Catch one first. Then we talk.' : (/ (?:caught|got) /.test(s) && / (?:fish|ikan) /.test(s) ? 'Did you? Then show it to me next time! ' : 'Have you caught one yet? ') + 'Your grandfather’s rod is in the store room.') : w == 'daud' ? `Your best is a ${F[l[0]].m.toLowerCase()} of ${b[l[0]][1].toFixed(1)} kilos. ${b[l[0]][1] > 3 ? 'Hm! Respect.' : 'There are bigger ones.'}` : `${LIFE.fish.kinds()} kinds so far, I hear! The ${F[l[0]].n.toLowerCase()} must have been something.`;
         }
         case 'cat':
           return st.cats.length ? `${pick([`Give ${st.cats[0].n} a pat from me.`, `How is ${st.cats[0].n}?`])} ${LIFE.cats.mood(st.cats[0])}` : w == 'nini' ? 'There’s a ginger one near your landing. Bring it fish on two days, and it stays.' : 'You should get one! Strays sit near the jetties. Fish helps.';

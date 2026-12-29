@@ -118,7 +118,7 @@
           null,
           this.apps.map((a) => {
             const n = a.badge?.() || 0;
-            return h('button', { 'data-key': a.id, 'aria-label': n ? `${a.n}, ${n} new` : null, onclick: () => (a.tap ? a.tap() : this.go(a.id)) }, h('span', { style: `--c:${a.c}`, html: a.i + (n ? `<em>${n}</em>` : '') }), a.n);
+            return h('button', { 'data-key': a.id, onclick: () => (a.tap ? a.tap() : this.go(a.id)) }, h('span', { style: `--c:${a.c}`, html: a.i + (n ? `<em aria-hidden="true">${n}</em>` : '') }), a.n, n ? h('span.vh', null, `, ${n} new`) : null);
           }),
         ),
       ].filter(Boolean);

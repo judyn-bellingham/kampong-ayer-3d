@@ -51,10 +51,20 @@
     when(at) {
       return LIFE.clock.text(at % 24) + (Math.floor(at / 24) > LIFE.save.s.day ? ' tomorrow' : '');
     },
+    // the last order comes back into the shop. The trip of the boat is not paid back. Returns the money, in cents
+    cancel() {
+      const s = LIFE.save.s,
+        o = s.orders.pop();
+      if (!o) return 0;
+      const c = o.c || this.sum(o.l);
+      LIFE.bank.get(c, 'Marketplace, order called off');
+      LIFE.k.save();
+      return c;
+    },
     order(l) {
       const s = LIFE.save.s;
       if (!l.length || s.orders.length > 4 || !LIFE.bank.pay(this.total(l), 'Marketplace')) return false;
-      s.orders.push({ at: this.due(), l });
+      s.orders.push({ at: this.due(), l, c: this.sum(l) });
       s.last = l.map((q) => ({ ...q }));
       LIFE.emit('ordered');
       LIFE.k.save();

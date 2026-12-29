@@ -57,7 +57,7 @@
         orders: list(s.orders)
           .filter((q) => q && q.at > 0)
           .slice(0, 6)
-          .map((q) => ({ at: +q.at, l: parcel(q.l) })),
+          .map((q) => ({ at: +q.at, l: parcel(q.l), c: num(q.c, 0, 1e7, 0) })),
         parcel: parcel(s.parcel),
         last: parcel(s.last), // the basket of the last order, for "the usual"
         msgs: list(s.msgs)
