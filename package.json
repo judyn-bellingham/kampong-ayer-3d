@@ -1,13 +1,13 @@
 {
   "name": "kampong-ayer-3d",
-  "version": "23.0.0",
+  "version": "24.0.0",
   "private": true,
   "description": "An interactive 3D Kampong Ayer and a comic water taxi game",
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",
     "offline": "node tools/build-offline.mjs",
-    "lint": "eslint app.js && html-validate index.html"
+    "lint": "eslint app.js life && html-validate index.html"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

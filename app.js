@@ -2187,6 +2187,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         run += d;
       }
     });
+    LIFE.ground.walkways(seg);
     const put = (q, o, v = 0, h = 0) => {
       const [a, b, d, y1, y2, ux, uz] = q;
       o.position.set((a[0] + b[0]) / 2 - uz * v, (y1 + y2) / 2 + h, (a[1] + b[1]) / 2 + ux * v);
@@ -2199,30 +2200,28 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       o.scale.set(l + (seg[k].rail ? 0.25 : 1.2), 0.3, 2.5);
       return '#d8ccb8';
     });
-    const rs = seg.filter((s, i) => s.rail || i % 5 < 2),
+    const rs = LIFE.ground.rails(seg.filter((s, i) => s.rail || i % 5 < 2)), // [piece, side]
       pale = mat(0xd9d1c0);
-    for (const s of [-1, 1])
-      for (const h of [0.55, 1])
-        inst(
-          box,
-          pale,
-          rs.length,
-          (k, o) => {
-            const l = put(rs[k], o, s * 1.2, h);
-            o.scale.set(l, 0.08, 0.08);
-          },
-          small && h < 1 ? { cast: false, mir: 1, near: 300 } : { cast: false, mir: 1 },
-        );
+    for (const h of [0.55, 1])
+      inst(
+        box,
+        pale,
+        rs.length,
+        (k, o) => {
+          const l = put(rs[k][0], o, rs[k][1] * 1.2, h);
+          o.scale.set(l, 0.08, 0.08);
+        },
+        small && h < 1 ? { cast: false, mir: 1, near: 300 } : { cast: false, mir: 1 },
+      );
     const rp = [];
-    rs.forEach((q) => {
+    rs.forEach(([q, s]) => {
       const m = Math.max(1, Math.round(q[2] / 2.5));
       for (let i = 0; i <= m; i++)
-        for (const s of [-1, 1])
-          rp.push([
-            q[0][0] + (q[5] * q[2] * i) / m - q[6] * 1.2 * s,
-            q[3] + ((q[4] - q[3]) * i) / m + 0.55,
-            q[0][1] + (q[6] * q[2] * i) / m + q[5] * 1.2 * s,
-          ]);
+        rp.push([
+          q[0][0] + (q[5] * q[2] * i) / m - q[6] * 1.2 * s,
+          q[3] + ((q[4] - q[3]) * i) / m + 0.55,
+          q[0][1] + (q[6] * q[2] * i) / m + q[5] * 1.2 * s,
+        ]);
     });
     inst(
       box,
@@ -2434,6 +2433,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       p.z = z;
       const ox = -Math.sin(a) * p.o,
         oz = Math.cos(a) * p.o;
+      p.wx = x + ox;
+      p.wz = z + oz;
       O.position.set(
         x + ox,
         DECK + 0.16 + lift0(x, z) + Math.abs(Math.sin(t * 5 + p.k)) * 0.05 + (p.j > 0 ? Math.abs(Math.sin(p.j * 9)) * 0.4 : 0),
@@ -11514,7 +11515,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   }
   function place() {
     if (G.on) {
-      G.cam1();
+      LIFE.camera.frame(TT.dt || 0.016);
       TT.mix(G.dt || 0.016);
       return;
     }
@@ -11563,7 +11564,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     if (!p) return;
     const dx = e.clientX - p[0],
       dy = e.clientY - p[1];
-    if (G.on) G.look -= dx * 0.005;
+    if (G.on && LIFE.out) LIFE.input.look(dx, dy);
+    else if (G.on) G.look -= dx * 0.005;
     else if (ride >= 0) {
       const b = boats[ride];
       b.look = (b.look || 0) - dx * 0.005;
@@ -13514,6 +13516,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         q.fillRect(-k[2] / 6, -k[3] / 6, k[2] / 3, k[3] / 3);
         q.restore();
       }
+      LIFE.house.map(q);
       q.strokeStyle = '#4a4d4d';
       q.lineWidth = 6;
       q.beginPath();
@@ -13899,13 +13902,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           if (v && !was[i]) f();
           was[i] = v;
         };
-      once(2, () => G.horn());
+      once(2, () => (LIFE.interact.now ? LIFE.interact.use() : G.horn())); // X ties up when a jetty is in reach
       once(3, () => G.act());
       once(9, () => G.pause(true));
       G.padUp = b(7) || b(0);
       return { up: G.padUp, down: b(6) || b(1), x: Math.abs(x) > 0.12 ? x : 0, left: b(14), right: b(15), full: b(5) };
     },
     setView() {
+      if (LIFE.out) return LIFE.camera.next();
       G.view = ((G.view || 0) + 1) % 3;
       store('ka-view', G.view);
       G.pickSide();
@@ -13931,7 +13935,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.law(dt, t);
       if (G.paused) return;
       if (G.dk) G.dock(dt);
-      const pad = G.gamepad(),
+      LIFE.step(dt, t);
+      const pad = LIFE.out ? null : G.gamepad(),
         K = G.busy()
           ? NOK
           : pad
@@ -14308,8 +14313,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       if (G.pass) G.pass.t += dt;
       const s = G.near(),
         q = G.gap(s);
+      const mine = !G.busy() && G.on && LIFE.docking.near(dt, v);
       if (!G.race && !G.tour && !G.auto && !SV.help) {
-        if (!G.busy() && !G.wet().length && G.on) G.moor(dt, s, v);
+        if (!mine && !G.busy() && !G.wet().length && G.on) G.moor(dt, s, v);
       } else if (!G.race && q < s.R && !G.busy() && !G.wet().length) {
         if (v < 7) {
           if (G.tour) return G.arrive();
@@ -14351,7 +14357,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         G.osc.frequency.value = f;
         G.osc2.frequency.value = f / 2;
         G.flt.frequency.value = 150 + G.rpm * 0.11;
-        G.vol.gain.value = G.mute ? 0 : 0.014 + (G.rpm / 5500) * 0.04;
+        G.vol.gain.value = G.mute || LIFE.out ? 0 : 0.014 + (G.rpm / 5500) * 0.04; // engine off while ashore
         G.hiss.gain.value = G.mute ? 0 : Math.min(0.05, v * 0.0013);
       }
     },
@@ -14475,10 +14481,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         : G.race
           ? `To ${G.goal[0].n} · ${Math.round(G.far / 10) * 10} m`
           : `Pick up at ${G.aim().n} · ${Math.round(G.far / 10) * 10} m`;
-      G.mz += ((G.side < 10 ? 0.62 : 0.2) - G.mz) * (1 - Math.pow(0.96, (G.dt || 0.016) * 60));
+      G.mz += ((LIFE.out ? 1.15 : G.side < 10 ? 0.62 : 0.2) - G.mz) * (1 - Math.pow(0.96, (G.dt || 0.016) * 60));
       G.mT = (G.mT || 0) + (G.dt || 0.016);
       G.mNow = G.mT > 0.045;
       G.hud2();
+      if (LIFE.out) G.gl = LIFE.hudline();
       G.moorCard();
       goalPut(G.gl);
       if (!G.mNow) return;
@@ -14486,8 +14493,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       const c = $('mini'),
         q = (G.mq ??= c.getContext('2d')),
         w = c.width,
-        bx = G.x / M + OX,
-        by = G.z / M + OY;
+        me = LIFE.at || G,
+        bx = me.x / M + OX,
+        by = me.z / M + OY;
       const z = G.mz;
       q.setTransform(1, 0, 0, 1, 0, 0);
       q.fillStyle = '#8fb4b8';
@@ -14495,7 +14503,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       q.setTransform(z * 3, 0, 0, z * 3, w / 2 - bx * z, w / 2 - by * z);
       q.drawImage(G.mini, 0, 0);
       q.setTransform(1, 0, 0, 1, w / 2, w / 2);
-      if (G.route.length) {
+      if (G.route.length && !LIFE.out) {
         q.beginPath();
         q.moveTo(0, 0);
         for (const p of G.route) q.lineTo((p[0] / M + OX - bx) * z, (p[1] / M + OY - by) * z);
@@ -14520,7 +14528,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         q.strokeStyle = '#12302f';
         q.stroke();
       }
-      q.rotate(-G.a);
+      q.rotate(-me.a);
       q.beginPath();
       q.moveTo(13, 0);
       q.lineTo(-9, 8);
@@ -14553,6 +14561,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.paused = v;
       G.keys = {};
       G.hush();
+      LIFE.input.paused(v);
       if (!v) G.ac?.resume();
       if (v)
         G.card(
@@ -14572,6 +14581,18 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                 cv.focus();
               },
             ],
+            ...(LIFE.out
+              ? [
+                  [
+                    'Go back to the boat',
+                    () => {
+                      G.pause(false);
+                      TT.dip(() => LIFE.docking.recall());
+                      cv.focus();
+                    },
+                  ],
+                ]
+              : []),
             ...(G.race
               ? [
                   [
@@ -15321,7 +15342,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     trail: [],
     hull: 100,
     busy() {
-      return !!(G.dk || G.wk || G.halt || (G.race && G.race.t < 0));
+      return !!(G.dk || G.wk || G.halt || LIFE.out || LIFE.docking.busy || (G.race && G.race.t < 0));
     },
     crew() {
       return G.pass ? G.pass.crew : [];
@@ -15390,6 +15411,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.ppl0 = [G.skp];
     },
     reset() {
+      LIFE.reset();
       PH.clear();
       TX.reset();
       for (const p of G.ppl) p.root.removeFromParent();
@@ -17166,9 +17188,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     dots2(q, W) {
       const wet = G.wet(),
         z = G.mz / M,
+        me = LIFE.at || G,
         dot = (x, y, col, r) => {
-          let u = (x - G.x) * z,
-            v = (y - G.z) * z;
+          let u = (x - me.x) * z,
+            v = (y - me.z) * z;
           const m = Math.max(Math.abs(u), Math.abs(v)),
             L = W / 2 - 12;
           if (m > L) {
@@ -17190,10 +17213,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         for (const d of TX.all) {
           if (d.st == 'off') continue;
           const P = d === TX.pot;
-          if (P || Math.max(Math.abs(d.x - G.x), Math.abs(d.z - G.z)) * z < W / 2 - 12)
+          if (P || Math.max(Math.abs(d.x - me.x), Math.abs(d.z - me.z)) * z < W / 2 - 12)
             dot(d.x, d.z, d.col, P ? 9 + 2 * Math.sin(G.clock * 7) : 6);
         }
       if (G.cop.k != 'off') dot(G.cop.x, G.cop.z, '#2459c9', 7);
+      if (!G.race && !G.tour) LIFE.house.pin(dot, q, G);
       if (!G.race) {
         const s = G.nearShop();
         dot(s.x, s.z, G.hull < 60 ? '#cb3927' : '#d9851c', 10);
@@ -20626,6 +20650,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     };
     const key = (e, v) => {
       if (!G.on || !e.key || (v && (e.ctrlKey || e.metaKey || e.altKey))) return;
+      if (LIFE.input.key(e, v)) return;
       const k = K[e.key] || K[e.key.toLowerCase()];
       if (k && !G.paused && !G.auto) {
         G.keys[k] = v;
@@ -21201,6 +21226,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
     // what to do next, in one short line
     moorTip(M) {
+      const own = M.s.life && LIFE.docking.tip(M);
+      if (own) return own;
       const f = M.f,
         L = Math.abs(f.l),
         m = (v) => (v < 1.5 ? 'a little' : `${Math.round(v)} m`);
@@ -21395,6 +21422,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
       for (const x of [-4, -1.4, 1.2]) for (const s of [1, -1]) L.push([box, '#fff', x, 0, s * 0.42, 1.3, 0.01, 0.24, 0, s * 0.62, 0]);
       const g = fuse(L);
+      G.ringShape = () => g;
       for (const s of G.stops) {
         if (s.only) continue;
         const b = G.berth(s);
@@ -21893,11 +21921,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.fitBoat();
       G.nameIt();
     },
-    play() {
+    // home: begin at your own house, on foot, instead of in the boat
+    play(home) {
       const F = TT.pose();
       TT.at = 1;
       G.start(false);
       TT.at = 0;
+      if (home) return LIFE.docking.startHome();
       if (!calm) {
         TT.M = F;
         TT.m = 0;
@@ -21982,6 +22012,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             'Drive a water taxi through Brunei’s village on the water.',
             [
               ...(SV.has ? [['Continue', () => TT.play(), { sub: `${SV.name || NAME0}, ${money(SV.cash)}` }]] : []),
+              ['Village life', () => TT.dip(() => TT.play(1)), { sub: 'Start at your own stilt house' }],
               ['New game', () => TT.go('new')],
               ...(any > 1 ? [['Saved games', () => TT.go('load')]] : []),
               ['Race', () => TT.go('race')],
@@ -22706,7 +22737,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     },
     // ---- the first trip, one step at a time
     coach(dt) {
-      const on = !SV.met && !G.tour && !G.race && !G.timed && !G.auto && !G.shop && TT.m >= 1;
+      const on = !SV.met && !G.tour && !G.race && !G.timed && !G.auto && !G.shop && !LIFE.out && TT.m >= 1;
       cls('coach', 'on', on && !G.wk && G.cop.k != 'stop' && !G.halt);
       if (!on) return;
       const C = (G.co ??= { i: 0, a: 0, la: G.a }),
@@ -22750,7 +22781,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     shT = 0,
     shP = new T.Vector3(1e9, 0, 0);
   function shadow(now) {
-    const r = G.on && !G.cine ? 190 : ride >= 0 ? 260 : Math.min(1300, Math.max(120, V.d * 0.95)),
+    const r = G.on && !G.cine ? (LIFE.out ? 90 : 190) : ride >= 0 ? 260 : Math.min(1300, Math.max(120, V.d * 0.95)),
       u = sun.userData,
       c = sun.shadow.camera;
     if (!(dirty || shP.distanceTo(q.set(V.x, 0, V.z)) > r * (G.on && Math.abs(G.sp1) > 20 ? 0.26 : 0.12)) || now - shT < QL[lv].s) return;
@@ -22825,6 +22856,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       if (V.d < 2400 || ride >= 0) moveLife(dt, t);
     }
     TT.tick(dt, t);
+    LIFE.tick(dt, t);
     offset(dt);
     place();
     cam.updateMatrixWorld();
@@ -22838,7 +22870,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     cable.material.opacity = Math.min(0.7, Math.max(0, 1 - (ride >= 0 ? 100 : V.d) / 520));
     cable.visible = cable.material.opacity > 0.03;
     shadow(now);
-    if (G.on) G.hud();
+    if (G.on) {
+      G.hud();
+      LIFE.hud();
+    }
     sky.material.uniforms.t.value = calm ? 0 : t;
     sky.position.copy(cam.position);
     for (const [o, m] of nearBy) {
@@ -22856,7 +22891,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       const b = boats[19].g,
         v = b.position.distanceTo(cam.position) < 260;
       for (const o of b.fine) o.visible = v;
-      if (G.on && G.skp.root.visible) b.fine[b.fine.length - 1].visible = false;
+      if (G.on && (G.skp.root.visible || LIFE.out)) b.fine[b.fine.length - 1].visible = false;
       b.motor.visible = v;
     }
     if (G.on)
@@ -23027,7 +23062,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         // which shapes: anything solid that never changes its corners. Biggest first
         const by = new Map(),
           skip = new Set();
-        G.set.traverse((o) => skip.add(o));
+        for (const g of [G.set, LIFE.group, ...LIFE.house.movers()]) g.traverse((o) => skip.add(o));
         for (const m of hideInMirror) skip.add(m);
         sc.traverse((m) => {
           const g = m.geometry,
@@ -23385,10 +23420,65 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       await step1(0.32);
       navgrid();
       await step1(0.42);
+      LIFE.use({
+        T,
+        MAP,
+        SV,
+        TT,
+        G,
+        M,
+        X,
+        Z,
+        OX,
+        OY,
+        DECK,
+        TIP,
+        POST,
+        V,
+        sc,
+        cam,
+        cv,
+        $,
+        txt,
+        cls,
+        stored,
+        store,
+        calm,
+        narrow,
+        touchy,
+        hAt,
+        waveH,
+        ringAt,
+        blockAt,
+        kit,
+        add,
+        fuse,
+        painted,
+        mat,
+        tex,
+        glow,
+        prism: prism(),
+        box,
+        cyl,
+        ball,
+        tileT,
+        nzU,
+        hideInMirror,
+        FOLK,
+        mkP,
+        pose,
+        houses: houseAt,
+        jetties: shelterAt,
+        walkers: () => walkers,
+        night: () => night,
+        redraw: () => (dirty = 1),
+      });
+      LIFE.plan();
       walks();
       city();
       await step1(0.5, 'Painting the mosques…');
       landmarks();
+      LIFE.build();
       await step1(0.76, 'Tuning the engines…');
       fleet();
       particles();
@@ -23407,6 +23497,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       await step1(0.86);
       G.init();
       G.init2();
+      LIFE.ready();
       thrifty();
       slim();
       await step1(0.93, 'Nearly there…');

@@ -3,7 +3,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const at = (p) => new URL('../' + p, import.meta.url);
 let page = await readFile(at('index.html'), 'utf8');
-for (const file of ['three.min.js', 'map-data.js', 'app.js']) {
+const life = [...page.matchAll(/<script src="(life\/[\w-]+\.js)"><\/script>/g)].map((m) => m[1]);
+for (const file of ['three.min.js', 'map-data.js', ...life, 'app.js']) {
   const tag = `<script src="${file}"></script>`;
   const code = await readFile(at(file), 'utf8');
   if (page.split(tag).length !== 2) throw new Error(`Expected one tag for ${file}`);

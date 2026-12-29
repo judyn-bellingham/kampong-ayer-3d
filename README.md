@@ -14,6 +14,8 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - Share the river with other taxi drivers: Nini Nitro, Abang Kopi and Si Ayam Turbo pick people up all day. Kapten Potong steals the passengers you were heading for. Beat him there, or catch him and win them back. Settings can send him on holiday.
 - Passengers leave star reviews, and each saved game keeps its rating.
 - Race three rivals on four courses for prize money.
+- Village life: you have your own stilt house, Rumah Kitani, across the river from the city. Tie up at its landing, walk up the steps, and go through the front door into the living room, kitchen, bedroom, bathroom and storage room. There is no loading screen.
+- Step ashore at 54 public jetties and explore the walkways on foot. Walk, run, jump, swim, and climb back out or into your boat.
 
 ## Run it
 
@@ -54,6 +56,19 @@ To put it online with GitHub Pages: Settings, Pages, deploy from the `main` bran
 | Camera | C | View | |
 | Pause, carry on | P or Escape | Pause | Start (pause only) |
 | Sound | M | Mute | |
+| Tie up and step ashore, doors, back into the boat | E | The blue button that appears | X |
+
+On foot:
+
+| | Laptop | Phone | Game controller |
+|---|---|---|---|
+| Walk | W, A, S, D or the arrow keys | Left stick | Left stick |
+| Run | Shift | Push the stick all the way | Right trigger |
+| Jump | Space | Round button | A |
+| Look around | Click once, then move the mouse. Escape lets go | Drag anywhere else | Right stick |
+| Camera distance | C or the mouse wheel | | Y |
+
+You can tie up when nobody is in your boat, waiting at that jetty or in the water, and no shift, tour or race is on. Lost on foot? Pause, then Go back to the boat.
 
 Pause, then Settings, switches a phone back to Go, Back and arrow buttons. In menus: arrow keys and Enter, Escape to go back; on a controller, the stick or D-pad, A and B.
 
@@ -63,6 +78,14 @@ Pause, then Settings, switches a phone back to Go, Back and arrow buttons. In me
 |---|---|
 | `index.html` | The page, its styles and all the text around the picture |
 | `app.js` | The 3D village, the boat, the passengers and the police |
+| `life/core.js` | Starts the parts below and passes them what they need from `app.js` |
+| `life/ground.js` | What can be walked on and what stops you: walkways, platforms, stairs, walls, railings |
+| `life/input.js` | Keys, mouse, touch stick and game controller while on foot |
+| `life/interaction.js` | The E button: picks the closest thing you can use |
+| `life/house.js` | Your house: building, rooms, furniture, doors, lamps |
+| `life/player.js` | Walking, running, jumping, swimming, climbing, and how the figure moves |
+| `life/docking.js` | Tying up, and the steps between boat and shore |
+| `life/camera.js` | The camera behind the player |
 | `map-data.js` | Houses, walkways, trees and ground heights |
 | `three.min.js` | three.js r160, the 3D library |
 | `jolt.js` | Jolt Physics, cut down to what the game uses. Loaded when you start driving |
@@ -72,6 +95,8 @@ Pause, then Settings, switches a phone back to Go, Back and arrow buttons. In me
 | `manifest.webmanifest`, `icon-*.png` | Let phones install the game as a full-screen app |
 | `tools/` | A local server, the one-file builder, and `tools/jolt`, which makes `jolt.js` |
 | `AUDIT.md` | Bugs and speed problems found, and what was done about each |
+
+The `life/` files are plain scripts and load before `app.js`. A new one needs a script tag in `index.html`; the one-file builder finds it there.
 
 `npm install` then `npm run lint` checks the code and the page.
 

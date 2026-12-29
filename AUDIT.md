@@ -153,9 +153,27 @@ Phones.
 - New battery saver, and the screen stays awake while driving where the browser allows it.
 - Not tested on a real phone.
 
+## Added in version 24
+
+Life on foot, phase 1.
+
+- A person you can walk with, a house to live in, and the way between boat and shore. The code is in `life/`, in eight files; `app.js` got small hooks and lost nothing.
+- Boat game compared before and after with the same scripted tests: driving, two fares, the whole tour, a race, the workshop with saved games, postcards and visits, and a police chase. All six gave exactly the same results.
+- Tying up at home from three crooked starts: the boat slid at most 0.27 m a frame and ended exactly at its berth. Going ashore moves the figure at most 0.21 m a frame, so nothing jumps.
+- All 54 public jetties with something to step on were tried: tied up, stepped ashore, walked up to the walkway or bank. The other six stops are open bank or city quays and are for passengers only.
+- 520 random moves with 56 jumps, in and around the house: never through a wall, never fell through a floor. Landing on furniture can touch its side for a single frame.
+- Found while testing: people on a gangway could block it for good, so they now step aside; houses and verandas that overlap a walkway on the map barred it, so their walls now leave it open, and you may brush through a corner there.
+- Four low footbridges cross other walkways with about 1.5 m of room. You can't walk under those.
+- Checked from a sub-folder, as on GitHub Pages, and as the one-file version, with real key presses and mouse. Phone controls and a save from an old version were tested in an emulated phone, not on a real one.
+- Cost: driving draws as much as before. The house adds 10 to 85 draw calls out of about 470 to 600 when you stand at home.
+- Saved games are unchanged. Village life starts from the current saved game, and money and boat are shared.
+
 ## Known and not fixed
 
-- `app.js` is one file of about 23,000 lines. Splitting it into modules would make it easier to work on.
+- Furniture is only solid so far. Bed, stove, refrigerator, wardrobe, sofa and light switches come with phase 2.
+- The river banks and city streets can be walked on where the ground is dry, but only buildings, the gallery and your house have walls there. Mosques and other landmarks can be walked through.
+
+- `app.js` is still one file of about 23,000 lines. New parts go into `life/`.
 - It uses the last three.js release that ships as a plain script. Moving to modules would allow upgrades.
 - Textures still take about 132 MB of graphics memory. Smaller tree and roof pictures would help old phones most.
 - There are no automated tests in this repository yet. The ones used here depend on the test machine.
