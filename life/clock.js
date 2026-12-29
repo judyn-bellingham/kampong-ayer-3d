@@ -159,9 +159,9 @@
         this.last = hour();
       } else this.grey = g;
       if (this.wet > 0.8 && !calm && (this.bolt = (this.bolt ?? 9) - dt) < 0) {
-        this.bolt = 14 + Math.random() * 26;
+        this.bolt = 14 + LIFE.rnd() * 26;
         this.flash = 1;
-        this.boom = 0.7 + Math.random() * 2.2;
+        this.boom = 0.7 + LIFE.rnd() * 2.2;
       }
       if (this.boom > 0 && (this.boom -= dt) <= 0) LIFE.k.G.noise(2.6, 110, 0.34);
     },
@@ -197,7 +197,7 @@
       // each drop is a thin strip that always shows its flat side
       g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
       g.setIndex([0, 1, 2, 0, 2, 3]);
-      g.setAttribute('q', new T.InstancedBufferAttribute(Float32Array.from({ length: n * 3 }, Math.random), 3));
+      g.setAttribute('q', new T.InstancedBufferAttribute(Float32Array.from({ length: n * 3 }, LIFE.rnd), 3));
       const m = (this.rain = new T.Mesh(
         g,
         new T.ShaderMaterial({
@@ -238,8 +238,8 @@ p+=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*position.x*max(.005,
         if (!G.paused && (this.drip = (this.drip || 0) - dt) < 0) {
           this.drip = 0.5;
           const p = LIFE.at || G,
-            a = Math.random() * 6.3,
-            r = 4 + Math.random() * 12;
+            a = LIFE.rnd() * 6.3,
+            r = 4 + LIFE.rnd() * 12;
           LIFE.k.ringAt(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, 0.03);
         }
       }
@@ -259,7 +259,7 @@ p+=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*position.x*max(.005,
           b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate),
           d = b.getChannelData(0),
           s = c.createBufferSource();
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        for (let i = 0; i < d.length; i++) d[i] = LIFE.rnd() * 2 - 1;
         s.buffer = b;
         s.loop = true;
         this.flt = c.createBiquadFilter();

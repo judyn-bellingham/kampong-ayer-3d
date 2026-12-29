@@ -20,7 +20,7 @@
         LIFE.ui.close();
         if (same) return;
       }
-      if (G.paused || G.cine || G.busy() != LIFE.out || (LIFE.out && (LIFE.mode != 'foot' || P.job || P.st == 'swim'))) return;
+      if (G.paused || G.cine || G.busy() != LIFE.out || (LIFE.out && (LIFE.mode != 'foot' || P.job || P.st == 'swim')) || LIFE.knack.on) return;
       if (G.race || G.tour) return;
       this.open = name;
       this.sel = null;
@@ -52,7 +52,7 @@
     draw() {
       const { $ } = LIFE.k,
         n = this.open,
-        t = { bag: 'Your bag', fridge: 'Refrigerator', shelf: 'Store room shelf', stove: 'Stove', wardrobe: 'Wardrobe', bed: 'Your bed' }[n];
+        t = { bag: 'Your bag', fridge: 'Refrigerator', shelf: 'Store room shelf', stove: 'Stove', grill: 'Charcoal grill', wardrobe: 'Wardrobe', bed: 'Your bed' }[n];
       $('pant').textContent = t;
       $('pan').dataset.k = n;
       const act = document.activeElement?.dataset?.key;
@@ -86,7 +86,7 @@
                   this.sel = { where, q };
                   this.draw();
                 },
-                html: LIFE.bag.pic(q.id) + (q.n > 1 ? `<b>${q.n}</b>` : ''),
+                html: LIFE.bag.pic(q.id) + (q.s ? LIFE.knack.stars(q.s) : '') + (q.n > 1 ? `<b>${q.n}</b>` : ''),
               },
             );
           }),
@@ -131,10 +131,23 @@
                 LIFE.bag.eat(s.where, q);
               },
             },
-            ['air', 'tehsusu', 'kelapa'].includes(q.id) ? 'Drink' : 'Eat',
+            LIFE.bag.wet(q.id) ? 'Drink' : 'Eat',
           ),
         );
-      if (this.open == 'bag' && it.k != 'food' && it.k != 'bin') A.push(null);
+      if (this.open == 'bag' && (q.id == 'joran' || q.id == 'joran2'))
+        A.push(
+          h(
+            'button.hot',
+            {
+              'data-key': 'fish',
+              onclick: () => {
+                LIFE.ui.close();
+                LIFE.fishing.can ? LIFE.fishing.start() : LIFE.k.G.say('Stand still beside the water first', 2.5);
+              },
+            },
+            'Go fishing',
+          ),
+        );
       if (this.open == 'bag' || it.k == 'bin')
         A.push(
           h(
@@ -153,16 +166,18 @@
         );
       const info =
         it.k == 'food'
-          ? `Gives ${it.en} energy.`
+          ? `Gives ${LIFE.bag.gives(q)} energy.${q.s == 3 ? ' Energy lasts longer afterwards.' : ''}`
           : it.k == 'cook'
-            ? 'For cooking.'
+            ? it.v ? `For cooking, or to sell for ${LIFE.k.money(LIFE.market.worth(q.id))}.` : 'For cooking.'
             : it.k == 'home'
               ? 'Opens by itself when it rains.'
+              : it.k == 'gear'
+                ? { umpan: 'For the hook, and for the crab pot.', joran: 'Stand still beside the water to use it.', joran2: 'A stronger line, and longer casts.' }[q.id]
               : it.k == 'wear'
                 ? 'Open your wardrobe to hang it up and put it on.'
                 : 'Not even the chickens want it.';
       const keep = d == null ? '' : d == Infinity ? ' Stays fresh in here.' : d <= 1 ? ' Goes off tonight.' : ` Goes off in ${d} days, unless it’s in the refrigerator.`;
-      return h('div.about', null, h('span.pic', { html: LIFE.bag.pic(q.id) }), h('p', null, h('b', null, it.n), h('i', { lang: 'ms' }, it.m), h('small', null, info + keep)), h('div.acts', null, A));
+      return h('div.about', null, h('span.pic', { html: LIFE.bag.pic(q.id) }), h('p', null, h('b', null, it.n.replace(/,.*/, '')), it.m != it.n ? h('i', { lang: 'ms' }, it.m) : null, h('small', null, info + keep)), h('div.acts', null, A));
     },
     bag() {
       return [this.grid('bag'), this.about()];
@@ -172,12 +187,39 @@
     },
 
     // ---- stove
-    stove() {
-      const H = LIFE.home;
+    grill() {
+      return this.stove(1);
+    },
+    stove(out) {
+      const H = LIFE.home,
+        D = LIFE.dishes;
       return h(
         'div.rows',
         null,
-        H.RECIPES.map((r) => {
+        out ? null : h('h3', null, 'Bruneian dishes'),
+        Object.keys(D.DISH)
+          .filter((id) => (D.DISH[id].at == 'grill') == !!out)
+          .map((id) => {
+            const it = I()[id],
+              d = D.DISH[id],
+              know = D.knows(id),
+              ok = know && D.can(d.use);
+            return h(
+              'button.row' + (ok ? '' : '.poor'),
+              {
+                disabled: !ok,
+                onclick: () => {
+                  LIFE.ui.close();
+                  LIFE.cooking.begin(id);
+                },
+              },
+              h('span.pic' + (know ? '' : '.dark'), { html: LIFE.bag.pic(id) }),
+              h('span.txt', null, h('b', null, it.n, d.makes ? ` × ${d.makes}` : ''), h('small', null, know ? d.use.map((u) => h('em' + (D.can([u]) ? '.ok' : ''), { html: D.can([u]) ? ICON.tick : ICON.no }, D.name(u))) : d.learn)),
+              know ? h('span.gain', { html: ICON.bolt }, `+${it.en}`) : null,
+            );
+          }),
+        out ? null : h('h3', null, 'Quick and simple'),
+        (out ? [] : H.RECIPES).map((r) => {
           const it = I()[r.id],
             ok = H.can(r);
           return h(
@@ -197,7 +239,7 @@
               h(
                 'small',
                 null,
-                r.use.map((id) => h('em' + (LIFE.bag.have(id) ? '.ok' : ''), { html: LIFE.bag.have(id) ? ICON.tick : ICON.no }, I()[id].n)),
+                r.use.map((id) => h('em' + (D.can([id]) ? '.ok' : ''), { html: D.can([id]) ? ICON.tick : ICON.no }, D.name(id))),
               ),
             ),
             h('span.gain', { html: ICON.bolt }, `+${it.en}`),

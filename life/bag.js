@@ -45,9 +45,10 @@
   for (const id in ITEMS) ITEMS[id].id = id;
 
   LIFE.add('bag', {
+    draw: { P, L, O, bowl, rice }, // for the pictures of things that other files add
     ITEMS,
     MAX: 9, // most in one stack
-    CAP: { bag: 12, fridge: 16, shelf: 20 },
+    CAP: { bag: 18, fridge: 18, shelf: 24 },
     NAME: { bag: 'Your bag', fridge: 'Refrigerator', shelf: 'Store room shelf' },
 
     pic: (id) => `<svg viewBox="0 0 40 40" aria-hidden="true">${ITEMS[id].i}</svg>`,
@@ -61,26 +62,27 @@
     have(id) {
       return this.count('bag', id) + this.count('fridge', id) + this.count('shelf', id);
     },
-    room(where, id, d = LIFE.save.s.day) {
+    // st: how well a dish came out, 1 to 3 stars, or 0
+    room(where, id, d = LIFE.save.s.day, st = 0) {
       const l = this.list(where),
         max = ITEMS[id].one ? 1 : this.MAX;
       let n = (this.CAP[where] - l.length) * max;
-      for (const q of l) if (q.id == id && q.d == d) n += max - q.n;
+      for (const q of l) if (q.id == id && q.d == d && (q.s || 0) == st) n += max - q.n;
       return n;
     },
     // put things in; returns how many did not fit
-    add(where, id, n = 1, d = LIFE.save.s.day) {
+    add(where, id, n = 1, d = LIFE.save.s.day, st = 0) {
       const l = this.list(where),
         max = ITEMS[id].one ? 1 : this.MAX;
       for (const q of l)
-        if (n && q.id == id && q.d == d && q.n < max) {
+        if (n && q.id == id && q.d == d && (q.s || 0) == st && q.n < max) {
           const k = Math.min(n, max - q.n);
           q.n += k;
           n -= k;
         }
       while (n > 0 && l.length < this.CAP[where]) {
         const k = Math.min(n, max);
-        l.push({ id, n: k, d });
+        l.push(st ? { id, n: k, d, s: st } : { id, n: k, d });
         n -= k;
       }
       LIFE.save.soon();
@@ -106,7 +108,7 @@
     },
     move(from, to, q, n = q.n) {
       const k = Math.min(n, q.n),
-        left = this.add(to, q.id, k, q.d),
+        left = this.add(to, q.id, k, q.d, q.s || 0),
         went = k - left;
       if (went) this.take(from, q, went);
       if (went && to == 'fridge') LIFE.emit('chilled', q.id);
@@ -140,6 +142,9 @@
       });
     },
 
+    wet: (id) => ['air', 'tehsusu', 'kelapa'].includes(id), // to drink
+    // energy in one of these: a dish that came out well gives more
+    gives: (q) => Math.round((ITEMS[q.id].en || 0) * [1, 0.8, 1, 1.25][q.s || 0]),
     eat(where, q) {
       const I = ITEMS[q.id],
         P = LIFE.player,
@@ -147,7 +152,8 @@
       if (I.k != 'food' || P.job) return;
       this.take(where, q, 1);
       const go = () => {
-        const n = LIFE.energy.add(I.en);
+        const n = LIFE.energy.add(this.gives(q));
+        if (q.s == 3) LIFE.energy.feed(5);
         G.ding([520, 660], 0.05);
         G.say(n > 0 ? `${I.n}: +${n} energy` : `${I.n}. You were not even hungry`, 2.4);
         LIFE.emit('ate', q.id);

@@ -475,6 +475,8 @@
     // from the pause menu, for a player who is lost: straight back to the tiller
     recall() {
       const P = LIFE.player;
+      LIFE.fishing.stop(1);
+      LIFE.cooking.stop();
       this.due = null;
       this.st = null;
       this.tied = null;

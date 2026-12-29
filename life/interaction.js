@@ -23,7 +23,7 @@
     },
     step() {
       let best = null;
-      if (LIFE.mode == 'foot' && !LIFE.player.job && !['sit', 'lie'].includes(LIFE.player.st) && !LIFE.ui.still) {
+      if (LIFE.mode == 'foot' && !LIFE.player.job && !['sit', 'lie'].includes(LIFE.player.st) && !LIFE.ui.still && !LIFE.knack.on) {
         const p = LIFE.player,
           fx = Math.cos(p.a),
           fz = -Math.sin(p.a);
@@ -61,7 +61,7 @@
     },
     show() {
       const { $, txt } = LIFE.k,
-        o = LIFE.k.G.paused || LIFE.ui.still || LIFE.photos.on ? null : this.now,
+        o = LIFE.k.G.paused || LIFE.ui.still || LIFE.photos.on || LIFE.knack.on ? null : this.now,
         s = o ? o.label() : '';
       if (this.shown !== !!s) $('use').hidden = !(this.shown = !!s);
       if (s) txt('usel', s);

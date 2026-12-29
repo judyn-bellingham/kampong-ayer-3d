@@ -17,7 +17,9 @@
     all = (name, ...a) => {
       for (const s of systems) s[name]?.(...a);
     };
+  const dice = Math.random;
   window.LIFE = {
+    rnd: () => dice(), // chance in the life part, apart from the boat game's own
     k: null, // what app.js shares
     // who has the controls: 'boat' (at the helm), 'foot' (walking or swimming), 'ashore' and 'aboard' (on the way between them)
     mode: 'boat',
@@ -63,6 +65,7 @@
         r = h.room(P.x, P.z),
         d = Math.hypot(P.x - G.x, P.z - G.z),
         name = { living: 'Living room', bedroom: 'Bedroom', hall: 'Hall', bathroom: 'Bathroom', storage: 'Store room', kitchen: 'Kitchen', veranda: 'Veranda' }[r];
+      if (this.mode == 'deck') return 'Fishing from the boat';
       if (this.mode != 'foot') return this.mode == 'aboard' ? 'Going aboard' : 'Going ashore';
       if (P.st == 'swim') return 'Swimming · find steps, a jetty or your boat';
       const pin = this.route.line();

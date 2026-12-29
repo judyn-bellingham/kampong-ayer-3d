@@ -13922,7 +13922,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         G.padUp = false;
         return null;
       }
-      if (LIFE.ui.pad(p)) return null; // the phone is open
+      if (LIFE.knack.pad(p) || LIFE.ui.pad(p)) return null; // the phone is open
       const b = (i) => p.buttons[i]?.value > 0.3,
         x = p.axes[0] || 0,
         was = (G.pb ??= {}),
@@ -23503,6 +23503,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         walkers: () => walkers,
         night: () => night,
         redraw: () => (dirty = 1),
+        room,
         setTime,
         hour: () => hour,
         save,

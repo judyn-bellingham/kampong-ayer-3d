@@ -16,7 +16,10 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - Race three rivals on four courses for prize money.
 - Village life: you have your own stilt house, Rumah Kitani, across the river from the city. Tie up at its landing, walk up the steps, and go through the front door into the living room, kitchen, bedroom, bathroom and storage room. There is no loading screen.
 - Live in it: cook on the stove, keep food in the refrigerator, sleep in the bed, watch television, take a bucket bath, change clothes at the wardrobe, switch each lamp on and off, and sit on every sofa, chair and bench.
-- A phone in your pocket with nine apps: Maps shows the way on foot through the walkways, the Marketplace delivers to your landing by boat, Cik Lina at the gallery buys photos you take with the Camera, and there are Messages, a Bank with savings, Weather, Contacts, Tasks and Settings.
+- Go fishing from your platform, any jetty or your boat: cast, wait for the float to go under, strike in time, and reel without snapping the line. Eleven kinds, from belanak to siakap, each with its own hours and places. Look for dark shapes that circle near the surface.
+- Cook eight Bruneian dishes, among them ambuyat, nasi katok, ikan bakar, soto, penyaram and selurut. Each is a few small games of timing, rhythm and memory, and earns up to three stars.
+- Gather food: water and pick four plants, lower a crab pot from the landing, dry fish in the sun before the rain comes, and scoop coconuts out of the river.
+- A phone in your pocket with ten apps: Maps shows the way on foot through the walkways, the Notebook keeps your catches and recipes, the Marketplace delivers to your landing by boat, Cik Lina at the gallery buys photos you take with the Camera, and there are Messages, a Bank with savings, Weather, Contacts, Tasks and Settings.
 - Days pass, one minute for each second you play, with sun, clouds, rain and thunderstorms. The forecast on the phone is what really comes.
 - A bag, a refrigerator and a shelf for food, ingredients, clothes and an umbrella. Fresh food goes off unless it is kept cold. Running and swimming cost energy; food, a seat and sleep bring it back.
 - Step ashore at 54 public jetties and explore the walkways on foot. Walk, run, jump, swim, and climb back out or into your boat.
@@ -73,6 +76,7 @@ On foot:
 | Camera distance | C or the mouse wheel | | Y |
 | Phone | T | Phone button beside the small map | Up on the D-pad |
 | Bag | B | Bag button beside the small map | Down on the D-pad |
+| Fishing and cooking games | E, Space or the left mouse button. Escape stops | The big yellow button | A. B stops |
 
 With the phone open you can keep walking or driving with W, A, S, D. The arrow keys and Enter, or the D-pad and A, choose things on it. Escape or B goes back.
 
@@ -91,12 +95,16 @@ Pause, then Settings, switches a phone back to Go, Back and arrow buttons. In me
 | `life/clock.js`, `life/energy.js` | Time of day, weather, rain; and the player's energy |
 | `life/bag.js`, `life/wardrobe.js` | Everything that can be owned: food, ingredients, things, clothes |
 | `life/home.js` | Bed, refrigerator, stove, seats, television, lamps and water in the house |
+| `life/fish.js`, `life/fishing.js` | What lives in the river; casting, waiting, striking, reeling |
+| `life/dishes.js`, `life/cooking.js` | Ingredients and recipes; the cooking games |
+| `life/garden.js` | Plants, crab pot, drying rack, grill, floating coconuts |
+| `life/knack.js` | The one button that fishing and cooking are played with |
 | `life/market.js`, `life/bank.js` | The shop and its deliveries; the list of payments and the savings |
 | `life/people.js`, `life/tasks.js` | Contacts, messages and calls; small jobs with a reward |
 | `life/route.js` | Pins, and the search for a way on foot |
 | `life/photos.js` | Taking, keeping and selling pictures |
 | `life/ui.js`, `life/panel.js` | Opening one screen at a time, keys and controllers; the panels of the house |
-| `life/phone.js`, `life/maps.js`, `life/apps.js` | The phone, the map, and the other eight apps |
+| `life/phone.js`, `life/maps.js`, `life/notes.js`, `life/apps.js` | The phone, the map, the notebook, and the other apps |
 | `life/life.css` | How all of that looks |
 | `life/ground.js` | What can be walked on and what stops you: walkways, platforms, stairs, walls, railings |
 | `life/input.js` | Keys, mouse, touch stick and game controller while on foot |

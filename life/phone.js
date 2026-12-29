@@ -14,7 +14,7 @@
     get can() {
       const { G } = LIFE.k,
         P = LIFE.player;
-      return G.on && !G.paused && !G.cine && !G.race && !G.tour && !G.timed && !G.wk && G.cop.k != 'stop' && (LIFE.mode == 'boat' || (LIFE.mode == 'foot' && !P.job && P.st != 'swim'));
+      return G.on && !G.paused && !G.cine && !G.race && !G.tour && !G.timed && !G.wk && G.cop.k != 'stop' && !LIFE.knack.on && (LIFE.mode == 'boat' || (LIFE.mode == 'foot' && !P.job && P.st != 'swim'));
     },
     toggle() {
       if (LIFE.ui.open == 'phone') return LIFE.ui.close();

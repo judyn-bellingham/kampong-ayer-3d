@@ -20,7 +20,7 @@
           list(l)
             .filter((q) => q && I[q.id] && q.n >= 1)
             .slice(0, cap)
-            .map((q) => ({ id: q.id, n: Math.min(LIFE.bag.MAX, q.n | 0), d: num(q.d, 0, 1e6, 1) })),
+            .map((q) => ({ id: q.id, n: Math.min(LIFE.bag.MAX, q.n | 0), d: num(q.d, 0, 1e6, 1), ...(q.s >= 1 && q.s <= 3 ? { s: q.s | 0 } : null) })),
         flags = (o, l) => Object.fromEntries(Object.keys(obj(o)).filter((k) => !l || l.includes(k)).slice(0, 80).map((k) => [k, o[k] ? 1 : 0])),
         parcel = (l) =>
           list(l)
@@ -68,6 +68,12 @@
         sent: flags(s.sent), // sights already sent to the gallery
         did: flags(s.did), // things that happen once
         bath: num(s.bath, 0, 1e9, 0),
+        fed: num(s.fed, 0, 1e9, 0), // until then a good meal keeps the player going
+        fish: {}, // caught so far: { id: [how many, the heaviest] }
+        know: flags(s.know, Object.keys(LIFE.dishes.DISH)), // recipes learned
+        pots: [0, 1, 2, 3].map((i) => ({ g: num(list(s.pots)[i]?.g, 0, 3, i % 2 ? 3 : 1) | 0, w: num(list(s.pots)[i]?.w, 0, 1e6, 0) })), // the plants outside: how grown, and the day of the last water
+        trap: num(s.trap, 0, 1e9, 0), // when the crab pot went down
+        rack: s.rack && I[s.rack.id]?.fish ? { id: s.rack.id, n: num(s.rack.n, 1, 9, 1) | 0, sun: num(s.rack.sun, 0, 99, 0), wet: num(s.rack.wet, 0, 99, 0) } : null,
         set: {
           run: obj(s.set).run === 0 ? 0 : 1,
           rain: obj(s.set).rain === 0 ? 0 : 1,
@@ -77,6 +83,7 @@
         pin: s.pin && Number.isFinite(s.pin.x) && Number.isFinite(s.pin.z) ? { x: s.pin.x, z: s.pin.z, n: text(s.pin.n, 60) } : null,
       };
       for (const k in obj(s.tasks)) if (LIFE.tasks.LIST[k]) d.tasks[k] = { p: num(s.tasks[k]?.p, 0, 1e6, 0), done: s.tasks[k]?.done ? 1 : 0 };
+      for (const k in obj(s.fish)) if (LIFE.fish.FISH[k]) d.fish[k] = [num(s.fish[k]?.[0], 1, 1e6, 1) | 0, num(s.fish[k]?.[1], 0, 99, 0)];
       const q = s.daily;
       if (q && LIFE.tasks.DAILY[q.k]) d.daily = { k: q.k, day: num(q.day, 0, 1e6, 0), p: num(q.p, 0, 1e6, 0), done: q.done ? 1 : 0, x: text(q.x, 60) };
       return d;

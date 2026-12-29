@@ -27,7 +27,7 @@
         I = this;
       // a click on the picture holds the mouse, so that moving it looks around; Esc lets go
       cv.addEventListener('pointerdown', (e) => {
-        if (LIFE.mode == 'foot' && !LIFE.ui.open && e.pointerType == 'mouse' && e.button == 0) I.hold();
+        if (LIFE.mode == 'foot' && !LIFE.ui.open && !LIFE.knack.on?.pick && e.pointerType == 'mouse' && e.button == 0) I.hold();
       });
       document.addEventListener('mousemove', (e) => {
         if (document.pointerLockElement === cv) I.look(e.movementX, e.movementY);
@@ -185,7 +185,7 @@
       } catch (_) {
         this.noPad = 1;
       }
-      if (!p || LIFE.ui.pad(p)) return null;
+      if (!p || LIFE.knack.pad(p) || LIFE.ui.pad(p)) return null;
       const b = (i) => p.buttons[i]?.value > 0.3,
         was = (this.pb ??= {}),
         once = (i, f) => {

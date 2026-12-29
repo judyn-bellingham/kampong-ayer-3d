@@ -51,13 +51,19 @@
       LIFE.k.save();
       return true;
     },
-    // half the shop's price for something from the bag
-    worth: (id) => Math.floor(LIFE.bag.ITEMS[id].c / 10) * 5,
+    // fish and dishes have their own price, and stars count; for anything else it is half of what the shop asks
+    worth(id, st = 0) {
+      const it = LIFE.bag.ITEMS[id];
+      return it.v ? Math.round((it.v * [1, 0.75, 1, 1.35][st]) / 5) * 5 : Math.floor((it.c || 0) / 10) * 5;
+    },
     sell(q) {
-      const c = this.worth(q.id);
+      const c = this.worth(q.id, q.s),
+        it = LIFE.bag.ITEMS[q.id];
       if (!c || !LIFE.bag.take('bag', q, 1)) return;
-      LIFE.bank.get(c, `Sold: ${LIFE.bag.ITEMS[q.id].n}`);
+      LIFE.bank.get(c, `Sold: ${it.n.replace(/,.*/, '')}`);
       LIFE.k.G.ding([660, 880], 0.05);
+      if (it.hot || it.dish) LIFE.emit('soldfood', 1);
+      if (it.fish || q.id == 'udang' || q.id == 'ketam' || q.id == 'masin') LIFE.emit('soldfish', 1);
     },
 
     build() {

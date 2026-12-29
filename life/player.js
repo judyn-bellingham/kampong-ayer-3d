@@ -207,7 +207,7 @@
     },
 
     jump() {
-      if (LIFE.mode != 'foot' || LIFE.k.G.paused || this.way || this.job || LIFE.ui.still || LIFE.photos.on) return;
+      if (LIFE.mode != 'foot' || LIFE.k.G.paused || this.way || this.job || LIFE.ui.still || LIFE.photos.on || LIFE.knack.on) return;
       if (this.st == 'sit') return this.rise();
       if (this.st != 'ground') return;
       this.st = 'air';
@@ -252,7 +252,7 @@
           I = { ...I, run: false };
         }
       }
-      if (this.job) wx = wz = 0;
+      if (this.job || LIFE.knack.on) wx = wz = 0;
       this.asked = Math.hypot(wx, wz) > 0.1;
       if (this.job) this.working(dt);
       if (LIFE.mode != 'foot') return;
@@ -623,6 +623,17 @@
       this.low = (this.low || 0) + (low - (this.low || 0)) * k(20);
       this.draw();
     },
+    // on the deck of the boat, where walking about is not possible
+    standing(dt, t) {
+      LIFE.k.pose(this.p, { l0: 0.06, l1: -0.06, s0: -0.05, s1: -0.05, a0: 0.05, a1: 0.05, o0: 0.1, o1: 0.1, sd: Math.sin(t * 1.3) * 0.012, m: 0.012, ...this.hands(t) }, Math.min(1, dt * 12));
+      this.carry(t);
+    },
+    walking(dt, v) {
+      this.w += dt * v * 3.6;
+      const s = Math.sin(this.w),
+        c = Math.cos(this.w);
+      LIFE.k.pose(this.p, { l0: s * 0.6, l1: -s * 0.6, s0: -0.05 - Math.max(0, c) * 0.9, s1: -0.05 - Math.max(0, -c) * 0.9, a0: -s * 0.4, a1: s * 0.4, o0: 0.3, o1: 0.3, ln: -0.05 }, Math.min(1, dt * 14));
+    },
     // what the arms do besides walking: working, holding the phone, holding the umbrella
     hands(t) {
       const J = this.job;
@@ -634,14 +645,21 @@
           case 'drink':
             return { a0: 1.75 + Math.max(0, Math.sin(u * 5)) * 0.55, o0: -0.35, a1: 0.9, o1: -0.2, hd: -0.05, m: 0.012 + Math.max(0, -Math.sin(u * 5)) * 0.03 };
           case 'cook':
+            if (J.sub == 'tap') return { a0: 1.15 + (LIFE.knack.held ? 0.05 : 0.5), o0: 0, a1: 0.95, o1: 0.05, ln: -0.14, hd: -0.12 };
+            if (J.sub == 'flip' || J.sub == 'hold') return { a0: 1.2 + Math.sin(u * 2) * 0.05, o0: 0.1, a1: 0.35, o1: 0.35, ln: -0.1, hd: -0.14 };
             return { a0: 1.25 + s * 0.12, o0: 0.05 + Math.cos(u * 6) * 0.16, a1: 0.95, o1: 0.1, ln: -0.12, hd: -0.12 };
           case 'bath':
             return { a0: u % 0.85 < 0.4 ? 0.8 : 2.9, a1: 0.3, o0: 0.1, ln: u % 0.85 < 0.4 ? -0.4 : -0.05, l0: 0, l1: 0 };
+          case 'water':
+            return { a0: 1.1 + Math.sin(u * 3) * 0.08, o0: 0.05, a1: 0.2, ln: -0.18, hd: -0.12 };
+          case 'pick':
+            return { a0: 1.2 + s * 0.2, a1: 1.1 - s * 0.2, o0: -0.05, o1: -0.05, ln: -0.38, l0: 0.2, l1: -0.1, hd: -0.05 };
           case 'lift':
             return u < 0.5 ? { ln: -0.85, a0: 1.1, a1: 1.1, l0: 0.5, l1: 0.5, s0: -0.9, s1: -0.9, o0: 0, o1: 0 } : { a0: 1.15, a1: 1.15, o0: -0.05, o1: -0.05 };
         }
         return null;
       }
+      if (LIFE.fishing.on) return LIFE.fishing.pose(t);
       if (LIFE.photos.on?.self) return { a0: 1.42, o0: 0.34, hd: 0.06, m: 0.009, ht: 0 };
       if (this.wet1) return { a0: 0.95, o0: -0.12, ...(LIFE.ui.open == 'phone' ? { a1: 1.25, o1: -0.25, hd: -0.18 } : null) };
       if (LIFE.ui.open == 'phone') return { a0: 1.2, o0: -0.28, hd: -0.2, ht: 0.05, ...(Math.sin(t * 2.2) > 0.4 ? { a1: 0.95, o1: -0.35 } : null) };
@@ -652,11 +670,11 @@
       const J = this.job,
         I = J?.item,
         n = J
-          ? { eat: ['air', 'tehsusu', 'kelapa'].includes(I) ? 'cup' : LIFE.bag.ITEMS[I]?.hot ? 'plate' : 'food', drink: 'cup', cook: 'spoon', bath: 'cup', lift: J.t > 0.5 ? 'box' : '' }[J.k]
+          ? { eat: LIFE.bag.wet(I) ? 'cup' : LIFE.bag.ITEMS[I]?.hot ? 'plate' : 'food', drink: 'cup', cook: 'spoon', bath: 'cup', water: 'cup', lift: J.t > 0.5 ? 'box' : '' }[J.k]
           : LIFE.ui.open == 'phone' && LIFE.mode == 'foot' && !this.wet1
             ? 'phone'
             : '';
-      this.wet1 = LIFE.clock.out && (this.st == 'ground' || this.st == 'air' || this.st == 'sit') && LIFE.bag.count('bag', 'payung') > 0;
+      this.wet1 = LIFE.clock.out && !LIFE.knack.on && (this.st == 'ground' || this.st == 'air' || this.st == 'sit') && LIFE.bag.count('bag', 'payung') > 0;
       this.brolly.visible = !!this.wet1;
       if (n === this.had) return;
       this.had = n;
@@ -686,7 +704,7 @@
       const { G } = LIFE.k,
         wood = !!this.floor?.d;
       if (this.wade > 0.05) G.noise(0.16, 800, 0.03);
-      else G.noise(wood ? 0.055 : 0.07, wood ? 300 + Math.random() * 160 : 900, (wood ? 0.055 : 0.016) * (0.7 + 0.6 * r));
+      else G.noise(wood ? 0.055 : 0.07, wood ? 300 + LIFE.rnd() * 160 : 900, (wood ? 0.055 : 0.016) * (0.7 + 0.6 * r));
       if (this.wade > 0.05) LIFE.k.ringAt(this.x, this.z, 0.04);
     },
     // where the camera looks: the head, wherever the figure is

@@ -72,6 +72,7 @@
     key(e, down) {
       const { G } = LIFE.k;
       if (G.cine || e.ctrlKey || e.metaKey || e.altKey) return false;
+      if (LIFE.knack.key(e, down)) return true;
       const once = down && !e.repeat;
       if (e.code == 'KeyT') {
         if (once) LIFE.phone.toggle();
@@ -190,7 +191,7 @@
     },
     // leaving the boat, a chase, a tour: nothing stays open
     mode(m) {
-      if (this.open && m != 'foot') this.close();
+      if (this.open && m != 'foot' && m != 'deck') this.close();
     },
     reset() {
       if (LIFE.k.$ && this.open) this.close();

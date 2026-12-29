@@ -183,9 +183,21 @@ Life on foot, phase 2: the phone, the household and the inventory.
 - Cost: about 0.2 ms of script for each frame on the test machine. Looking for a long way on foot takes up to 5 ms a frame for a few seconds.
 - Checked from a sub-folder, as on GitHub Pages, and as one offline file, with a real mouse, keys and touches. Not tested on a real phone or with a real controller.
 
+## Added in version 26
+
+Life on foot, phase 3: fishing, cooking and gathering food.
+
+- A simulated player with a reaction time of 0.3 seconds fished 60 times for each kind. Someone who lets go of the line early landed all barramundi and 56 of 60 groupers; someone who always waited until the last moment lost every one of them, but still caught all mullet. About 20 seconds pass between fish.
+- Odds by the hour were counted over 16,000 bites for each part of the day: catfish and prawns come at night, barramundi at dusk and in the rain, snapper and grouper only from a boat.
+- All eight dishes were cooked by a simulated cook, through the same key presses a player uses. A clean run gives three stars, one spoiled step two. Leaving half way uses nothing up.
+- Plants, crab pot, drying rack and coconuts were tried from beginning to end, including rain on the rack.
+- Everything a dish needs can be bought, caught or grown, and a dish sells for more than its ingredients cost.
+- Boat game compared with the original again: the same results.
+- Dishes, fish and seasons are simplified for the game. The recipes are not kitchen instructions.
+
 ## Known and not fixed
 
-- Fishing, the real cooking game with ambuyat and nasi katok, cats, villagers to talk to face to face and longer missions come with phases 3 and 4.
+- Cats, villagers to talk to face to face and longer missions come with phase 4.
 - The orange-vested driver in the boat keeps the same clothes, whatever you wear ashore.
 - Photos are kept in this browser, outside the saved game, 36 at most. Clearing the browser's data removes them.
 

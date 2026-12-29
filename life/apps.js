@@ -156,6 +156,7 @@
           [
             ['food', 'Food'],
             ['cook', 'To cook'],
+            ['gear', 'Fishing'],
             ['home', 'Home'],
             ['sell', 'Sell'],
           ],
@@ -164,10 +165,11 @@
         );
       if (B.tab == 'sell') {
         const g = LIFE.bag.list('bag').filter((q) => K.worth(q.id));
+        g.sort((a, b) => K.worth(b.id, b.s) - K.worth(a.id, a.s));
         return [
           tabs,
-          h('p', null, 'Sell things from your bag for half of what the shop asks.'),
-          g.length ? g.map((q, i) => h('div.good', null, h('span.pic', { html: LIFE.bag.pic(q.id) }), h('span.txt', null, h('b', null, I()[q.id].n), h('small', null, `You have ${q.n}`)), h('button', { 'data-key': 'x' + i, onclick: () => (K.sell(q), F.draw()) }, `Sell, ${money(K.worth(q.id))}`))) : h('p.empty', null, 'There is nothing in your bag that anyone would buy.'),
+          h('p', null, 'The shop buys fish, crab and good home cooking. Other things from your bag fetch half their price.'),
+          g.length ? g.map((q, i) => h('div.good', null, h('span.pic', { html: LIFE.bag.pic(q.id) }), h('span.txt', null, h('b', null, I()[q.id].n.replace(/,.*/, '')), h('small', { html: q.s ? LIFE.knack.stars(q.s) : '' }, `You have ${q.n}`)), h('button', { 'data-key': 'x' + i, onclick: () => (K.sell(q), F.draw()) }, `Sell, ${money(K.worth(q.id, q.s))}`))) : h('p.empty', null, 'There is nothing in your bag that anyone would buy.'),
         ];
       }
       const goods = K.goods.filter((q) => (B.tab == 'home' ? q.k == 'home' || q.k == 'wear' : q.k == B.tab)),

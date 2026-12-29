@@ -3,7 +3,7 @@
 // From the second day Nini Siti has something new every morning.
 {
   const LIST = {
-      meal: { n: 'Something warm', d: 'Cook a meal or a drink on your stove', ev: 'cooked', of: 1, pay: 200, next: ['order'] },
+      meal: { n: 'Something warm', d: 'Cook a meal or a drink on your stove', ev: 'cooked', of: 1, pay: 200, next: ['order', 'rod'] },
       order: { n: 'Shop from home', d: 'Order in the Marketplace, then pick up the parcel on your landing', ev: 'parcel', of: 1, pay: 200, next: ['stock', 'sleep'] },
       stock: { n: 'A full refrigerator', d: 'Keep four different things in it', ev: 'chilled', of: 4, pay: 200, now: () => new Set(LIFE.bag.list('fridge').map((q) => q.id)).size, next: ['clothes'] },
       sleep: { n: 'A good night', d: 'Sleep in your own bed', ev: 'slept', of: 1, pay: 100, next: ['save', 'sights'] },
@@ -11,7 +11,21 @@
       clothes: { n: 'Something else to wear', d: 'Change your clothes at the wardrobe', ev: 'dressed', of: 1, pay: 100 },
       sights: { n: 'On the gallery’s wall', d: 'Photograph the sights and send them to Cik Lina', ev: 'sent', of: 6, pay: 500, now: () => Object.keys(LIFE.save.s.sent).length },
     },
+    // the river and the kitchen, one after the other
+    FOOD = {
+      rod: { n: 'Grandfather’s rod', d: 'Take the old fishing rod from the store room', ev: 'rod', of: 1, pay: 50, next: ['first', 'green'] },
+      first: { n: 'Your first fish', d: 'Stand still beside the water with the rod in your bag, and fish', ev: 'caught', of: 1, pay: 200, next: ['bakar', 'crab', 'book'] },
+      bakar: { n: 'Over the coals', d: 'Make ikan bakar on the grill beside the veranda. You need a fish, a banana leaf and lemongrass', ev: 'dish', x: 'bakar', of: 1, pay: 300, next: ['ambuyat', 'katok'] },
+      ambuyat: { n: 'The dish of Brunei', d: 'Make ambuyat on your stove', ev: 'dish', x: 'ambuyat', of: 1, pay: 300, next: ['kuih'] },
+      kuih: { n: 'For Friday', d: 'Bake penyaram for Nini Siti’s guests', ev: 'dish', x: 'penyaram', of: 1, pay: 300 },
+      katok: { n: 'A little business', d: 'Sell 4 dishes that you cooked, in the Marketplace', ev: 'soldfood', of: 4, pay: 300 },
+      crab: { n: 'What the river leaves', d: 'Lower the crab pot from your landing, and pull it up later', ev: 'crab', of: 1, pay: 200 },
+      green: { n: 'Something green', d: 'Water the plants beside your house, and pick from them twice', ev: 'picked', of: 2, pay: 150 },
+      book: { n: 'A fisher’s notebook', d: 'Catch 6 different kinds of fish', ev: 'kinds', of: 6, pay: 500, now: () => LIFE.fish.kinds() },
+    },
     DAILY = {
+      fish: { n: 'Fish for the neighbours', d: () => 'Catch 3 fish', ev: 'caught', of: 3, pay: 200, need: 'first', t: 'There are guests at the neighbours’, and no fish in the house. Can you catch three?' },
+      stars: { n: 'Show what you can do', d: () => 'Cook a dish with 3 stars', ev: 'stars', of: 1, pay: 250, need: 'bakar', t: 'I told everybody that you cook as well as I do. Make one dish with three stars, so that it’s true.' },
       carry: { n: 'Neighbours need a lift', d: () => 'Carry 4 passengers in your boat', ev: 'carried', of: 4, pay: 200, t: 'Everybody wants to go somewhere today. Can you carry four of them?' },
       trash: { n: 'A clean river', d: () => 'Pick up 5 pieces of rubbish with your boat', ev: 'trash', of: 5, pay: 200, t: 'So much rubbish came down with the tide. Would you fish out five pieces with your boat?' },
       walk: { n: 'Stretch your legs', d: () => 'Walk 600 metres', ev: 'walked', of: 600, pay: 150, m: 1, t: 'You sit too much. Walk 600 metres today, and I’ll know if you didn’t.' },
@@ -19,6 +33,7 @@
       cook: { n: 'Two good meals', d: () => 'Eat 2 meals cooked at home', ev: 'meal', of: 2, pay: 150, t: 'You look thin in that boat. Two proper meals from your own stove today, please.' },
     };
 
+  Object.assign(LIST, FOOD);
   LIFE.add('tasks', {
     LIST,
     DAILY,
@@ -47,11 +62,13 @@
       LIFE.on('home', () => {
         const s = LIFE.save.s;
         if (!Object.keys(s.tasks).length) s.tasks.meal = { p: 0, done: 0 };
+        // games from before there was fishing
+        if (s.tasks.meal?.done && !s.tasks.rod) this.give('rod');
       });
       LIFE.on('day', (day) => {
         const s = LIFE.save.s;
         if (!s.did.hello) return;
-        const ks = Object.keys(DAILY),
+        const ks = Object.keys(DAILY).filter((q) => !DAILY[q].need || s.tasks[DAILY[q].need]?.done),
           k = ks[Math.floor(LIFE.clock.hash(day, s.id % 7919) * ks.length)],
           st = LIFE.k.G.stops.filter((q) => LIFE.docking.spot(q)),
           x = DAILY[k].x ? st[Math.floor(LIFE.clock.hash(day, 77) * st.length)].n : '';
@@ -65,12 +82,12 @@
       for (const id in s.tasks) {
         const t = s.tasks[id],
           T = LIST[id];
-        if (t.done || T.ev != ev) continue;
+        if (t.done || T.ev != ev || (T.x && v !== T.x)) continue;
         t.p += n;
         if (this.prog(id) < T.of) continue;
         t.done = 1;
         this.pay(T);
-        for (const q of T.next || []) s.tasks[q] ??= { p: 0, done: 0 };
+        for (const q of T.next || []) this.give(q);
         if (id == 'meal') LIFE.people.later(5, () => LIFE.people.msg('nini', 'I can smell your cooking from across the water! Here is something for groceries.', 'cooked'));
         if (id == 'sleep') LIFE.people.later(14, () => LIFE.people.msg('galeri', `Hello! Nini Siti says you have a good eye. I buy photos of the sights around the river: ${LIFE.k.money(LIFE.photos.PAY)} each, and a bonus for the first six.`, 'photo'));
         // a task that was already finished when it opened
@@ -86,6 +103,29 @@
       }
       LIFE.save.soon();
       LIFE.emit('tasks');
+    },
+    // a new one, with a word from whoever asks
+    give(id) {
+      const s = LIFE.save.s,
+        P = LIFE.people,
+        D = LIFE.dishes;
+      if (s.tasks[id]) return;
+      s.tasks[id] = { p: 0, done: 0 };
+      const say = (t, x, q) => P.later(t, () => P.msg('nini', x, q));
+      if (id == 'rod' && s.did.rod) return this.bump('rod');
+      if (id == 'rod') say(16, 'Your grandfather’s fishing rod still stands in the store room. He would want you to use it. Take it, sayang.', 'rod');
+      if (id == 'bakar') {
+        D.learn('bakar');
+        say(7, 'You caught one! Now do it properly: lemongrass, a banana leaf, and the grill beside your veranda. That is ikan bakar.', 'bakar');
+      }
+      if (id == 'ambuyat') {
+        D.learn('ambuyat');
+        say(7, 'Now you are ready for ambuyat. The shop has ambulung and binjai. The secret is hot water, and an arm that doesn’t stop.');
+      }
+      if (id == 'kuih') {
+        D.learn('penyaram', 'selurut', 'soto');
+        say(8, 'Clear and sticky, just right! I wrote down three more for you: penyaram, selurut and soto. I have guests on Friday…', 'kuih');
+      }
     },
     pay(T) {
       const { G, money } = LIFE.k;

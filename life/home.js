@@ -6,7 +6,9 @@
     { id: 'tehsusu', use: ['teh', 'susu'], t: 3 },
     { id: 'migoreng', use: ['mi', 'telur'], t: 4 },
     { id: 'nasitelur', use: ['beras', 'telur'], t: 4 },
+    { id: 'ikangoreng', use: ['@fish', 'beras'], t: 4 },
     { id: 'kangkung', use: ['beras', 'sayur', 'cili'], t: 5 },
+    { id: 'nasimasin', use: ['masin', 'beras', 'telur'], t: 5 },
     { id: 'nasisardin', use: ['beras', 'sardin', 'cili'], t: 5 },
   ];
   // seats: where, which way they face in quarter turns (0 along +x of the house, 1 to the walkway side, 2, 3 to the river), and where to get up
@@ -39,7 +41,8 @@
 
   LIFE.add('home', {
     RECIPES,
-    fl: 0,
+    fl: 0, // the stove burns
+    coals: 0, // the grill glows
     tv: 0,
 
     build() {
@@ -111,6 +114,11 @@
       M.visible = false;
       H.inn.add(F, M);
       H.moving.push(F, M);
+      // grandfather's rod, until it is taken
+      this.old = part(-2.02, Y, 13.05, (k) => {
+        k.a(H.wood, bar, '#a87a4c', 0, 1.02, 0, 0.026, 2.05, 0.026, 0.05, 0, -0.07);
+        k.a(H.shiny, bar, '#4b4f52', -0.05, 0.42, 0, 0.09, 0.05, 0.09, Math.PI / 2);
+      });
       // light switches
       const k = kit(H.inn);
       for (const [n, x, z, h] of SWITCH) {
@@ -141,6 +149,17 @@
       put(-4.6, 12.4, 1.45, () => 'Look on the shelf', () => LIFE.panel.show('shelf'));
       put(1.2, 11.5, 1.05, () => 'Drink a glass of water', () => this.drink());
       put(-7.3, 11.7, 1.35, () => 'Take a bucket bath', () => this.bathe());
+      put(-2.1, 13.1, 1.2, () => (s().did.rod ? null : 'Take the old fishing rod'), () =>
+        P.do('pick', 1, () => {
+          if (LIFE.bag.add('bag', 'joran')) return LIFE.k.G.say('Your bag is full', 2);
+          s().did.rod = 1;
+          LIFE.bag.add('bag', 'umpan', 5);
+          LIFE.k.G.ding([523, 659, 784], 0.06);
+          LIFE.k.G.say('Grandfather’s rod, and a little bait. Stand by the water to use it', 5);
+          LIFE.emit('rod');
+          LIFE.save.soon();
+        }),
+      );
       put(4.5, 18.1, 1.7, () => (this.tv ? 'Switch off the television' : 'Switch on the television'), () => this.watch());
       for (const [n, u, v] of SWITCH)
         put(u, v, 0.95, () => `${s().off[n] ? 'Switch on' : 'Switch off'} the ${n == 'outside' ? 'outside lamps' : 'lamp'}`, () => this.light(n));
@@ -197,9 +216,7 @@
     },
     // ---- cooking: simple dishes for now
     can(r) {
-      const n = {};
-      for (const id of r.use) n[id] = (n[id] || 0) + 1;
-      return Object.keys(n).every((id) => LIFE.bag.have(id) >= n[id]);
+      return LIFE.dishes.can(r.use);
     },
     cook(r) {
       const { G } = LIFE.k,
@@ -208,7 +225,7 @@
       if (!LIFE.bag.room('bag', r.id)) return G.say('Your bag is full. Put something away first', 3);
       const p = LIFE.house.at(-0.75, 12.15);
       LIFE.player.walkTo(p[0], p[1], () => {
-        for (const id of r.use) LIFE.bag.use(id);
+        LIFE.dishes.spend(r.use);
         LIFE.player.a = LIFE.house.a + Math.PI / 2;
         this.fl = 1;
         LIFE.player.do('cook', r.t, () => {
@@ -342,7 +359,7 @@
         const q = LIFE.bag.list('bag').find((e) => e.id == f.id);
         if (f.t < 0 || !q) this.fresh = null;
         else if (LIFE.mode == 'foot' && !LIFE.player.job)
-          LIFE.interact.offer({ first: 1, label: () => `Eat it now: ${LIFE.bag.ITEMS[f.id].n.toLowerCase()}`.replace('Eat', LIFE.bag.ITEMS[f.id].id == 'tehsusu' ? 'Drink' : 'Eat'), use: () => ((this.fresh = null), LIFE.bag.eat('bag', q)) });
+          LIFE.interact.offer({ first: 1, label: () => `Eat it now: ${LIFE.bag.ITEMS[f.id].dish ? LIFE.bag.ITEMS[f.id].m : LIFE.bag.ITEMS[f.id].n.toLowerCase()}`.replace('Eat', LIFE.bag.wet(f.id) ? 'Drink' : 'Eat'), use: () => ((this.fresh = null), LIFE.bag.eat('bag', q)) });
       } else if (LIFE.player.st == 'sit' && LIFE.player.seat == 'sofa')
         LIFE.interact.offer({ first: 1, label: () => (this.tv ? 'Switch off the television' : 'Switch on the television'), use: () => this.watch() });
       if (this.fl && (this.sz = (this.sz || 0) - dt) < 0) {
@@ -363,19 +380,22 @@
       open(this.wd[0], o == 'wardrobe' ? -1.75 : 0);
       open(this.wd[1], o == 'wardrobe' ? 1.75 : 0);
       this.flame.visible = !!this.fl;
+      this.old.visible = !LIFE.save.s.did.rod;
       if (this.fl) this.flame.scale.set(1 + Math.sin(t * 31) * 0.05, 0.8 + Math.sin(t * 23) * 0.25, 1 + Math.cos(t * 27) * 0.05);
-      this.hot = Math.max(0, Math.min(1, (this.hot || 0) + (this.fl ? dt : -dt * 0.5)));
+      if (this.fl || this.coals) this.over = this.coals ? [6.3, LIFE.house.F + 0.95, 25.35] : [-0.91, LIFE.house.Y + 1.2, 11.42];
+      const O = this.over || [0, 0, 0];
+      this.hot = Math.max(0, Math.min(1, (this.hot || 0) + (this.fl || this.coals ? dt : -dt * 0.5)));
       this.steam.forEach((s, i) => {
         s.visible = this.hot > 0.05;
         if (!s.visible) return;
         const u = (t * 0.55 + i / 4) % 1;
-        s.position.set(-0.91 + Math.sin(i * 2 + t) * 0.05, LIFE.house.Y + 1.2 + u * 0.75, 11.42 + Math.cos(i * 3 + t) * 0.04);
+        s.position.set(O[0] + Math.sin(i * 2 + t) * 0.05, O[1] + u * 0.75, O[2] + Math.cos(i * 3 + t) * 0.04);
         s.scale.setScalar(0.16 + u * 0.4);
         s.material.opacity = this.hot * 0.5 * Math.sin(u * Math.PI);
       });
     },
     reset() {
-      this.fl = 0;
+      this.fl = this.coals = 0;
       this.fresh = null;
       if (this.tv) this.watch(false);
     },

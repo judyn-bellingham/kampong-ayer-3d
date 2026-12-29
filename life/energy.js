@@ -14,6 +14,10 @@
       s.en = Math.max(0, Math.min(100, s.en + n));
       return Math.round(s.en - was);
     },
+    // after a really good meal energy lasts longer, for a few hours
+    feed(h) {
+      LIFE.save.s.fed = LIFE.clock.now + h;
+    },
     get tired() {
       return this.v < LOW;
     },
@@ -38,6 +42,7 @@
           }
         } else if (!C.wet) this.damp = this.said = 0;
       } else if (this.v < 25) use = 0;
+      if (use > 0 && LIFE.save.s.fed > C.now) use *= 0.55;
       this.add(-use * dt);
       if (this.tired && !this.low) {
         this.low = 1;

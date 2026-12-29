@@ -9,7 +9,7 @@
     galeri: { n: 'Cik Lina, the Gallery', s: 'Buys photos of the village', f: { sk: '#b98a62', scarf: '#1f7a7a', specs: 1, bg: '#f7e3b0' } },
     bank: { n: 'Your bank', s: 'Notices', f: null },
   };
-  const pick = (l) => l[(Math.random() * l.length) | 0],
+  const pick = (l) => l[(LIFE.rnd() * l.length) | 0],
     money = (c) => LIFE.k.money(c);
 
   LIFE.add('people', {
@@ -205,6 +205,18 @@
       job: [
         ['I’ll do it today', () => say('nini', 'Good. It counts until midnight.')],
         ['Maybe tomorrow', () => say('nini', 'Then tomorrow I’ll have something else.')],
+      ],
+      rod: [
+        ['I’ll take good care of it', () => say('nini', 'He caught a siakap as long as my arm with it. Early in the morning, or when it rained.')],
+        ['Where are the fish?', () => say('nini', 'Look for dark shapes that go round and round near the surface. Cast right in the middle. After sunset you get catfish.')],
+      ],
+      bakar: [
+        ['Where do I get a banana leaf?', () => say('nini', 'From the plant beside your house, if you water it! Or from the shop, if you’re in a hurry.')],
+        ['Terima kasih, Nini', () => say('nini', 'Turn it before the leaf burns. Then turn it again.')],
+      ],
+      kuih: [
+        ['Penyaram is on its way', () => say('nini', 'With a crisp rim, please. Mak Limah always looks at the rim.')],
+        ['How many guests?', () => say('nini', 'You know how it is. Six are invited, so twenty will come.')],
       ],
       photo: [
         ['Which ones?', () => say('galeri', 'The mosques, the bridges, the old Custom House, the boat maker, and so on. Take the picture with your phone, from land or from your boat, then send it to me from the Camera app.')],
