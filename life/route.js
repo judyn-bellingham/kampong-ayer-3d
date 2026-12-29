@@ -174,6 +174,8 @@
       this.path = null;
       this.state = '';
       this.job = null;
+      this.auto = 0;
+      this.last = null;
       LIFE.save.soon();
       LIFE.emit('pin');
     },
@@ -354,8 +356,53 @@
         }
       } else if (this.state == 'none' && Math.hypot(P.x - this.at?.[0], P.z - this.at?.[1]) > 40) this.state = '';
     },
+    // walking there by itself: which way now, or null when the player walks. I: what the controls ask for
+    guide(I, dt) {
+      if (!this.auto) return null;
+      const P = LIFE.player,
+        { G } = LIFE.k,
+        off = (why) => ((this.auto = 0), why && G.say(why, 3), null);
+      if (!this.pin) return off();
+      if (LIFE.missions.dsh) return off('No help in a race!');
+      if (Math.hypot(I.x, I.y) > 0.1) return off('You walk on yourself');
+      if (this.state == 'none') return off('No walkway goes there. Take your boat, or ask Abang Kopi');
+      if (P.st == 'swim' || LIFE.knack.on || P.job) return off();
+      const l = this.path;
+      if (!l?.length || P.st != 'ground') return [0, 0, 0];
+      const dx = l[0][0] - P.x,
+        dz = l[0][1] - P.z,
+        d = Math.hypot(dx, dz) || 1;
+      // in front of a closed door, or stuck on something
+      const o = (this.last ??= [P.x, P.z, 0, 0]); // where, how long there, how often tried again
+      if (Math.hypot(P.x - o[0], P.z - o[1]) > 0.5) this.last = [P.x, P.z, 0, Math.max(0, o[3] - 0.25)];
+      else if ((o[2] += dt) > 0.7) {
+        if (/^(Open the|Go outside)/.test(LIFE.interact.now?.label() || '')) LIFE.interact.use();
+        else if (o[3] > 8) return off('Something is in the way');
+        else {
+          // round whoever stands there: a step to one side, then to the other. Then on to the next point,
+          // back to the last one, and in the end a new search from here
+          const k = Math.floor(o[3]) % 5;
+          if (k < 2) this.side = [0.7, k ? -1 : 1];
+          else if (k == 2 && d < 1 && l.length > 1) l.shift();
+          else if (k == 3 && this.was) l.unshift(this.was);
+          else if (k == 4) this.state = '';
+        }
+        o[2] = 0;
+        o[3]++;
+      }
+      if (this.side?.[0] > 0) {
+        this.side[0] -= dt;
+        const c = 0.3,
+          s = 0.95 * this.side[1];
+        return [(dx * c - dz * s) / d, (dx * s + dz * c) / d, 0];
+      }
+      // running only on straight pieces, so that no corner is missed
+      const k = l.length > 1 ? Math.max(0.35, Math.min(1, d / 0.9)) : 1;
+      return [(dx / d) * k, (dz / d) * k, LIFE.energy.v > 25 && d > 3 && !LIFE.house.inside(P.x, P.z) ? 1 : 0];
+    },
     arrived() {
       const { G } = LIFE.k;
+      this.auto = 0;
       const n = this.pin.n;
       G.say(n == 'Home' ? 'You’re home' : /^You/.test(n) ? `Here is ${low(n)}` : this.pin.foot ? `There is ${low(n)}` : `You’re at ${low(n)}`, 3);
       G.ding([660, 880, 990], 0.06);

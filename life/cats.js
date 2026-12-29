@@ -166,7 +166,12 @@
           const p = H.at(...BOWL[n]);
           A.thing({ x: p[0], y: H.Y, z: p[1], r: 1.05, label, use });
         };
-      put('food', () => (this.list.length ? (s().bowl.food > 1 ? null : 'Fill the food bowl') : null), () => {
+      put('food', () => (this.list.length ? (s().bowl.food > 1 ? 'Call the cats' : 'Fill the food bowl') : null), () => {
+        if (s().bowl.food > 1) {
+          this.meow(0.8);
+          for (const f of this.here) if (!f.busy && !(f.c.away > 0)) this.go(f, 'k4', () => ((f.how = 'sit'), (f.t = 9)));
+          return LIFE.k.G.say(this.here.length > 1 ? 'Psst, psst! They come running' : `Psst, psst! ${this.here[0]?.c.n || 'Nobody'} comes running`, 2.5);
+        }
         const id = LIFE.bag.have('makanan') ? 'makanan' : LIFE.dishes.find('@fish');
         if (!id) return LIFE.k.G.say('You need cat food or a fish', 2.5);
         P.do('pick', 1, () => {

@@ -182,6 +182,15 @@
         }
         return true;
       }
+      // G: go to the pin by itself
+      if (e.code == 'KeyG') {
+        const R = LIFE.route;
+        if (down && !e.repeat) {
+          R.auto = R.pin && !R.auto ? 1 : 0;
+          LIFE.k.G.say(R.auto ? 'Off you go. Move yourself to stop' : R.pin ? 'You walk on yourself' : 'Set a pin in Maps first', 2.5);
+        }
+        return true;
+      }
       if (['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) {
         if (down) LIFE.camera.zoom(/Equal|Add/.test(e.code) ? 0.88 : 1.14);
         return true;

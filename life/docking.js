@@ -481,6 +481,32 @@
       if (LIFE.route.pin?.n == 'Your boat') LIFE.route.clear();
     },
     // from the pause menu, for a player who is lost: straight back to the tiller
+    // with Abang Kopi's taxi to the own landing: what it costs in cents, or -1 when it is not worth it
+    fare() {
+      const p = LIFE.at || LIFE.k.G,
+        d = Math.hypot(p.x - LIFE.house.SITE.x, p.z - LIFE.house.SITE.z) * 1.35;
+      return d < 110 ? -1 : Math.max(150, Math.round((d * 0.3) / 10) * 10);
+    },
+    ride() {
+      const { TT, G } = LIFE.k,
+        H = LIFE.house,
+        c = this.fare();
+      LIFE.ui.close();
+      TT.dip(() => {
+        if (LIFE.mode != 'foot' || c < 0 || !LIFE.bank.pay(c, 'Abang Kopi, the ride home')) return;
+        const [x, z] = H.at(1.2, 35.45);
+        LIFE.fishing.stop(1);
+        LIFE.player.put(x, 0.8, z, H.a + Math.PI / 2);
+        LIFE.camera.aim(H.a + Math.PI / 2, 0.2);
+        LIFE.camera.cut();
+        LIFE.clock.pass(0.2 + c / 3000);
+        LIFE.clock.settle();
+        if (LIFE.route.pin?.n == 'Home') LIFE.route.clear();
+        else LIFE.route.set(LIFE.route.pin);
+        G.ding([523, 659, 784], 0.05);
+        G.say('“Home, sweet home. Regards to Nini!”', 3.5);
+      });
+    },
     recall() {
       const P = LIFE.player;
       LIFE.fishing.stop(1);

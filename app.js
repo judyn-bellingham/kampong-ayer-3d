@@ -12594,6 +12594,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       ex: {},
       hull: 100,
       knots: 1,
+      shift: 0, // the best timed shift, in cents
       best: {},
       sp: {}, // the time at each gate in the best run of every race
       wins: {},
@@ -12621,6 +12622,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         d.help = s.help ? 1 : 0;
         if (s.hull > 0 && s.hull <= 100) d.hull = +s.hull;
         for (const k in s.best || {}) if (s.knots && s.best[k] > 0) d.best[k] = +s.best[k]; // times from before boats had real speeds can not be beaten
+        d.shift = Math.max(0, Math.min(1e7, Math.round(+(s.shift ?? stored('ka-best2')) || 0)));
         for (const k in s.sp || {}) if (d.best[k] && Array.isArray(s.sp[k]) && s.sp[k].every((v) => v > 0)) d.sp[k] = s.sp[k].slice(0, 40).map(Number);
         for (const k in s.wins || {}) if ([1, 2, 3, 4].includes(s.wins[k])) d.wins[k] = s.wins[k];
         // saves from before boats had names count as drivers who know what they are doing
@@ -13710,7 +13712,6 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       q.moveTo(1520 / 3, 1756 / 3);
       q.lineTo(2085 / 3, 1822 / 3);
       q.stroke();
-      G.best = +stored('ka-best2') || 0;
       G.view = (+stored('ka-view') || 0) % 3;
       // three neighbours potter about the inner channels
       for (const [p, e, v] of [
@@ -14730,6 +14731,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       q.strokeStyle = '#fff';
       q.stroke();
       G.dots2(q, w);
+      q.setTransform(1, 0, 0, 1, 0, 0);
+      q.font = '700 24px "Barlow Semi Condensed", sans-serif';
+      q.textAlign = 'center';
+      q.lineWidth = 5;
+      q.strokeStyle = '#0b3050';
+      q.strokeText('N', w / 2, 25);
+      q.fillStyle = '#fff';
+      q.fillText('N', w / 2, 25);
     },
     hush() {
       if (G.vol) G.vol.gain.value = G.hiss.gain.value = 0;
@@ -17466,10 +17475,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     over() {
       G.paused = true;
       G.hush();
-      const best = G.score > G.best;
+      const best = G.score > SV.shift;
       if (best) {
-        G.best = G.score;
-        store('ka-best2', G.best);
+        SV.shift = G.score;
       }
       G.ding(best ? [520, 660, 780, 1040] : [520, 440, 350], 0.1);
       const T0 = G.title();
@@ -17487,7 +17495,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           ],
           ['Main menu', () => G.menu()],
         ],
-        best && G.score > 0 ? 'New best shift!' : `Best shift: ${money(G.best)}. You missed it by ${money(Math.max(0, G.best - G.score))}`,
+        best && G.score > 0 ? 'New best shift!' : `Best shift: ${money(SV.shift)}. You missed it by ${money(Math.max(0, SV.shift - G.score))}`,
         {
           rows: [
             ['Earned', money(G.score)],
@@ -20788,7 +20796,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         if (!SV.wins[r.id] || k < SV.wins[r.id]) SV.wins[r.id] = k;
       }
       G.pay(pz, 0, `Race prize: ${r.n}`);
-      SV.hull = G.hull;
+      SV.hull = Math.max(1, G.hull);
       save();
       G.ding(k == 1 ? [520, 660, 780, 1040, 1300] : [520, 440], 0.1);
       const i = RACES.indexOf(r),
@@ -20803,6 +20811,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             ? `You won ${r.n}!`
             : `${nm} got there first in ${r.n}.${pz ? '' : ' A better engine might help.'}`,
         [
+          ...(k == 1 && !late && RACES[i + 1] && SV.wins[RACES[i + 1].id] != 1 ? [[`Next: ${RACES[i + 1].n}`, () => G.startRace(i + 1)]] : []),
           ['Race again', () => G.startRace(i)],
           ['Other races', () => G.raceMenu()],
           [
@@ -21038,6 +21047,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     $('pimg').src = url;
     $('pimg').alt = `Postcard of Kampong Ayer: ${place || 'Bandar Seri Begawan'}`;
     $('pc').hidden = false;
+    $('phint').textContent = touchy() ? 'Press and hold the picture to save or share it.' : 'Right-click the picture to copy it.';
     $('pclose').focus();
     c.toBlob(
       (b) => {
@@ -21047,10 +21057,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       0.92,
     );
   }
-  $('tphoto').onclick = () => postcard(TOUR[G.tour.i].n);
+  $('tphoto').onclick = () => $('pc').hidden && postcard(TOUR[G.tour.i].n);
   $('tnext').onclick = () => G.next();
   $('tquit').onclick = () => G.quit();
-  $('snap').onclick = () => postcard(sel?.n);
+  $('snap').onclick = () => $('pc').hidden && postcard(sel?.n);
   $('sclose').onclick = () => {
     photo(false);
     $('photo').focus();
@@ -21090,7 +21100,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     try {
       await dl.save({ filename: 'kampong-ayer-postcard.jpg', data: shot });
     } catch (e) {
-      $('phint').textContent = 'Not saved. You can press and hold the picture, or right-click it, to save it instead.';
+      $('phint').textContent = `Not saved. ${touchy() ? 'Press and hold' : 'Right-click'} the picture to save it instead.`;
     }
   };
   function visit(v) {
@@ -22222,6 +22232,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       const w = Object.values(s.wins).filter((v) => v == 1).length;
       return `${money(s.cash)}, ${s.car} carried${REV.avg(s) ? `, ${REV.avg(s)} stars` : ''}${w ? `, ${w} race ${w == 1 ? 'win' : 'wins'}` : ''}`;
     },
+    // when it was played last
+    ago(s) {
+      const d = s.at ? Math.round((new Date().setHours(12, 0, 0, 0) - new Date(s.at).setHours(12, 0, 0, 0)) / 864e5) : -1;
+      return d < 0 ? '' : `. Played ${d == 0 ? 'today' : d == 1 ? 'yesterday' : `${d} days ago`}`;
+    },
     // ---- pages
     go(p, a) {
       TT.pg = p;
@@ -22341,7 +22356,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                   TT.use(i);
                   TT.play();
                 },
-                { sub: TT.tell(s) },
+                { sub: TT.tell(s) + TT.ago(s) },
               ]),
               ['Delete a game', () => TT.go('del')],
               ['Back', () => TT.go('home')],
@@ -22359,7 +22374,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           G.card(
             'Delete which game?',
             '',
-            [...l.map(([i, s]) => [s.name || NAME0, () => TT.go('sure', [i, s]), { sub: TT.tell(s) }]), ['Back', () => TT.go('load')]],
+            [...l.map(([i, s]) => [s.name || NAME0, () => TT.go('sure', [i, s]), { sub: TT.tell(s) + TT.ago(s) }]), ['Back', () => TT.go('load')]],
             '',
             { back: () => TT.go('load') },
           );
@@ -22411,7 +22426,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                   right: money(r.prize[0]).replace('.00', ''),
                 },
               ]),
-              ['Timed shift', () => G.start(true), { sub: G.best ? `Your best: ${money(G.best)}` : '80 seconds to earn all you can' }],
+              ['Timed shift', () => G.start(true), { sub: SV.shift ? `Your best: ${money(SV.shift)}` : '80 seconds to earn all you can' }],
               ['Back', () => TT.go('home')],
             ],
             '',

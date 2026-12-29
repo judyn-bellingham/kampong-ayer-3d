@@ -80,12 +80,13 @@
         else if (down && (e.code == 'ArrowUp' || e.code == 'ArrowDown')) this.nav(0, e.code == 'ArrowUp' ? -1 : 1);
         return true;
       }
+      const once = down && !e.repeat;
       // answers have numbers
+      if (this.open == 'phone' && once && /^(Digit|Numpad)\d$/.test(e.code) && LIFE.phone.digit((+e.code.slice(-1) + 9) % 10)) return true;
       if (this.open == 'panel' && /^(Digit|Numpad)[1-9]$/.test(e.code)) {
         if (down && !e.repeat) this.root.querySelectorAll('.rows > button.row')[e.code.slice(-1) - 1]?.click();
         return true;
       }
-      const once = down && !e.repeat;
       if (e.code == 'KeyT') {
         if (once) LIFE.phone.toggle();
         return true;

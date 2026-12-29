@@ -1,6 +1,7 @@
 'use strict';
 // The other apps on the phone. Each one shows and changes the same things the rest of the game uses.
 {
+  const ARROW = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const h = (...a) => LIFE.ui.el(...a),
     F = LIFE.phone,
     money = (c) => LIFE.k.money(c),
@@ -150,11 +151,12 @@
             ? h(
                 'div.pager',
                 null,
-                h('button', { 'data-key': 'pv', 'aria-label': 'Newer picture', onclick: () => this.next(p, -1) }, '‹'),
+                h('button', { 'data-key': 'pv', 'aria-label': 'Newer picture', onclick: () => this.next(p, -1), html: ARROW('M14.5 5L8 12l6.500 7') }),
                 h('span', null, `Day ${p.d}, ${LIFE.clock.text(p.h)}`, h('small', null, `${P.all.indexOf(p) + 1} of ${P.all.length}`)),
-                h('button', { 'data-key': 'nx', 'aria-label': 'Older picture', onclick: () => this.next(p, 1) }, '›'),
+                h('button', { 'data-key': 'nx', 'aria-label': 'Older picture', onclick: () => this.next(p, 1), html: ARROW('M9.5 5l6.500 7-6.500 7') }),
               )
             : h('p.when', null, `Day ${p.d}, ${LIFE.clock.text(p.h)}`),
+          S().furn.some((d) => d.p && d.p === p.id) ? h('p.wait', null, 'This one hangs in your house.') : null,
           p.sub ? h('p', null, can ? `Cik Lina at the gallery pays ${money(P.pay())} for this sight.` : 'Cik Lina already has a photo of this sight.') : null,
           h(
             'div.afoot0.say',
@@ -162,7 +164,7 @@
             can ? h('button.hot', { 'data-key': 'send', onclick: () => (P.send(p), F.draw()) }, 'Send to Cik Lina') : null,
             h('button', { 'data-key': 'keep', onclick: () => this.save(p) }, 'Save picture'),
             navigator.canShare?.({ files: [new File([p.b], 'a.jpg', { type: 'image/jpeg' })] }) ? h('button', { 'data-key': 'share', onclick: () => navigator.share({ files: [new File([p.b], `kampong-ayer-day-${p.d}.jpg`, { type: 'image/jpeg' })], title: p.n }).catch(() => {}) }, 'Share') : null,
-            h('button', { 'data-key': 'del', onclick: () => (P.remove(p), F.back()) }, 'Delete'),
+            h('button' + (this.sure === p ? '.bad' : ''), { 'data-key': 'del', onclick: () => (this.sure === p ? (P.remove(p), (this.sure = null), F.back()) : ((this.sure = p), F.draw())) }, this.sure === p ? 'Really delete it?' : 'Delete'),
           ),
         ];
       }
@@ -205,6 +207,7 @@
         h('div.btns', null, b('$1', 100, SV.cash < 100), b('$5', 500, SV.cash < 500), b('$20', 2000, SV.cash < 2000), b('All', 1e9, !SV.cash)),
         h('h3', null, 'Take out'),
         h('div.btns', null, b('$1 ', -100, s.sav < 100), b('$5 ', -500, s.sav < 500), b('$20 ', -2000, s.sav < 2000), b('All ', -1e9, !s.sav)),
+        S().sav >= 100 ? h('p.wait', null, `Your savings grow by ${money(Math.min(500, Math.floor(S().sav * 0.01)))} tonight.`) : null,
         h('h3', null, 'In and out', h('small.right', null, this.today())),
         s.log.length
           ? h('ul.log', null, [...s.log].reverse().map((e) => h('li', null, h('span', null, e.w, h('small', null, ago(e))), h('b' + (e.c > 0 ? '.in' : ''), null, (e.c > 0 ? '+' : '') + money(e.c)))))
@@ -413,6 +416,10 @@
                       },
                       'Show me the way',
                     )
+                  : null,
+                // a job can be handed back; its giver will ask again
+                t.big
+                  ? h('button.link2', { 'data-key': 'drop' + t.id, onclick: () => (this.sure == t.id ? (LIFE.missions.fail(t.id.slice(1), `${t.n}: not today, then`), (this.sure = null)) : (this.sure = t.id), F.draw()) }, this.sure == t.id ? 'Really give up this job?' : 'Give up this job')
                   : null,
               ),
             )

@@ -102,6 +102,12 @@
       this.t = 9;
       this.tick(0);
     },
+    // a number opens the app at that place of the home screen
+    digit(n) {
+      const a = !this.at.length && this.apps[n];
+      if (a) a.tap ? a.tap() : this.go(a.id);
+      return !!a;
+    },
     // the home screen
     front() {
       const s = LIFE.save.s,
@@ -141,6 +147,12 @@
       }
       const e = $('toast');
       e.replaceChildren(h('span.face', { html: w ? LIFE.people.face(w) : LIFE.panel.ICON.tick }), h('span', null, w ? h('b', null, LIFE.people.WHO[w].n) : null, t.length > 90 ? t.slice(0, 86).replace(/\W?\s\S*$/, '') + '…' : t));
+      // a press on the note opens what it is about
+      e.onclick = () => {
+        if (!this.can || G.paused) return;
+        e.hidden = true;
+        w ? (this.open('messages'), this.go('messages', w)) : this.open('tasks');
+      };
       e.classList.toggle('good', !w);
       e.hidden = false;
       this.left = 6.5;
@@ -157,6 +169,13 @@
     ready() {
       const { $ } = LIFE.k;
       document.body.classList.toggle('bigger', LIFE.k.stored('ka-big') == '1');
+      // the small map is a way into the large one
+      const m = $('mini');
+      m.setAttribute('role', 'button');
+      m.setAttribute('aria-label', 'Small map. Opens the large one');
+      m.tabIndex = 0;
+      m.onclick = () => this.can && !LIFE.k.G.paused && this.open('maps');
+      m.onkeydown = (e) => ['Enter', ' '].includes(e.key) && (e.preventDefault(), e.stopPropagation(), m.click());
       $('phback').onclick = () => this.back();
       $('phhome').onclick = () => this.home();
       $('phoff').onclick = () => LIFE.ui.close();

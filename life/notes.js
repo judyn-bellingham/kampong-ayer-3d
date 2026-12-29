@@ -27,6 +27,7 @@
         [
           ['fish', 'Fish'],
           ['dish', 'Recipes'],
+          ['me', 'Records'],
         ],
         tab,
         (v) => ((tab = v), LIFE.phone.draw()),
@@ -40,6 +41,37 @@
         ];
       const B = LIFE.fish.book(),
         F = LIFE.fish.FISH;
+      if (tab == 'me') {
+        const { SV } = LIFE.k,
+          s = LIFE.save.s,
+          V = LIFE.villagers,
+          big = Object.keys(B).sort((a, b) => B[b][1] - B[a][1])[0],
+          met = Object.keys(V.F).filter((id) => V.met(id)),
+          dear = [...met].sort((a, b) => V.pal(b).p - V.pal(a).p)[0],
+          sights = LIFE.photos.sights(),
+          won = Object.values(SV.wins).filter((k) => k == 1).length,
+          line = (n, v) => h('p.num', null, h('span', null, n), h('b', null, v));
+        return [
+          seg,
+          h('h3', null, 'On the water'),
+          line('Passengers carried', SV.car.toLocaleString('en')),
+          SV.shift ? line('Best shift', LIFE.k.money(SV.shift)) : null,
+          line('Races won', `${won} of ${LIFE.k.G.starts.length}`),
+          line('Won back from Kapten Potong', SV.pw),
+          h('h3', null, 'In the village'),
+          line('Days', s.day),
+          line('Tasks done', Object.values(s.tasks).filter((t) => t.done).length),
+          line('Jobs done', `${Object.values(s.mis).filter((m) => m.done).length} of ${Object.keys(LIFE.missions.M).length}`),
+          line('People you know', `${met.length} of ${Object.keys(V.F).length}`),
+          dear ? line('Your best friend', `${V.name(dear)}, ${V.hearts(dear)} of 5 hearts`) : null,
+          s.cats.length ? line('Cats', s.cats.map((c) => c.n).join(', ')) : null,
+          h('h3', null, 'Fish, food, pictures'),
+          line('Fish caught', Object.values(B).reduce((n, e) => n + e[0], 0)),
+          big ? line('Biggest fish', `${F[big].n}, ${B[big][1].toFixed(1)} kg`) : null,
+          line('Dishes you can cook', `${Object.keys(D.DISH).filter((k) => D.knows(k)).length} of ${Object.keys(D.DISH).length}`),
+          line('Sights photographed', `${sights.filter((p) => s.sent[p.n] || LIFE.photos.all.some((q) => q.sub == p.n)).length} of ${sights.length}`),
+        ];
+      }
       return [
         seg,
         h('p', null, `${LIFE.fish.kinds()} of ${Object.keys(F).length} kinds caught.`),

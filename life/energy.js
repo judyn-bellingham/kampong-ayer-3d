@@ -50,9 +50,27 @@
         if (LIFE.out) LIFE.k.G.say('You’re tired. Eat something, sit down, or go to bed', 5);
       } else if (this.v > LOW + 8) this.low = 0;
     },
+    // on a chair or a bench one can let an hour go by
+    pause1() {
+      LIFE.interact.offer({
+        label: () => 'Let an hour go by',
+        use: () => {
+          const { TT, G } = LIFE.k;
+          TT.dip(() => {
+            if (LIFE.player.st != 'sit') return;
+            LIFE.clock.pass(1);
+            LIFE.clock.settle();
+            LIFE.energy.add(6);
+            G.say(`It is ${LIFE.clock.text()}`, 2.5);
+          });
+        },
+      });
+    },
     // tired, and there is something to eat in the bag: one press is enough
     snack() {
       const P = LIFE.player;
+      this.sat = P.st == 'sit' && LIFE.mode == 'foot' ? (this.sat || 0) + 1 : 0;
+      if (this.sat > 40 && !LIFE.ui.open && !P.job) return this.pause1();
       if (LIFE.mode != 'foot' || P.st == 'swim' || P.job || LIFE.ui.open || this.v > 25) return;
       const q = LIFE.bag.list('bag').filter((e) => LIFE.bag.ITEMS[e.id].k == 'food').sort((a, b) => LIFE.bag.gives(a) - LIFE.bag.gives(b))[0];
       if (q) LIFE.interact.offer({ label: () => `${LIFE.bag.wet(q.id) ? 'Drink' : 'Eat'}: ${LIFE.bag.ITEMS[q.id].n.replace(/,.*/, '').toLowerCase()}, +${LIFE.bag.gives(q)} energy`, use: () => LIFE.bag.eat('bag', q) });

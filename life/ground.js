@@ -365,13 +365,19 @@
             }
             from = -1;
           };
+          const free = [];
           for (let i = 0; i <= n; i++) {
-            const y = y0 + ((y1 - y0) * i) / n + 0.15,
-              open = [1.2, 1.5].some((m) => {
-                const f = this.floor(a[0] + (ux * l * i) / n - uz * m * s, a[1] + (uz * l * i) / n + ux * m * s, y, 0.45, own);
-                return f && f.y > y - 0.45;
-              });
-            if (open) flush(i);
+            const y = y0 + ((y1 - y0) * i) / n + 0.15;
+            free[i] = [1.2, 1.5].some((m) => {
+              const f = this.floor(a[0] + (ux * l * i) / n - uz * m * s, a[1] + (uz * l * i) / n + ux * m * s, y, 0.45, own);
+              return f && f.y > y - 0.45;
+            });
+          }
+          for (let i = 0; i <= n; i++) {
+            // an opening is at least as wide as a person: 40 cm would look open, but nobody fits through
+            const tiny = free[i - 1] && !free[i - 2] && !free[i],
+              soon = free[i + 1] && !free[i] && !free[i + 2];
+            if (free[i] || tiny || soon) flush(i);
             else if (from < 0) from = i;
           }
           flush(n);

@@ -73,12 +73,12 @@
         },
         is = p && pin && Math.hypot(p.x - pin.x, p.z - pin.z) < 1;
       this.card.replaceChildren(
-        ...(p && !is
+        ...[...(p && !is
           ? [h('p', null, h('b', null, p.n), h('span', null, this.far(p))), h('button.hot', { 'data-key': 'go', onclick: () => (LIFE.route.set({ x: p.x, z: p.z, n: p.n, foot: p.foot }), this.sheet()) }, 'Show me the way')]
           : pin
-            ? [h('p', null, h('b', null, pin.n), h('span', null, way())), h('button', { 'data-key': 'go', onclick: () => ((this.sel = null), LIFE.route.clear(), this.sheet()) }, 'Remove pin')]
+            ? [h('p', null, h('b', null, pin.n), h('span', null, way())), h('button', { 'data-key': 'go', onclick: () => ((this.sel = null), LIFE.route.clear(), this.sheet()) }, 'Remove pin'), LIFE.mode == 'foot' && R.state != 'none' ? h('button.hot', { 'data-key': 'walk', onclick: () => ((R.auto = 1), LIFE.ui.close(), LIFE.k.G.say('Off you go. Move yourself to stop', 3)) }, 'Walk me there') : null]
             : [h('p', null, h('span', null, 'Tap a place, or anywhere on the map.')), h('button.hot', { 'data-key': 'pl', onclick: () => LIFE.phone.go('maps', 'list') }, 'Places')]),
-        ...(p || pin ? [h('button', { 'data-key': 'pl', onclick: () => LIFE.phone.go('maps', 'list') }, 'Places')] : []),
+        ...(p || pin ? [h('button', { 'data-key': 'pl', onclick: () => LIFE.phone.go('maps', 'list') }, 'Places')] : [])].filter(Boolean),
       );
     },
     live() {
@@ -97,6 +97,25 @@
       }
       this.sheet();
     },
+    // a word about a place in the list: open or closed, somebody there, a photo still to take
+    about(p) {
+      const L = LIFE.places.LIST,
+        id = p.k == 'Houses' && Object.keys(L).find((q) => L[q].n == p.n),
+        t = p.who
+          ? LIFE.villagers.in(p.who)
+            ? 'There now'
+            : `From ${LIFE.clock.text(LIFE.villagers.F[p.who].h[0])}`
+          : id
+            ? LIFE.places.open(id)
+              ? `Open until ${LIFE.clock.text(L[id].h[1])}`
+              : `Closed until ${LIFE.clock.text(L[id].h[0])}`
+            : p.k == 'Sights'
+              ? LIFE.save.s.sent[p.n]
+                ? 'Photo sold'
+                : `Cik Lina pays ${LIFE.k.money(LIFE.photos.pay())} for a photo`
+              : '';
+      return t ? h('small', null, t) : null;
+    },
     list() {
       const me = LIFE.at || LIFE.k.G,
         d = (p) => Math.hypot(p.x - me.x, p.z - me.z),
@@ -104,7 +123,7 @@
           Object.assign(this, { x: p.x, z: p.z, sel: p, kept: 1, s: Math.max(this.s, 1.2) });
           LIFE.phone.back();
         },
-        row = (p) => h('button.li', { 'data-key': p.n, onclick: () => go(p) }, h('b', null, p.n, p.who ? h('small', null, LIFE.villagers.in(p.who) ? 'There now' : `From ${LIFE.clock.text(LIFE.villagers.F[p.who].h[0])}`) : null), h('span', null, this.far(p))),
+        row = (p) => h('button.li', { 'data-key': p.n, onclick: () => go(p) }, h('b', null, p.n, this.about(p)), h('span', null, this.far(p))),
         l = this.places();
       return [
         LIFE.phone.find('Where to?', (q) => {

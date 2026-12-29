@@ -166,3 +166,7 @@ body.title #gm h2{line-height:1}
 #panh h2{font-size:22px}
 #phone .seg{flex-wrap:wrap}#phone .seg button{flex:1 1 30%}
 }
+#mini{pointer-events:auto;cursor:pointer}
+.num{display:flex;justify-content:space-between;gap:14px;margin:0;padding:6px 0;border-bottom:1px solid #ffffff1c}.num b{text-align:right}
+#toast{pointer-events:auto;cursor:pointer}.pager svg{width:22px;height:22px}
+.mcard:has(button+button+button){flex-wrap:wrap}.mcard:has(button+button+button) p{flex:1 0 100%}.mcard:has(button+button+button) button{flex:1 1 auto;padding:0 8px;white-space:nowrap}

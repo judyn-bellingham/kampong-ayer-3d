@@ -167,6 +167,15 @@
             },
           },
           {
+            n: 'Take me home',
+            r: money(LIFE.docking.fare()),
+            off: !LIFE.out ? 'You’re in your boat' : LIFE.places.now ? 'Come outside first' : LIFE.docking.fare() < 0 ? 'You are nearly there' : !near ? 'No jetty near you' : LIFE.missions.dsh ? 'You are in the middle of a race!' : SV.cash < LIFE.docking.fare() ? 'Not enough money' : '',
+            go: () => {
+              LIFE.docking.ride();
+              return 'Hop in. Mind your head.';
+            },
+          },
+          {
             n: 'Ask where my boat is',
             off: LIFE.out ? '' : 'You’re in it',
             go: () => {

@@ -131,6 +131,7 @@
       ['save', T('.*(?:save|put|deposit|simpan|masuk|transfer|move|add).*'), 'bank'],
       ['takeout', T('.*(?:take|withdraw|keluar\\w*|get|give).*'), 'bank'],
       ['balance', T('.*(?:balance|how much|baki|berapa|wallet|account|akaun|savings?|simpanan).*'), 'bank'],
+      ['takehome', T('.*(?:take me|bring me|drive me|ride|taxi|hantar aku) (?:back )?(?:to )?(?:home|my house|balik|rumah).*|.*i (?:want|need) to (?:go|get) home.*'), 'kopi'],
       ['fetchboat', T('.*(?:(?:bring|fetch|get|send|deliver|bawa|ambil|hantar).* (?:boat|perahu|bot)|(?:boat|perahu|bot) (?:to me|here|ke sini|ka sini)|pick me up|jemput).*')],
       ['newboat', T('.*(?:need|want|buy|better|get) (?:a |an |the |some )?(?:new |better |faster |bigger )*(?:boat|engine|perahu).*'), 'nini kopi kedai limah daud galeri rina'],
       ['whereboat', T('.*(?:where|find|lost|mana|see).* (?:my |the )?(?:boat|perahu|bot).*|.*(?:boat|perahu|bot).* (?:where|mana|gone|hilang).*')],
@@ -290,7 +291,7 @@
   };
   const HELP = {
     nini: 'ask me about the weather, what to cook, recipes, stories, or where people are',
-    kopi: 'write “bring my boat”, ask where your boat is, or how to get somewhere',
+    kopi: 'write “bring my boat” or “take me home”, ask where your boat is, or how to get somewhere',
     kedai: 'write what you need, like “2 eggs and rice”. Or ask for a price, or today’s offer',
     limah: 'ask for a recipe, what sells well, or what to eat',
     daud: 'ask what bites now, or where to fish',
@@ -314,7 +315,7 @@
   // what one can write to each of them, as buttons for a start
   const IDEAS = {
     nini: ['What should I cook?', 'Will it rain today?'],
-    kopi: ['Bring my boat', 'Where is my boat?'],
+    kopi: ['Bring my boat', 'Take me home'],
     kedai: ['What is cheap today?', 'Where is my order?'],
     limah: ['What’s on the menu?', 'What sells well?'],
     daud: ['What bites now?'],
@@ -804,6 +805,12 @@
           return / how many /.test(s) ? '8,902 people lived over the water in 2021. In 1981 there were 28,000. And everybody knows your business.' : { galeri: 'Come and see it in the gallery! Our story starts in the 10th century. In 1521 a visitor counted 25,000 hearths, all built in the water.', nini: 'Older than anybody’s grandmother. My grandmother’s grandmother was born on these stilts.' }[w] || 'Hundreds of years, all on stilts. Cik Lina in the gallery knows the whole story.';
         case 'raceme':
           return `${w == 'kopi' ? 'With my back? Ask the young ones!' : 'Me? No, no.'} But there are real races: look for the flags on your small map, or choose “Race” in the main menu.`;
+        case 'takehome': {
+          const q = LIFE.people.calls('kopi').find((e) => e.n == 'Take me home');
+          if (q.off) return `${cap(q.off)}.`;
+          this.ask(w, () => q.go());
+          return `To your own landing, ${q.r}. Shall we go?`;
+        }
         case 'newboat':
           return `Ask the boat workshop! ${LIFE.k.PARTS.boat.slice(1).map((q) => `A ${q.n} costs ${money(q.c)}`).join(', a').replace(', aA ', ', a ')}, and engines start at ${money(LIFE.k.PARTS.engine[1].c)}. You find it in the main menu.`;
         case 'coming':

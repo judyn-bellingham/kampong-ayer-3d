@@ -238,6 +238,13 @@
       const c = LIFE.camera.yaw;
       let wx = Math.cos(c) * I.y + Math.sin(c) * I.x,
         wz = -Math.sin(c) * I.y + Math.cos(c) * I.x;
+      const by = LIFE.route.guide(I, dt);
+      if (by) {
+        [wx, wz] = by;
+        I = { ...I, run: !!by[2] };
+        // the camera comes round slowly, unless the player looks about
+        if ((wx || wz) && LIFE.input.looked > 2) LIFE.camera.yaw += Math.atan2(Math.sin(-Math.atan2(wz, wx) - c), Math.cos(-Math.atan2(wz, wx) - c)) * Math.min(1, dt * 1.6);
+      }
       if (this.way) {
         const q = this.way,
           dx = q.x - this.x,
