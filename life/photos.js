@@ -62,7 +62,7 @@
     subject() {
       const { cam, T } = LIFE.k,
         v = (this.v ??= new T.Vector3());
-      if (this.on?.self || (LIFE.out && LIFE.house.inside(LIFE.player.x, LIFE.player.z))) return null;
+      if (this.on?.self || LIFE.places.now || (LIFE.out && LIFE.house.inside(LIFE.player.x, LIFE.player.z))) return null;
       let best = null,
         m = 0;
       for (const p of this.sights()) {
@@ -173,8 +173,9 @@
         sub = this.subject(),
         H1 = LIFE.house,
         P = LIFE.player,
-        room = LIFE.out && (H1.inside(P.x, P.z) || H1.room(P.x, P.z)),
-        n = this.on.self ? `You${room ? ', at home' : ''}` : sub?.n || (room ? H1.name : 'Brunei River');
+        at = LIFE.places.name,
+        room = LIFE.out && (at || H1.inside(P.x, P.z) || H1.room(P.x, P.z)),
+        n = this.on.self ? `You${at ? `, ${at}` : room ? ', at home' : ''}` : sub?.n || (room ? at || H1.name : 'Brunei River');
       LIFE.noise(0.05, 3400, 0.16);
       const c = grab(W, H);
       $('fflash').classList.remove('go');

@@ -209,8 +209,23 @@ Life on foot, phase 4: cats, people, jobs and a small economy.
 - Boat game compared with the original: the same results, 12 of 12 runs of the passenger test.
 - The people are made up. Old stories told in the game are fiction, not history.
 
+## Added in version 28
+
+Life on foot, phase 5: buildings to enter, work, furniture, paint and guests.
+
+- All four buildings were entered and left by a simulated player, who then ran against every wall for 20 seconds: nobody got out, and the door is closed again afterwards. Closing time, going back to the boat from inside, and finding the way home from inside were tried too.
+- A room stands inside the house that the boat game already draws. It is only drawn while you are in it, and its lamps are worked out like those of your own house, without real lights.
+- A shift in the shop, a dish for the warung and a piece of songket were played with key presses. A perfect shift pays $6.00, a hopeless one nothing. One shift, three dishes and one cloth a day.
+- All nine kinds of furniture were bought, carried, put down, used, moved and taken back. They cannot be put where they block a door or the ways through the house.
+- Painting recolours the shapes that are there; nothing is loaded.
+- A guest was invited, served and said goodbye; another waited for three hours and left disappointed.
+- While testing, a cat was found that froze in front of its bowl. Fixed.
+- Boat game compared with the original: the same results.
+
 ## Known and not fixed
 
+- Rain is not drawn while you are inside one of the village's four buildings.
+- A frame or a wall of the gallery shows only photos that are still kept in this browser. For older ones it shows the name.
 - The orange-vested driver in the boat keeps the same clothes, whatever you wear ashore.
 - Photos are kept in this browser, outside the saved game, 36 at most. Clearing the browser's data removes them.
 

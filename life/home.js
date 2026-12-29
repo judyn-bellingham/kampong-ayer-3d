@@ -175,7 +175,7 @@
           r: 1.15,
           any: 1,
           low: 1,
-          label: () => (P.st == 'ground' ? (n == 'sofa' ? 'Sit on the sofa' : 'Sit down') : null),
+          label: () => (P.st == 'ground' && !(u == 2.05 && v == 12.98 && LIFE.guests.g?.k) ? (n == 'sofa' ? 'Sit on the sofa' : 'Sit down') : null),
           use: () => P.sit(p[0], y, p[1], H.a + (q * Math.PI) / 2, [e[0], fl, e[1]], n),
         });
       }
@@ -338,7 +338,7 @@
           if (how != 'nap') this.light('bedroom', 1);
           C.pass(h);
           C.settle();
-          const n = LIFE.energy.add(how == 'nap' ? 30 : 100);
+          const n = LIFE.energy.add(how == 'nap' ? 30 + LIFE.decor.comfort * 2 : 100);
           LIFE.player.rise();
           LIFE.camera.cut();
           LIFE.emit('slept', how);

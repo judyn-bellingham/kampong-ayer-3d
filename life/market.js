@@ -13,7 +13,7 @@
     },
     // one thing is cheaper each day
     deal(day = LIFE.save.s.day) {
-      const l = this.goods.filter((q) => q.k != 'wear' || day % 3 == 0);
+      const l = this.goods.filter((q) => !['wear', 'furn'].includes(q.k) || day % 3 == 0);
       return l[Math.floor(LIFE.clock.hash(day, 31) * l.length)].id;
     },
     price(id) {

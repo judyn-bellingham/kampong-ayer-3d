@@ -35,7 +35,7 @@
           if (d > o.r || Math.abs(o.y - p.y) > 1.3) continue;
           const turned = d > 0.35 && !o.any ? 1 - (dx * fx + dz * fz) / d : 0; // 0 in front, 2 behind
           if (turned > 1.35) continue;
-          const q = d + turned * 0.8 + (o.low ? 0.9 : 0);
+          const q = d + turned * 0.8 + (o.low ? 0.9 : 0) - (o.high ? 1.5 : 0);
           if (q < m && o.label()) {
             m = q;
             best = o;

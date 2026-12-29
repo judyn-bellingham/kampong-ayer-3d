@@ -1000,11 +1000,13 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
       }
       LIFE.noise(0.14, d.want ? 420 : 260, 0.05);
     },
+    tint: shade,
     movers() {
       return this.moving;
     },
     // under the main roof or the roof of the veranda?
     roofed(x, z) {
+      if (LIFE.places.now) return true;
       const [u, v] = this.local(x, z);
       return u > -8.7 && u < 5.7 && v > 10.2 && v < 25.1;
     },

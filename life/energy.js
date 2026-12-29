@@ -28,7 +28,7 @@
       let use = 0.035;
       if (LIFE.mode == 'foot') {
         const v = P.speed;
-        if (P.st == 'sit') use = -0.55;
+        if (P.st == 'sit') use = -0.55 * (1 + LIFE.decor.comfort * 0.04) * (LIFE.decor.music() ? 1.6 : 1);
         else if (P.st == 'lie') use = 0;
         else if (P.st == 'swim') use = 0.22 + v * 0.06;
         else use += v > 2.9 ? 0.26 : v > 0.5 ? 0.05 : 0;

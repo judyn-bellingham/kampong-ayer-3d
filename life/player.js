@@ -656,6 +656,12 @@
             return { a0: u % 0.85 < 0.4 ? 0.8 : 2.9, a1: 0.3, o0: 0.1, ln: u % 0.85 < 0.4 ? -0.4 : -0.05, l0: 0, l1: 0 };
           case 'water':
             return { a0: 1.1 + Math.sin(u * 3) * 0.08, o0: 0.05, a1: 0.2, ln: -0.18, hd: -0.12 };
+          case 'door':
+            return { a0: 1.35, o0: 0.1, a1: 0.1 };
+          case 'serve':
+            return { a0: 0.9 + s * 0.12, a1: 0.9 - s * 0.12, o0: 0, o1: 0, ln: -0.06, hd: -0.05 };
+          case 'read':
+            return { a0: 1.05, a1: 1.05, o0: -0.12, o1: -0.12, hd: -0.25 };
           case 'pet':
             return { a0: 0.95 + Math.sin(u * 5) * 0.12, o0: 0.05, a1: 0.35, ln: -0.75, l0: 0.75, l1: 0.35, s0: -1.35, s1: -1.2, hd: -0.05 };
           case 'throw':

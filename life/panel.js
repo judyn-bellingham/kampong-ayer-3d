@@ -158,6 +158,23 @@
             'Go fishing',
           ),
         );
+      if (this.open == 'bag' && it.k == 'furn')
+        A.push(
+          h(
+            'button.hot',
+            {
+              'data-key': 'furn',
+              disabled: !LIFE.house.room(LIFE.player.x, LIFE.player.z) || !LIFE.out || LIFE.places.now || LIFE.player.y < LIFE.house.F - 0.1,
+              onclick: () => {
+                if (q.id == 'cat') return this.turn('paint');
+                LIFE.bag.take('bag', q, 1);
+                LIFE.ui.close();
+                LIFE.decor.carry(q.id);
+              },
+            },
+            q.id == 'cat' ? 'Paint the house' : 'Find a place for it',
+          ),
+        );
       if (this.open == 'bag' && it.set)
         A.push(
           h(
@@ -199,6 +216,10 @@
             ? it.v ? `For cooking, or to sell for ${LIFE.k.money(LIFE.market.worth(q.id))}.` : 'For cooking.'
             : it.k == 'home'
               ? 'Opens by itself when it rains.'
+              : it.k == 'furn'
+                ? q.id == 'cat' ? 'One tin for one colour. Use it at home.' : `${LIFE.decor.F[q.id].s}. Put it down at home.`
+              : it.k == 'craft'
+                ? it.v ? `Woven by you. People pay ${LIFE.k.money(LIFE.market.worth(q.id, q.s))} for it.` : 'For the loom in Nini Siti’s house.'
               : it.k == 'cat'
                 ? it.set ? 'For the cats. Put it down inside your house.' : 'Fills the food bowl in the kitchen, or feed a cat from your hand.'
               : it.k == 'gear'
@@ -228,7 +249,7 @@
         null,
         out ? null : h('h3', null, 'Bruneian dishes'),
         Object.keys(D.DISH)
-          .filter((id) => (D.DISH[id].at == 'grill') == !!out)
+          .filter((id) => !D.DISH[id].craft && (D.DISH[id].at == 'grill') == !!out)
           .map((id) => {
             const it = I()[id],
               d = D.DISH[id],
@@ -336,7 +357,7 @@
         },
         b = [
           h('button.row', { onclick: go('night') }, h('span.txt', null, h('b', null, 'Sleep until morning'), h('small', null, 'Wake up at 6:30 am with full energy. Your game is saved'))),
-          h('button.row', { onclick: go('nap') }, h('span.txt', null, h('b', null, 'Take a nap'), h('small', null, 'Two hours, +30 energy'))),
+          h('button.row', { onclick: go('nap') }, h('span.txt', null, h('b', null, 'Take a nap'), h('small', null, `Two hours, +${30 + LIFE.decor.comfort * 2} energy`))),
         ];
       if (day) b.reverse();
       return h('div.rows', null, b);

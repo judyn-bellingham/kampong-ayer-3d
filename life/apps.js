@@ -158,9 +158,10 @@
           '',
           [
             ['food', 'Food'],
-            ['cook', 'To cook'],
+            ['cook', 'Cook'],
             ['gear', 'Fishing'],
-            ['home', 'Home'],
+            ['home', 'More'],
+            ['furn', 'House'],
             ['sell', 'Sell'],
           ],
           B.tab,
@@ -175,7 +176,7 @@
           g.length ? g.map((q, i) => h('div.good', null, h('span.pic', { html: LIFE.bag.pic(q.id) }), h('span.txt', null, h('b', null, I()[q.id].n.replace(/,.*/, '')), h('small', { html: q.s ? LIFE.knack.stars(q.s) : '' }, `You have ${q.n}`)), h('button', { 'data-key': 'x' + i, onclick: () => (K.sell(q), F.draw()) }, `Sell, ${money(K.worth(q.id, q.s))}`))) : h('p.empty', null, 'There is nothing in your bag that anyone would buy.'),
         ];
       }
-      const goods = K.goods.filter((q) => (B.tab == 'home' ? ['home', 'wear', 'cat'].includes(q.k) : q.k == B.tab)),
+      const goods = K.goods.filter((q) => (B.tab == 'home' ? ['home', 'wear', 'cat', 'craft'].includes(q.k) : q.k == B.tab)),
         sum = K.total(l),
         wait = [...S().orders.map((o) => `On its way: ${K.words(o.l)}. Arrives at ${K.when(o.at)}.`), ...(S().parcel.length ? ['A parcel is waiting on your landing.'] : [])];
       return [
@@ -190,7 +191,7 @@
               'div.good',
               null,
               h('span.pic', { html: LIFE.bag.pic(q.id) }),
-              h('span.txt', null, h('b', null, q.n), h('small', null, q.k == 'food' ? `+${q.en} energy` : h('span', { lang: 'ms' }, q.m)), h('span.cost', null, money(K.price(q.id)), q.id == deal ? h('s', null, money(q.c)) : null, q.id == deal ? h('mark', null, 'Today only') : null)),
+              h('span.txt', null, h('b', null, q.n), h('small', null, q.k == 'food' ? `+${q.en} energy` : LIFE.decor.F[q.id]?.s || h('span', { lang: 'ms' }, q.m)), h('span.cost', null, money(K.price(q.id)), q.id == deal ? h('s', null, money(q.c)) : null, q.id == deal ? h('mark', null, 'Today only') : null)),
               have
                 ? h('small', null, 'You have it')
                 : n

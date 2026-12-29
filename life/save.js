@@ -86,10 +86,20 @@
         fedday: nums(s.fedday, (k) => LIFE.cats.COATS[k], 1e6),
         pals: {}, // people met: { p: how friendly, d: last talk, g: last gift }
         quiz: num(s.quiz, 0, 1e6, 0),
+        tea: num(s.tea, 0, 1e6, 0),
         mis: {}, // jobs: { s: step, p: how far, x: what is done, t: seconds left, done }
         stall: stacks(s.stall, LIFE.bag.CAP.stall),
         till: num(s.till, 0, 1e7, 0) | 0,
         sold: nums(s.sold, (k) => I[k], 999),
+        furn: list(s.furn)
+          .filter((q) => q && LIFE.decor.F[q.id] && ['u', 'v', 'y', 'r'].every((k) => Number.isFinite(q[k])))
+          .slice(0, LIFE.decor.MOST)
+          .map((q) => ({ id: q.id, on: q.on ? 1 : 0, p: num(q.p, 0, 1e9, 0), u: num(q.u, -12, 12, 0), v: num(q.v, 8, 28, 17), y: num(q.y, 3, 5, LIFE.house.Y || 3.53), r: num(q.r, -20, 20, 0) })),
+        paint: Object.fromEntries(Object.keys(LIFE.decor.PAINT).map((k) => [k, num(obj(s.paint)[k], 0, LIFE.decor.PAINT[k].c.length - 1, 0) | 0])),
+        read: { d: num(obj(s.read).d, 0, 1e6, 0), n: num(obj(s.read).n, 0, 1e6, 0) | 0 }, // books
+        jobday: { d: num(obj(s.jobday).d, 0, 1e6, 0), shop: num(obj(s.jobday).shop, 0, 9, 0), cook: num(obj(s.jobday).cook, 0, 9, 0), loom: num(obj(s.jobday).loom, 0, 9, 0) },
+        guest: s.guest && LIFE.villagers.F[s.guest.w] ? { w: s.guest.w, at: num(s.guest.at, 0, 1e9, 0), k: s.guest.k ? 1 : 0 } : null,
+        gday: num(s.gday, 0, 1e6, 0),
         due: num(s.due, 0, 1e7, 0) | 0, // the bill for electricity and water that was not paid
         set: {
           run: obj(s.set).run === 0 ? 0 : 1,

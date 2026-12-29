@@ -25,12 +25,21 @@
     },
     // people and cats
     FOLK = {
-      meet: { n: 'Say hello', d: 'Talk to 3 people in the village. Maps shows where they stand', ev: 'met', of: 3, pay: 200, next: ['jobs', 'stall', 'hearts'] },
+      meet: { n: 'Say hello', d: 'Talk to 3 people in the village. Maps shows where they stand', ev: 'met', of: 3, pay: 200, next: ['jobs', 'stall', 'hearts', 'rooms', 'furnish'] },
       cat: { n: 'A cat of your own', d: 'Feed a stray cat on two days, then take it home', ev: 'adopted', of: 1, pay: 200, next: ['bowls'] },
       bowls: { n: 'Two full bowls', d: 'Fill the food bowl and the water bowl in the kitchen', ev: 'bowls', of: 2, pay: 100, now: () => (LIFE.save.s.bowl.food > 0) + (LIFE.save.s.bowl.water > 0) },
       jobs: { n: 'A helping hand', d: 'Do 3 jobs for people in the village. Ask them if you can help', ev: 'mission', of: 3, pay: 500, now: () => Object.values(LIFE.save.s.mis).filter((m) => m.done).length },
       stall: { n: 'Open for business', d: 'Earn $10.00 at the stall on your platform', ev: 'stall', of: 1000, pay: 300, cash: 1 },
       hearts: { n: 'A good friend', d: 'Reach 3 hearts with somebody. Talk every day, bring gifts, and help', ev: 'friend', of: 3, pay: 300, now: () => Math.max(0, ...Object.keys(LIFE.villagers.F).map((id) => LIFE.villagers.hearts(id))) },
+    },
+    // the village's rooms, and your own
+    ROOMS = {
+      rooms: { n: 'Open doors', d: 'Visit Nini Siti’s house, Haji Salleh’s shop, Mak Limah’s warung and the gallery', ev: 'rooms', of: 4, pay: 300, now: () => Object.keys(LIFE.places.LIST).filter((id) => LIFE.save.s.did['in_' + id]).length, next: ['shift', 'weave'] },
+      shift: { n: 'An honest day', d: 'Work in the shop or cook at the warung. Ask the owner', ev: 'shift', of: 1, pay: 150 },
+      weave: { n: 'A thread of gold', d: 'Weave songket on Nini Siti’s loom. You need 2 hearts and 2 spools of gold thread', ev: 'wove', of: 1, pay: 400 },
+      furnish: { n: 'Make it yours', d: 'Put 3 pieces of furniture in your house', ev: 'furnished', of: 3, pay: 300, now: () => LIFE.decor.list.length, next: ['paint', 'host'] },
+      paint: { n: 'A fresh colour', d: 'Paint a part of your house', ev: 'painted', of: 1, pay: 200 },
+      host: { n: 'Food tastes better together', d: 'Invite a friend with 2 hearts to your house, and serve a meal', ev: 'hosted', of: 1, pay: 400 },
     },
     DAILY = {
       gift: { n: 'A small surprise', d: () => 'Bring somebody in the village a gift', ev: 'gave', of: 1, pay: 150, need: 'meet', t: 'Nobody gets surprises any more. Bring somebody a small gift today, and tell me what they said.' },
@@ -44,7 +53,7 @@
       cook: { n: 'Two good meals', d: () => 'Eat 2 meals cooked at home', ev: 'meal', of: 2, pay: 150, t: 'You look thin in that boat. Two proper meals from your own stove today, please.' },
     };
 
-  Object.assign(LIST, FOOD, FOLK);
+  Object.assign(LIST, FOOD, FOLK, ROOMS);
   LIFE.add('tasks', {
     LIST,
     DAILY,
@@ -77,6 +86,7 @@
         if (s.tasks.meal?.done && !s.tasks.rod) this.give('rod');
         // and from before there were people to talk to
         if (s.tasks.order?.done) (this.give('meet'), this.give('cat'));
+        if (s.tasks.meet?.done) (this.give('rooms'), this.give('furnish'));
       });
       LIFE.on('day', (day) => {
         const s = LIFE.save.s;
@@ -125,7 +135,7 @@
       if (s.tasks[id]) return;
       s.tasks[id] = { p: 0, done: 0 };
       const say = (t, x, q) => P.later(t, () => P.msg('nini', x, q));
-      if (id == 'meet') say(22, 'You live here now, so people should know your face. Haji Salleh stands at Lurong Sikuna, Mak Limah near Kunyit 7 Lodge, and I sit at Bakut Siraja Muda. Come and say hello!');
+      if (id == 'meet') say(22, 'You live here now, so people should know your face. My house has the purple door at Bakut Siraja Muda, Haji Salleh has his shop, and Mak Limah her warung. Maps shows where everybody is. Come and say hello!');
       if (id == 'rod' && s.did.rod) return this.bump('rod');
       if (id == 'rod') say(16, 'Your grandfather’s fishing rod still stands in the store room. He would want you to use it. Take it, sayang.', 'rod');
       if (id == 'bakar') {

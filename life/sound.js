@@ -75,6 +75,23 @@
       o.start(t);
       o.stop(t + d + 0.02);
     },
+    // a string that is plucked: for the radio
+    pluck(f, v, d) {
+      const c = LIFE.k.G.ac;
+      if (!c || !this.out) return;
+      const o = c.createOscillator(),
+        g = c.createGain(),
+        t = c.currentTime;
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f * 1.01, t);
+      o.frequency.exponentialRampToValueAtTime(f, t + 0.04);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(v, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0004, t + d);
+      o.connect(g).connect(this.out);
+      o.start(t);
+      o.stop(t + d + 0.02);
+    },
     bird(v) {
       const k = (LIFE.rnd() * 3) | 0,
         f = 2100 + LIFE.rnd() * 1500;
@@ -92,7 +109,7 @@
         quiet = !G.on || G.paused || G.mute || document.hidden || G.race || G.tour || G.cine,
         s = LIFE.save.s,
         h = s?.h ?? 12,
-        inside = foot && H.inside(P.x, P.z),
+        inside = foot && (!!LIFE.places.now || H.inside(P.x, P.z)),
         wet = LIFE.clock.wet,
         dusk = h > 18.8 || h < 5.4 ? 1 : 0,
         L = this.lv,

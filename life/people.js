@@ -207,7 +207,7 @@
           {
             n: 'Ask what sells well today',
             go: () => {
-              const l = Object.keys(LIFE.dishes.DISH).filter((d) => LIFE.dishes.knows(d)),
+              const l = Object.keys(LIFE.dishes.DISH).filter((d) => LIFE.dishes.knows(d) && !LIFE.dishes.DISH[d].craft),
                 e = l.sort((a, b) => LIFE.trade.swing(b) - LIFE.trade.swing(a))[0];
               return e ? `Today everybody wants ${LIFE.bag.ITEMS[e].m.toLowerCase()}. ${money(LIFE.market.worth(e, 2))} they pay for it! Mine is better, of course.` : 'What sells well? Good food. Learn to cook some first.';
             },
@@ -230,7 +230,9 @@
         rina: () => [],
         bank: () => [],
       }[id]();
-      return F ? [...l, where] : l;
+      if (!F) return l;
+      const no = LIFE.guests.why(id);
+      return [...l, { n: 'Invite to a meal at my house', off: no, go: () => LIFE.guests.invite(id) }, where];
     },
   });
 

@@ -15,6 +15,9 @@
     counter: 'Kedai Haji Salleh',
     cat: (o) => (o.c ? o.c.n : LIFE.cats.COATS[o.id].n + ' cat'),
     stall: 'Your stall',
+    read: (o) => o.title,
+    picture: (i) => (LIFE.save.s.sent[LIFE.k.places[i].n] ? LIFE.k.places[i].n : 'An empty frame'),
+    menu: 'Today at the warung',
   });
   Object.assign(N, {
     // ---- talking to somebody
@@ -39,11 +42,11 @@
     },
 
     // ---- Haji Salleh's counter: into the bag at once, and no boat to pay for
-    counter() {
+    counter(alone) {
       const K = LIFE.market,
         { SV, money } = LIFE.k,
         deal = K.deal(),
-        l = K.goods.filter((q) => q.k != 'wear' && !(q.set && LIFE.save.s.catset[q.id]));
+        l = K.goods.filter((q) => q.k != 'wear' && (q.k != 'furn' || q.id == 'cat') && !(q.set && LIFE.save.s.catset[q.id]));
       return [
         h('p.hint', null, `You have ${money(SV.cash)}. ${LIFE.villagers.good('kedai') ? 'Friends pay 10% less.' : 'No delivery fee here.'}`),
         h(
@@ -72,8 +75,28 @@
               );
             }),
         ),
-        h('button', { 'data-key': 'back', onclick: () => N.turn('talk', 'kedai') }, 'Back'),
+        alone ? null : h('button', { 'data-key': 'back', onclick: () => N.turn('talk', 'kedai') }, 'Back'),
       ];
+    },
+
+    // ---- things to read, the pictures in the gallery, and the menu of the warung
+    read: (o) => o.text.map((t) => h('p.tale', null, t)),
+    picture(i) {
+      const p = LIFE.k.places[i],
+        sent = LIFE.save.s.sent[p.n],
+        ph = sent && LIFE.photos.all.find((q) => q.sub == p.n);
+      return sent
+        ? [ph ? h('img.big', { src: ph.u, alt: p.n }) : null, h('p.tale', null, p.t), p.s ? h('p.hint', null, p.s) : null, h('p.hint', null, 'Photo: you')]
+        : [h('p.tale', null, `${p.n} is still missing on this wall.`), h('p.hint', null, `Photograph it with your phone and give the picture to Cik Lina. She pays ${LIFE.k.money(LIFE.photos.pay())}.`), h('button.hot', { 'data-key': 'way', onclick: () => (LIFE.ui.close(), LIFE.route.set({ x: LIFE.k.X(p.x), z: LIFE.k.Z(p.y), n: p.n })) }, 'Show me the way')];
+    },
+    menu() {
+      const W = LIFE.work,
+        { SV, money } = LIFE.k;
+      return h(
+        'div.rows',
+        null,
+        W.MENU.map((id) => h('button.row' + (SV.cash < W.price(id) ? '.poor' : ''), { 'data-key': id, disabled: SV.cash < W.price(id), onclick: () => W.order(id) }, h('span.pic', { html: LIFE.bag.pic(id) }), h('span.txt', null, h('b', null, I()[id].m), h('small', null, `+${I()[id].en} energy, eat it here`)), h('span.gain', null, money(W.price(id))))),
+      );
     },
 
     // ---- a cat: yours (it has .c), or a stray

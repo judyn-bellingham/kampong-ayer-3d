@@ -3,12 +3,12 @@
 // and get friendlier with time. All of them are made up.
 {
   const F = {
-    nini: { at: 'Bakut Siraja Muda', h: [6.5, 19], p: 330, look: { sh: '#b48ad2', tr: '#a77bc6', scarf: '#8a55a8', sk: '#a87850', skirt: 1 }, like: ['penyaram', 'selurut', 'ambuyat', 'daun'], perk: 'She sends you something from her kitchen every week' },
-    kedai: { at: 'Lurong Sikuna', h: [7, 21], p: 150, look: { sh: '#2f7f7a', tr: '#3b4048', songkok: 1, hair: '#1a1412', sk: '#a8724a', specs: 1 }, like: ['soto', 'kelapa', 'masin'], perk: '10% off in his shop' },
+    nini: { at: 'Bakut Siraja Muda', h: [6.5, 21], room: ['nini', 1.75, 3.2], out: [[9, 11], [16, 18]], p: 330, look: { sh: '#b48ad2', tr: '#a77bc6', scarf: '#8a55a8', sk: '#a87850', skirt: 1 }, like: ['penyaram', 'selurut', 'ambuyat', 'daun'], perk: 'She sends you something from her kitchen every week' },
+    kedai: { at: 'Lurong Sikuna', h: [7, 21], room: ['kedai', 2.7, 4.42], out: [[7, 9]], p: 150, look: { sh: '#2f7f7a', tr: '#3b4048', songkok: 1, hair: '#1a1412', sk: '#a8724a', specs: 1 }, like: ['soto', 'kelapa', 'masin'], perk: '10% off in his shop' },
     kopi: { at: 'Saba, Jeti 1', h: [6, 20], p: 130, look: { sh: '#7a4a2a', tr: '#3b3a38', cap: '#5a3822', sk: '#97674a', stache: 1 }, like: ['katok', 'tehsusu', 'ikangoreng'], perk: 'He brings your boat for free' },
-    limah: { at: 'Kunyit 7 Lodge', h: [7, 18.5], p: 300, look: { sh: '#d9763a', tr: '#b85a28', scarf: '#f1dcc4', sk: '#a06c48', skirt: 1 }, like: ['ketamcili', 'bakar', 'serai', 'cili'], perk: 'Your dishes sell for 10% more' },
+    limah: { at: 'Kunyit 7 Lodge', h: [7, 20], room: ['warung', 1.9, 6.42], out: [[7, 9.5]], p: 300, look: { sh: '#d9763a', tr: '#b85a28', scarf: '#f1dcc4', sk: '#a06c48', skirt: 1 }, like: ['ketamcili', 'bakar', 'serai', 'cili'], perk: 'Your dishes sell for 10% more' },
     daud: { at: 'Boat maker', h: [5.5, 17.5], p: 120, look: { sh: '#5b7f8f', tr: '#5a4c3c', hat: '#d8c48c', cone: 1, sk: '#84553a', stache: 1 }, like: ['siakap', 'sembilang', 'nasimasin', 'umpan'], perk: 'Your fish sells for 10% more' },
-    galeri: { at: 'Cultural and Tourism Gallery', h: [9, 16.5], p: 290, look: { sh: '#1f7a7a', tr: '#16605f', scarf: '#f3d9a4', sk: '#b98a62', skirt: 1, specs: 1 }, like: ['selurut', 'kitang', 'tehsusu'], perk: 'She pays $0.50 more for each photo' },
+    galeri: { at: 'Cultural and Tourism Gallery', h: [9, 16.5], room: ['galeri', -2.2, 2.3], out: [[12, 13.5]], p: 290, look: { sh: '#1f7a7a', tr: '#16605f', scarf: '#f3d9a4', sk: '#b98a62', skirt: 1, specs: 1 }, like: ['selurut', 'kitang', 'tehsusu'], perk: 'She pays $0.50 more for each photo' },
     rina: { at: 'Haji Tarif Primary School', h: [7.5, 17], p: 270, look: { sh: '#3f9a7a', tr: '#34866a', scarf: '#e9dcc0', sk: '#b98a62', skirt: 1, specs: 1 }, like: ['penyaram', 'pisang', 'soto'], perk: 'Her quiz pays double' },
     amin: { at: 'Peramu west', h: [12.5, 18.5], p: 260, small: 0.8, look: { sh: '#f2c21c', tr: '#2a4d7c', hair: '#1c1512', sk: '#a06c48' }, like: ['biskut', 'pisang', 'kelapa', 'bola'], perk: 'He digs bait for you every morning' },
   };
@@ -67,8 +67,31 @@
     },
     name: (id) => LIFE.people.WHO[id].n.replace(/, the Gallery|Kedai /, ''),
     home(id) {
-      const v = this.all.find((q) => q.id == id);
-      return v?.p ? { x: v.p[0], z: v.p[2], n: this.name(id), foot: 1 } : null;
+      const v = this.all.find((q) => q.id == id),
+        n = this.name(id),
+        r = this.room(id);
+      if (LIFE.guests.away(id)) {
+        const p = LIFE.house.at(LIFE.house.CX, 22.3);
+        return { x: p[0], z: p[1], n, foot: 1 };
+      }
+      if (r) return { ...LIFE.places.door(r), n };
+      return v?.p ? { x: v.p[0], z: v.p[2], n, foot: 1 } : null;
+    },
+    // the building this one is in now, or null when out on the walkway
+    room(id) {
+      const f = F[id],
+        h = LIFE.save.s.h ?? 12;
+      return f.room && this.in(id) && !f.out.some(([a, b]) => h >= a && h < b) ? f.room[0] : null;
+    },
+    // where somebody is standing: [x, y, z, facing]
+    at(v) {
+      const r = this.room(v.id);
+      if (!r) return v.p;
+      return (v.q ??= (() => {
+        const P = LIFE.places.LIST[r],
+          p = P.f.at(F[v.id].room[1], F[v.id].room[2]);
+        return [p[0], P.D + 0.02, p[1], P.a + Math.PI / 2];
+      })());
     },
     in(id) {
       const [a, b] = F[id].h,
@@ -92,7 +115,8 @@
         this.all.push(v);
         if (!v.p) continue;
         v.a = v.p[3];
-        LIFE.interact.thing({ x: v.p[0], y: v.p[1], z: v.p[2], r: 2.1, any: 1, label: () => (v.on ? `Talk to ${this.name(id)}` : null), use: () => this.talk(id) });
+        v.c = v.p;
+        v.o = LIFE.interact.thing({ x: v.p[0], y: v.p[1], z: v.p[2], r: 2.1, any: 1, label: () => (v.on && !v.guest ? `Talk to ${this.name(id)}` : null), use: () => this.talk(id) });
       }
       LIFE.on('day', (d) => {
         const s = LIFE.save.s;
@@ -118,7 +142,7 @@
       this.now = id;
       this.why = null;
       const P = LIFE.player;
-      P.a = -Math.atan2(v.p[2] - P.z, v.p[0] - P.x);
+      P.a = -Math.atan2(v.c[2] - P.z, v.c[0] - P.x);
       if (!LIFE.photos.on) LIFE.camera.aim(P.a + 0.75, 0.16);
       if (first) {
         q.d = -1;
@@ -160,7 +184,31 @@
         { G, SV, money } = LIFE.k,
         B = LIFE.bag,
         o = [...LIFE.missions.options(id)];
-      if (id == 'kedai') o.push(['What do you have today?', () => LIFE.panel.turn('counter')]);
+      const inn = LIFE.places.now,
+        W = LIFE.work;
+      if (id == 'nini' && inn) {
+        if (s.tea != s.day)
+          o.push([
+            'Shall we have tea?',
+            () => {
+              s.tea = s.day;
+              LIFE.noise(0.6, 1700, 0.04);
+              const n = LIFE.energy.add(18);
+              this.like('nini', 4);
+              LIFE.emit('tea');
+              this.reply(`${pick(['With two biscuits. One for now, one for later.', 'Your grandfather took three spoons of sugar. Three!', 'Careful, it’s hot. So. Tell me everything.'])}${n ? ` (+${n} energy)` : ''}`);
+            },
+          ]);
+        o.push(['May I use the loom?', () => (this.hearts('nini') < 2 ? this.reply('That thread is real gold, sayang. Visit me a little more often, then I’ll show you. (2 hearts)') : W.left('loom') < 1 ? this.reply('You wove a piece today already. Good cloth needs a night’s sleep.') : LIFE.bag.have('benang') < 2 ? this.reply('Bring two spools of gold thread. Haji Salleh has them. I’ll show you the pattern.') : (LIFE.ui.close(), W.weave()))]);
+      }
+      if (id == 'kedai') {
+        o.push(['What do you have today?', () => LIFE.panel.turn('counter')]);
+        if (inn) o.push(['Do you need help in the shop?', () => (W.left('shop') < 1 ? this.reply('You helped me enough for one day. Tomorrow again!') : LIFE.energy.v < 15 ? this.reply('You can hardly stand. Eat something first.') : (LIFE.ui.close(), W.shop())), 'Work']);
+      }
+      if (id == 'limah' && inn) {
+        o.push(['Something to eat, please', () => LIFE.panel.turn('menu')]);
+        o.push(['Shall I cook for your guests?', () => (W.left('cook') < 1 ? this.reply('Three dishes a day, no more. I want some praise left for me.') : LIFE.energy.v < 15 ? this.reply('With those tired eyes? You’ll salt the tea.') : (LIFE.ui.close(), W.cook())), 'Work']);
+      }
       if (id == 'daud') {
         const l = B.list('bag').filter((e) => B.ITEMS[e.id].fish || ['udang', 'ketam', 'masin'].includes(e.id)),
           c = l.reduce((n, e) => n + LIFE.market.worth(e.id, e.s) * e.n, 0);
@@ -203,6 +251,7 @@
       }
       if (id == 'rina' && s.quiz != s.day) o.push(['Ask me something about the village', () => this.quiz()]);
       if (id == 'amin') o.push(['Race you to the yellow flag and back!', () => (LIFE.ui.close(), LIFE.missions.dash())]);
+      if (id != 'amin' && this.hearts(id) >= 2 && !LIFE.guests.why(id)) o.push(['Come and eat at my house!', () => this.reply(LIFE.guests.invite(id))]);
       if (q.g != s.day && B.list('bag').some((e) => this.gift(e.id))) o.push(['I brought you something', () => LIFE.panel.turn('gift', id)]);
       o.push([
         'Goodbye',
@@ -271,15 +320,31 @@
         on = G.on && !G.race && !G.tour;
       for (const v of this.all) {
         const r = v.p3.root,
-          d = v.p ? Math.hypot(p.x - v.p[0], p.z - v.p[2]) : 999;
-        v.on = on && d < 160 && this.in(v.id);
+          room = v.p && this.room(v.id),
+          c = (v.c = v.p && this.at(v)),
+          d = c ? Math.hypot(p.x - c[0], p.z - c[2]) : 999;
+        if (v.o && v.r !== room) {
+          // gone inside, or out again: a pin that points to them follows
+          Object.assign(v.o, { x: c[0], y: c[1], z: c[2] });
+          if (v.r !== undefined && LIFE.route.pin?.n == this.name(v.id)) LIFE.route.set(this.home(v.id));
+          v.r = room;
+          v.a = c[3];
+        }
+        v.guest = LIFE.guests.away(v.id);
+        if (v.guest) {
+          v.on = false;
+          r.visible = on && LIFE.guests.g.k == 1 && Math.hypot(p.x - LIFE.house.SITE.x, p.z - LIFE.house.SITE.z) < 60;
+          if (r.visible) LIFE.guests.pose(v, dt, t);
+          continue;
+        }
+        v.on = on && d < 160 && this.in(v.id) && (!room || LIFE.places.now == room);
         r.visible = v.on;
         if (!v.on || d > 90) continue;
         const near = LIFE.mode == 'foot' && d < 5,
           k = F[v.id].small || 1,
-          to = near ? -Math.atan2(p.z - v.p[2], p.x - v.p[0]) : v.p[3] + Math.sin(t * 0.13 + v.t) * 0.9;
+          to = near ? -Math.atan2(p.z - c[2], p.x - c[0]) : c[3] + Math.sin(t * 0.13 + v.t) * 0.9;
         v.a += turn(v.a, to) * Math.min(1, dt * (near ? 5 : 1));
-        r.position.set(v.p[0], v.p[1] + 0.87 * k, v.p[2]);
+        r.position.set(c[0], c[1] + 0.87 * k, c[2]);
         r.rotation.set(0, v.a, 0);
         v.say = Math.max(0, (v.say || 0) - (G.paused ? 0 : dt));
         const s = v.say > 0,

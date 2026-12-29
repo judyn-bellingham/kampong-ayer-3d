@@ -217,9 +217,10 @@
       const P = LIFE.player,
         p = this.pin,
         H = LIFE.house,
-        inn = H.inside(P.x, P.z), // from inside the house, the way begins at the front door
-        o = inn ? H.at(H.CX, 22.3) : [P.x, P.z],
-        A = this.stand(...o, inn ? H.Y : P.y, undefined, 5).slice(0, 1),
+        room = LIFE.places.LIST[LIFE.places.now], // from inside, the way begins at the front door
+        inn = !room && H.inside(P.x, P.z),
+        o = room ? room.f.at(0, -0.9) : inn ? H.at(H.CX, 22.3) : [P.x, P.z],
+        A = this.stand(...o, room ? room.D : inn ? H.Y : P.y, undefined, 5).slice(0, 1),
         B = this.stand(p.x, p.z, 3.4, 1.2, 24);
       if (!A.length || !B.length) {
         this.state = 'none';
@@ -229,7 +230,7 @@
       this.two ??= [new Reach(), new Reach()];
       this.two[0].begin(A, new Set(B.map((e) => key(e[0], e[1]))), p.x / S, p.z / S);
       this.two[1].begin(B, new Set([key(A[0][0], A[0][1])]), A[0][0], A[0][1]);
-      this.job = { first: inn ? [[...H.at(H.CX, 20), H.Y]] : [], out: [0, 0] };
+      this.job = { first: room ? [[...room.f.at(0, 0.5), room.D]] : inn ? [[...H.at(H.CX, 20), H.Y]] : [], out: [0, 0] };
       this.state = 'search';
     },
     search(ms) {

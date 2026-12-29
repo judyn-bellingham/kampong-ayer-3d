@@ -227,7 +227,7 @@ p+=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*position.x*max(.005,
         m = this.rain;
       if (!m) return;
       const w = this.live ? this.wet : 0;
-      m.visible = w > 0.02;
+      m.visible = w > 0.02 && !LIFE.places.now;
       if (m.visible) {
         const u = m.material.uniforms;
         u.t.value = t % 600;

@@ -22,7 +22,8 @@
       return [
         { n: 'Home', x: i[0], z: i[1], k: 'home' },
         { n: 'Your boat', x: G.x, z: G.z, k: 'boat' },
-        ...V.all.filter((v) => v.p).map((v) => ({ n: LIFE.people.WHO[v.id].no && !V.met(v.id) ? 'A boy in a yellow shirt' : V.name(v.id), x: v.p[0], z: v.p[2], k: 'People', foot: 1, who: v.id })),
+        ...V.all.filter((v) => v.p).map((v) => ({ ...V.home(v.id), ...(LIFE.people.WHO[v.id].no && !V.met(v.id) ? { n: 'A boy in a yellow shirt' } : null), k: 'People', who: v.id })),
+        ...Object.keys(LIFE.places.LIST).map((id) => ({ ...LIFE.places.door(id), k: 'Houses' })),
         ...this.pl,
       ];
     },
@@ -106,7 +107,7 @@
         l = this.places();
       return [
         ...l.slice(0, 2).map(row),
-        LIFE.phone.seg('', ['Sights', 'People', 'Jetties', 'Workshops'].map((k) => [k, k]), this.kind, (v) => ((this.kind = v), LIFE.phone.draw())),
+        LIFE.phone.seg('', [['Sights', 'Sights'], ['People', 'People'], ['Houses', 'Houses'], ['Jetties', 'Jetties'], ['Workshops', 'Repairs']], this.kind, (v) => ((this.kind = v), LIFE.phone.draw())),
         ...l
           .filter((p) => p.k == this.kind)
           .sort((a, b) => d(a) - d(b))
@@ -276,6 +277,9 @@
           if (s > 0.55) names.push([p, 1]);
         } else if (p.k == 'People') {
           dot(p, LIFE.villagers.in(p.who) ? '#ff8f6b' : '#8fa0ad', 5.5);
+          if (s > 0.8) names.push([p, 1]);
+        } else if (p.k == 'Houses') {
+          dot(p, '#b48ad2', 5.5);
           if (s > 0.8) names.push([p, 1]);
         } else if (p.k == 'Workshops') dot(p, '#e58a2b', 5);
         else if (p.k == 'home') {

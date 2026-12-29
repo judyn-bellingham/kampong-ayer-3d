@@ -82,6 +82,7 @@
       if (job) return job;
       const pin = this.route.line();
       if (pin) return pin;
+      if (this.places.now) return `${this.places.name} · Open until ${this.clock.text(this.places.LIST[this.places.now].h[1])}`;
       if (h.inside(P.x, P.z) || name == 'Veranda') return `${h.name} · ${name || 'Home'}`;
       const q = h.icon,
         w = Math.hypot(P.x - q[0], P.z - q[1]);

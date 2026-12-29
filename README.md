@@ -23,6 +23,9 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - Do eight jobs for them: find a cat, bring back floating crates, deliver breakfast against the clock, collect old stories, and more.
 - Win the trust of stray cats and take up to three home. They eat from the bowls you fill, sleep, play, watch the river, sit with you and come to ask for food. Pet them, name them, and throw a ball.
 - Run a stall on your platform where passing boats buy your fish and dishes. Prices change every day, and there is an electricity and water bill every week.
+- Walk into four buildings: Nini Siti's house, Haji Salleh's shop, Mak Limah's warung, and the gallery, where the photos you sent hang on the walls. Weave songket with gold thread on Nini's loom, serve customers from memory in the shop, or cook for the guests of the warung.
+- Make the house your own: nine kinds of furniture that you carry in and put where you like, among them an aquarium with the fish you have caught, a radio, a bookshelf and frames for your photos. Paint the walls, doors and shutters.
+- Invite friends to eat with you. They come to your house, sit at your table, and remember what you served.
 - Hear the water under the planks, birds in the morning and crickets at night. All sounds are made in the browser; there are no recordings.
 - A phone in your pocket with ten apps: Maps shows the way on foot through the walkways, the Notebook keeps your catches and recipes, the Marketplace delivers to your landing by boat, Cik Lina at the gallery buys photos you take with the Camera, and there are Messages, a Bank with savings, Weather, Contacts, Tasks and Settings.
 - Days pass, one minute for each second you play, with sun, clouds, rain and thunderstorms. The forecast on the phone is what really comes.
@@ -105,6 +108,10 @@ Pause, then Settings, switches a phone back to Go, Back and arrow buttons. In me
 | `life/cats.js` | Cats: how they look, what they need, and what they do by themselves |
 | `life/villagers.js`, `life/missions.js` | The people on the walkways, what they say and do for you; their jobs |
 | `life/trade.js` | Prices that move, your stall, the weekly bill |
+| `life/places.js` | The four buildings that can be entered |
+| `life/work.js` | Weaving, shifts in the shop and the warung |
+| `life/decor.js` | Furniture and paint |
+| `life/guests.js` | Friends who come to eat |
 | `life/meet.js` | The panels for talking, gifts, the shop counter, cats and the stall |
 | `life/sound.js` | Water, birds, crickets, and the small noises of the house |
 | `life/garden.js` | Plants, crab pot, drying rack, grill, floating coconuts |

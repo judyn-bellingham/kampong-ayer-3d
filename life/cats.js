@@ -207,7 +207,7 @@
         }
         c.food = Math.max(0, c.food - dt * 4.5);
         c.water = Math.max(0, c.water - dt * 5.5);
-        c.fun = Math.max(0, c.fun - dt * 3.2);
+        c.fun = Math.max(0, c.fun - dt * (s.furn.some((d) => d.id == 'menara') ? 1.1 : 3.2));
         if (c.food < 45 && s.bowl.food > 0 && !this.near) this.sup(c, 'food');
         if (c.water < 45 && s.bowl.water > 0 && !this.near) this.sup(c, 'water');
         const low = Math.min(c.food, c.water);
@@ -358,6 +358,22 @@
       for (const w of this.wild) w.o = LIFE.interact.thing({ cat: 1, x: 0, y: 0, z: 0, r: 1.5, any: 1, label: () => (w.shown && !w.busy ? `The ${COATS[w.id].n.toLowerCase().replace(' with patches', '')} cat` : null), use: () => this.menu(w) });
     },
 
+    // how far a place is from the ways that cats and people use
+    lane(u, v) {
+      let m = 1e9;
+      for (const e of WAY.split(' ')) {
+        const [a, b] = e.split('-').map((n) => AT[n]),
+          x = b[0] - a[0],
+          z = b[1] - a[1],
+          k = Math.max(0, Math.min(1, ((u - a[0]) * x + (v - a[1]) * z) / (x * x + z * z)));
+        m = Math.min(m, Math.hypot(u - a[0] - x * k, v - a[1] - z * k));
+      }
+      return m;
+    },
+    // the way point closest to a place
+    closest(u, v) {
+      return Object.keys(AT).sort((a, b) => Math.hypot(AT[a][0] - u, AT[a][1] - v) - Math.hypot(AT[b][0] - u, AT[b][1] - v))[0];
+    },
     // ---- the way through the house
     route(from, to) {
       const was = { [from]: null },
@@ -377,6 +393,7 @@
       f.path = this.route(f.at, to);
       f.then = then;
       f.how = 'walk';
+      if (!f.path.length) then?.(); // it is there already
     },
     // what does it feel like doing?
     think(f) {
@@ -394,6 +411,14 @@
       // with you on the sofa, when it likes you
       if (P.st == 'sit' && P.seat == 'sofa' && c.love > 40 && LIFE.rnd() < 0.75) return this.rest(f, 'sofa', 26);
       if (night || (c.sleep || 0) > 0.75) return this.rest(f, s.catset.tilam ? 'bed' : 'sofa', 40, 'sleep');
+      // up onto the cat tree, if there is one
+      const tree = s.furn.find((d) => d.id == 'menara');
+      if (tree && LIFE.rnd() < 0.3 && !this.here.some((g) => g !== f && g.spot == 'tree')) {
+        const c2 = Math.cos(tree.r),
+          s2 = Math.sin(tree.r);
+        REST.tree = [this.closest(tree.u, tree.v), tree.u - 0.08 * c2 - 0.08 * s2, tree.v + 0.08 * s2 - 0.08 * c2, tree.y - H.Y + 1.5, 0.8];
+        return this.rest(f, 'tree', 30, LIFE.rnd() < 0.5 ? 'sleep' : 'lie');
+      }
       const r = LIFE.rnd();
       if (home && r < 0.3 && c.love > 25) return this.beg(f);
       if (r < 0.5) return this.rest(f, ['rug', 'sun', 'porch', 'river'][(LIFE.rnd() * 4) | 0], 14 + LIFE.rnd() * 16, LIFE.rnd() < 0.5 ? 'lie' : 'sit');
@@ -422,8 +447,8 @@
       });
     },
     rest(f, spot, t, how = 'lie') {
+      if (this.here.some((g) => g !== f && g.spot == spot)) spot = 'porch'; // somebody lies there
       const R = REST[spot];
-      if (this.here.some((g) => g !== f && g.spot == spot)) spot = 'porch';
       this.go(f, R[0], () => {
         f.spot = spot;
         const p = LIFE.house.at(R[1], R[2]);
@@ -496,6 +521,7 @@
           f.how = 'walk';
         }
       } else if (f.hop) {
+        if (f.spot == 'tree' && !LIFE.save.s.furn.some((d) => d.id == 'menara')) f.spot = null;
         const o = f.hop,
           d = Math.hypot(o.x - o.x0, o.z - o.z0),
           k = Math.min(1, (o.t += dt / Math.max(0.35, d * 0.8)));

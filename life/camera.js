@@ -89,7 +89,7 @@
         this.pitch += (0.24 - this.pitch) * Math.min(1, dt * 0.6);
       }
       const eye = P.eye(this.o),
-        home = LIFE.house.inside(P.x, P.z) && LIFE.mode == 'foot',
+        home = (LIFE.places.now || LIFE.house.inside(P.x, P.z)) && LIFE.mode == 'foot',
         want = (this.far ? 6.8 : 4.1) * this.size * (home ? 0.72 : 1) * (tall ? 1.2 : 1),
         c = Math.cos(this.pitch),
         bx = -Math.cos(this.yaw) * c,

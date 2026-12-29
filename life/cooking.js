@@ -7,29 +7,43 @@
 
   LIFE.add('cooking', {
     on: null, // the id of the dish
-    begin(id) {
+    // o: another place than the player's own stove. at and a: where to stand, turn: the camera, free: nothing is used up
+    // and nothing goes into the bag, dip: a short fade instead of walking there, done(stars): what happens then
+    begin(id, o = {}) {
       const D = LIFE.dishes.DISH[id],
         { G } = LIFE.k,
         H = LIFE.house,
         P = LIFE.player,
         n = D.makes || 1;
-      if (this.on || P.job || !LIFE.dishes.knows(id) || !LIFE.dishes.can(D.use)) return;
-      if (LIFE.bag.room('bag', id) < n) return G.say('Your bag is full. Put something away first', 3);
-      const out = D.at == 'grill',
-        p = out ? H.at(6.3, 24.5) : H.at(-0.75, 12.15);
-      P.walkTo(p[0], p[1], () => {
-        P.a = H.a + (out ? -Math.PI / 2 : Math.PI / 2);
-        LIFE.camera.aim(P.a + (out ? 0.75 : 0.95), 0.3);
+      if (this.on || P.job || (!o.free && (!LIFE.dishes.knows(id) || !LIFE.dishes.can(D.use)))) return;
+      if (!o.free && LIFE.bag.room('bag', id) < n) return G.say('Your bag is full. Put something away first', 3);
+      const out = D.at == 'grill' && !o.at,
+        p = o.at || (out ? H.at(6.3, 24.5) : H.at(-0.75, 12.15));
+      const start = () => {
+        P.a = o.a ?? H.a + (out ? -Math.PI / 2 : Math.PI / 2);
+        LIFE.camera.aim(P.a + (o.turn ?? (out ? 0.75 : 0.95)), 0.3);
+        this.o = o;
         this.on = id;
         this.i = -1;
         this.got = [];
         this.all = LIFE.dishes.DISH[id].steps;
-        LIFE.home.fl = out ? 0 : 1;
+        LIFE.home.fl = out || o.at ? 0 : 1;
         LIFE.home.coals = out ? 1 : 0;
         P.do('cook', 1e9);
         LIFE.knack.take({ down: () => this.press(), quit: () => this.stop() });
         this.go();
-      });
+      };
+      if (o.dip) {
+        const at = LIFE.places.now;
+        P.do('door', 9, null);
+        LIFE.k.TT.dip(() => {
+          P.job = null;
+          if (LIFE.mode != 'foot' || LIFE.places.now != at) return;
+          P.put(p[0], P.y, p[1], o.a);
+          start();
+          LIFE.camera.cut();
+        });
+      } else P.walkTo(p[0], p[1], start);
     },
     // the next step, or the end
     go() {
@@ -73,7 +87,8 @@
     turned(v) {
       this.sum += v;
       this.c++;
-      this.say = v > 0.7 ? 'Golden!' : v > 0.3 ? 'Nearly' : this.x > 0.9 ? 'Burnt' : 'Still raw';
+      const w = this.s.w || ['Golden!', 'Nearly', 'Burnt', 'Still raw'];
+      this.say = w[v > 0.7 ? 0 : v > 0.3 ? 1 : this.x > 0.9 ? 2 : 3];
       this.sayT = 0.6;
       LIFE.noise(0.25, v > 0.3 ? 2800 : 1200, 0.07);
       this.x = 0;
@@ -135,7 +150,7 @@
       } else if (s.k == 'flip') {
         this.x += dt * (s.v + this.c * 0.05);
         const lo = 0.64 + this.jit;
-        K.show({ title: say || head, text: `${s.t}: press ${key} in the green`, b: 'Turn', bar: { at: to1(this.x), lo, hi: lo + 0.17, red: lo + 0.27 }, count: `${this.c + 1} of ${s.n}` });
+        K.show({ title: say || head, text: `${s.t}: press ${key} in the green`, b: s.b || 'Turn', bar: { at: to1(this.x), lo, hi: lo + 0.17, red: lo + 0.27 }, count: `${this.c + 1} of ${s.n}` });
         if (this.x > 1.04) this.turned(0);
       } else if (s.k == 'hold' || s.k == 'stir') {
         const lo = 0.5,
@@ -153,7 +168,7 @@
           this.puff = 0.3;
           LIFE.noise(0.25, 500, 0.03);
         }
-        K.show({ title: this.x >= hi ? (s.k == 'hold' ? 'Too hot' : 'Too fast') : this.x <= lo && this.warm ? (s.k == 'hold' ? 'Too cool' : 'Too slow') : head, text: s.k == 'hold' ? `${s.t}: hold ${key}, and let go in time` : `${s.t}: press ${key} again and again`, b: s.k == 'hold' ? 'Heat' : 'Stir', bar: { at: this.x, lo, hi, red: 0.93 }, done: this.c / s.s });
+        K.show({ title: this.x >= hi ? (s.k == 'hold' ? 'Too hot' : 'Too fast') : this.x <= lo && this.warm ? (s.k == 'hold' ? 'Too cool' : 'Too slow') : head, text: s.k == 'hold' ? `${s.t}: hold ${key}, and let go in time` : `${s.t}: press ${key} again and again`, b: s.b || (s.k == 'hold' ? 'Heat' : 'Stir'), bar: { at: this.x, lo, hi, red: 0.93 }, done: this.c / s.s });
         if (this.c >= s.s) {
           this.warm = 0;
           this.score((this.good / s.s) * 1.12);
@@ -190,19 +205,25 @@
         st = v > 0.78 ? 3 : v > 0.48 ? 2 : 1,
         n = D.makes || 1;
       this.done = 1;
-      LIFE.dishes.spend(D.use);
-      LIFE.bag.add('bag', id, n, LIFE.save.s.day, st);
+      const o = this.o;
+      if (!o.free) {
+        LIFE.dishes.spend(D.use);
+        LIFE.bag.add('bag', id, n, LIFE.save.s.day, st);
+      }
       G.ding(st == 3 ? [523, 659, 784, 1046, 1318] : [523, 659, 784], 0.07);
-      K.show({ title: ['', 'It is food', 'Well done', 'Sedap!'][st], text: st == 3 ? 'As good as Nini’s. Energy lasts longer after eating this' : 'In your bag', b: 'Go on' });
-      K.card(h('span.pic', { html: LIFE.bag.pic(id) }), h('b', null, I.n.replace(/,.*/, ''), n > 1 ? ` × ${n}` : null), h('span', { html: K.stars(st) }), h('small', null, `+${LIFE.bag.gives({ id, s: st })} energy each, sells for ${LIFE.k.money(LIFE.market.worth(id, st))}`));
+      K.show({ title: ['', 'It is food', 'Well done', 'Sedap!'][st], text: o.free ? 'Straight to the table' : D.craft ? (st == 3 ? 'Nini Siti turns it over twice, and smiles' : 'In your bag') : st == 3 ? 'As good as Nini’s. Energy lasts longer after eating this' : 'In your bag', b: 'Go on' });
+      K.card(h('span.pic', { html: LIFE.bag.pic(id) }), h('b', null, I.n.replace(/,.*/, ''), n > 1 ? ` × ${n}` : null), h('span', { html: K.stars(st) }), h('small', null, o.free ? 'For the guests' : `${D.craft ? 'S' : `+${LIFE.bag.gives({ id, s: st })} energy each, s`}ells for ${LIFE.k.money(LIFE.market.worth(id, st))}`));
+      this.st = st;
       const end = () => this.stop(1);
       K.on.down = end;
       K.on.quit = end;
       K.on.move = end;
       LIFE.home.fl = LIFE.home.coals = 0;
-      LIFE.emit('cooked', id);
-      LIFE.emit('dish', id);
-      if (st == 3) LIFE.emit('stars');
+      if (!o.free && !D.craft) {
+        LIFE.emit('cooked', id);
+        LIFE.emit('dish', id);
+      }
+      if (st == 3 && !D.craft) LIFE.emit('stars');
       LIFE.save.soon();
       this.fin = 6;
     },
@@ -215,7 +236,8 @@
       LIFE.knack.choose(null);
       LIFE.knack.leave();
       if (ok) {
-        if (!LIFE.bag.ITEMS[id].kuih) LIFE.home.fresh = { id, t: 8 };
+        if (!LIFE.bag.ITEMS[id].kuih && !this.o.free && !LIFE.dishes.DISH[id].craft) LIFE.home.fresh = { id, t: 8 };
+        this.o.done?.(this.st);
       } else LIFE.k.G.say('You left it. Nothing was used up', 2.5);
     },
     tick(dt) {

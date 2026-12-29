@@ -18,7 +18,7 @@
           h('p', null, d.about),
           h('h3', null, 'You need'),
           ...d.use.map((u) => h('p.need' + (D.can([u]) ? '.ok' : ''), { html: LIFE.panel.ICON[D.can([u]) ? 'tick' : 'no'] }, D.name(u))),
-          h('h3', null, d.at == 'grill' ? 'On the grill beside the veranda' : 'On the stove'),
+          h('h3', null, d.at == 'grill' ? 'On the grill beside the veranda' : d.craft ? 'On the loom in Nini Siti’s house' : 'On the stove'),
           know ? h('ol', null, d.steps.map((s) => h('li', null, s.t))) : h('p.wait', null, d.learn + '.'),
         ];
       }
