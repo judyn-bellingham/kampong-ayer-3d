@@ -80,6 +80,10 @@
       });
       make('food', (k) => k.a(H.shiny, LIFE.k.ball, '#f4c22b', 0.04, 0, 0, 0.05, 0.035, 0.08));
       make('spoon', (k) => k.a(H.shiny, cyl(0.008, 0.008, 0.3, 6), '#b9bfc0', 0.06, -0.08, 0, 1, 1, 1, 0, 0, 0.3));
+      make('bulu', (k) => {
+        k.a(H.wood, cyl(0.007, 0.007, 0.7, 6), '#c79a5e', 0.08, -0.3, 0, 1, 1, 1, 0, 0, 0.25);
+        for (let i = 0; i < 3; i++) k.a(H.cloth, LIFE.k.ball, ['#d2402a', '#ffc72e', '#2a78b8'][i], 0.17 + i * 0.012, -0.66 - i * 0.02, (i - 1) * 0.03, 0.012, 0.07, 0.03);
+      });
       make('box', (k) => {
         k.b(H.paint, '#c99a62', 0.2, -0.05, 0.2, 0.34, 0.26, 0.46);
         k.b(H.paint, '#ffc72e', 0.2, 0.06, 0.2, 0.35, 0.05, 0.47);
@@ -652,6 +656,12 @@
             return { a0: u % 0.85 < 0.4 ? 0.8 : 2.9, a1: 0.3, o0: 0.1, ln: u % 0.85 < 0.4 ? -0.4 : -0.05, l0: 0, l1: 0 };
           case 'water':
             return { a0: 1.1 + Math.sin(u * 3) * 0.08, o0: 0.05, a1: 0.2, ln: -0.18, hd: -0.12 };
+          case 'pet':
+            return { a0: 0.95 + Math.sin(u * 5) * 0.12, o0: 0.05, a1: 0.35, ln: -0.75, l0: 0.75, l1: 0.35, s0: -1.35, s1: -1.2, hd: -0.05 };
+          case 'throw':
+            return { a0: u < 0.3 ? -0.7 : 1.9, o0: 0.1, a1: 0.3, ln: u < 0.3 ? 0.1 : -0.16 };
+          case 'feather':
+            return { a0: 1.05 + Math.sin(u * 6.9) * 0.5, o0: 0.1, a1: 0.1, ln: -0.12, hd: -0.2 };
           case 'pick':
             return { a0: 1.2 + s * 0.2, a1: 1.1 - s * 0.2, o0: -0.05, o1: -0.05, ln: -0.38, l0: 0.2, l1: -0.1, hd: -0.05 };
           case 'lift':
@@ -670,7 +680,7 @@
       const J = this.job,
         I = J?.item,
         n = J
-          ? { eat: LIFE.bag.wet(I) ? 'cup' : LIFE.bag.ITEMS[I]?.hot ? 'plate' : 'food', drink: 'cup', cook: 'spoon', bath: 'cup', water: 'cup', lift: J.t > 0.5 ? 'box' : '' }[J.k]
+          ? { eat: LIFE.bag.wet(I) ? 'cup' : LIFE.bag.ITEMS[I]?.hot ? 'plate' : 'food', drink: 'cup', cook: 'spoon', bath: 'cup', water: 'cup', feather: 'bulu', lift: J.t > 0.5 ? 'box' : '' }[J.k]
           : LIFE.ui.open == 'phone' && LIFE.mode == 'foot' && !this.wet1
             ? 'phone'
             : '';

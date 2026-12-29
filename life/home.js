@@ -184,6 +184,7 @@
     // ---- lamps
     light(n, v) {
       const o = LIFE.save.s.off;
+      if (LIFE.trade.dark && v == null) return LIFE.k.G.say('No electricity. Pay the bill in the Bank app', 3);
       o[n] = v ?? (o[n] ? 0 : 1);
       LIFE.noise(0.03, 2600, 0.1);
       LIFE.save.soon();
@@ -241,6 +242,7 @@
     },
     // ---- television
     watch(v) {
+      if (LIFE.trade.dark && v == null && !this.tv) return LIFE.k.G.say('No electricity. Pay the bill in the Bank app', 3);
       this.tv = v ?? !this.tv;
       this.screen.visible = !!this.tv;
       this.pt = 0;

@@ -337,6 +337,7 @@
         h('small', null, line),
       );
       LIFE.emit('caught', id);
+      LIFE.emit('landed', kg);
       if (!was) LIFE.emit('kinds', 0);
       if (id == 'udang') LIFE.dishes.learn('sambaludang');
       LIFE.save.soon();

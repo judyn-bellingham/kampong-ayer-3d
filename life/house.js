@@ -951,6 +951,12 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
               k.a(wood, LIFE.k.box, C.gold, (s * lw) / 2, y + t / 2, e * 0.036, 0.15, 0.15, 0.01, 0, 0, Math.PI / 4);
             }
           for (const e of [-1, 1]) k.a(shiny, ball, C.brass, s * (lw - 0.09), 1.02, e * 0.07, 0.035);
+          // a flap for the cats in the two doors that lead outside
+          if (w.out && !j)
+            for (const e of [-1, 1]) {
+              k.b(wood, '#e9dcc0', lw / 2, 0.05, e * 0.036, 0.3, 0.33, 0.016);
+              k.b(wood, '#6d5a47', lw / 2, 0.07, e * 0.044, 0.23, 0.27, 0.012);
+            }
           k.end();
           o.traverse((m) => {
             if (m.isMesh) m.castShadow = false;
@@ -1013,7 +1019,7 @@ float ga=texture2D(nzH,gu).r,gb=texture2D(nzH,gu*3.1+.37).b;diffuseColor.rgb*=.8
       this.U.hD.value = (1 - n) * (0.42 - 0.14 * LIFE.clock.grey);
       Object.keys(ROOMS).forEach((r, i) => {
         const v = this.U.hL.value[i],
-          on = off[['veranda', 'landing', 'back'].includes(r) ? 'outside' : r] ? 0 : 1;
+          on = LIFE.trade.dark || off[['veranda', 'landing', 'back'].includes(r) ? 'outside' : r] ? 0 : 1;
         v.w += (ROOMS[r].k * on - v.w) * Math.min(1, dt * 14);
         this.bulb[r].emissiveIntensity = (v.w / ROOMS[r].k) * Math.max(dark, 0.3) * 2.4 * (POST ? 0.58 : 1);
       });

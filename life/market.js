@@ -17,8 +17,8 @@
       return l[Math.floor(LIFE.clock.hash(day, 31) * l.length)].id;
     },
     price(id) {
-      const c = LIFE.bag.ITEMS[id].c;
-      return id == this.deal() ? Math.max(10, Math.round((c * 0.6) / 5) * 5) : c;
+      const c = LIFE.bag.ITEMS[id].c * (LIFE.villagers.good('kedai') ? 0.9 : 1);
+      return id == this.deal() ? Math.max(10, Math.round((c * 0.6) / 5) * 5) : Math.max(5, Math.round(c / 5) * 5);
     },
     sum(l) {
       return l.reduce((n, q) => n + this.price(q.id) * q.n, 0);
@@ -51,16 +51,19 @@
       LIFE.k.save();
       return true;
     },
-    // fish and dishes have their own price, and stars count; for anything else it is half of what the shop asks
+    // fish and dishes have their own price: it moves from day to day, and stars and friends count.
+    // For anything else it is half of what the shop asks
     worth(id, st = 0) {
-      const it = LIFE.bag.ITEMS[id];
-      return it.v ? Math.round((it.v * [1, 0.75, 1, 1.35][st]) / 5) * 5 : Math.floor((it.c || 0) / 10) * 5;
+      const it = LIFE.bag.ITEMS[id],
+        V = LIFE.villagers;
+      return it.v ? Math.max(5, Math.round((it.v * [1, 0.75, 1, 1.35][st] * LIFE.trade.swing(id) * ((it.dish ? V.good('limah') : V.good('daud')) ? 1.1 : 1)) / 5) * 5) : Math.floor((it.c || 0) / 10) * 5;
     },
     sell(q) {
       const c = this.worth(q.id, q.s),
         it = LIFE.bag.ITEMS[q.id];
       if (!c || !LIFE.bag.take('bag', q, 1)) return;
       LIFE.bank.get(c, `Sold: ${it.n.replace(/,.*/, '')}`);
+      LIFE.trade.sold(q.id);
       LIFE.k.G.ding([660, 880], 0.05);
       if (it.hot || it.dish) LIFE.emit('soldfood', 1);
       if (it.fish || q.id == 'udang' || q.id == 'ketam' || q.id == 'masin') LIFE.emit('soldfish', 1);

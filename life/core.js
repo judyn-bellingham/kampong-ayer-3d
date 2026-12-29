@@ -78,6 +78,8 @@
       if (this.mode == 'deck') return 'Fishing from the boat';
       if (this.mode != 'foot') return this.mode == 'aboard' ? 'Going aboard' : 'Going ashore';
       if (P.st == 'swim') return 'Swimming · find steps, a jetty or your boat';
+      const job = this.missions.line();
+      if (job) return job;
       const pin = this.route.line();
       if (pin) return pin;
       if (h.inside(P.x, P.z) || name == 'Veranda') return `${h.name} · ${name || 'Home'}`;

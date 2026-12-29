@@ -19,6 +19,11 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - Go fishing from your platform, any jetty or your boat: cast, wait for the float to go under, strike in time, and reel without snapping the line. Eleven kinds, from belanak to siakap, each with its own hours and places. Look for dark shapes that circle near the surface.
 - Cook eight Bruneian dishes, among them ambuyat, nasi katok, ikan bakar, soto, penyaram and selurut. Each is a few small games of timing, rhythm and memory, and earns up to three stars.
 - Gather food: water and pick four plants, lower a crab pot from the landing, dry fish in the sun before the rain comes, and scoop coconuts out of the river.
+- Meet eight people of the village, each with a place, hours, favourite gifts and something to do for a friend. Buy from Haji Salleh over the counter, sell your catch to Pak Daud, answer Cikgu Rina's question of the day, or race Amin to the yellow flag.
+- Do eight jobs for them: find a cat, bring back floating crates, deliver breakfast against the clock, collect old stories, and more.
+- Win the trust of stray cats and take up to three home. They eat from the bowls you fill, sleep, play, watch the river, sit with you and come to ask for food. Pet them, name them, and throw a ball.
+- Run a stall on your platform where passing boats buy your fish and dishes. Prices change every day, and there is an electricity and water bill every week.
+- Hear the water under the planks, birds in the morning and crickets at night. All sounds are made in the browser; there are no recordings.
 - A phone in your pocket with ten apps: Maps shows the way on foot through the walkways, the Notebook keeps your catches and recipes, the Marketplace delivers to your landing by boat, Cik Lina at the gallery buys photos you take with the Camera, and there are Messages, a Bank with savings, Weather, Contacts, Tasks and Settings.
 - Days pass, one minute for each second you play, with sun, clouds, rain and thunderstorms. The forecast on the phone is what really comes.
 - A bag, a refrigerator and a shelf for food, ingredients, clothes and an umbrella. Fresh food goes off unless it is kept cold. Running and swimming cost energy; food, a seat and sleep bring it back.
@@ -97,6 +102,11 @@ Pause, then Settings, switches a phone back to Go, Back and arrow buttons. In me
 | `life/home.js` | Bed, refrigerator, stove, seats, television, lamps and water in the house |
 | `life/fish.js`, `life/fishing.js` | What lives in the river; casting, waiting, striking, reeling |
 | `life/dishes.js`, `life/cooking.js` | Ingredients and recipes; the cooking games |
+| `life/cats.js` | Cats: how they look, what they need, and what they do by themselves |
+| `life/villagers.js`, `life/missions.js` | The people on the walkways, what they say and do for you; their jobs |
+| `life/trade.js` | Prices that move, your stall, the weekly bill |
+| `life/meet.js` | The panels for talking, gifts, the shop counter, cats and the stall |
+| `life/sound.js` | Water, birds, crickets, and the small noises of the house |
 | `life/garden.js` | Plants, crab pot, drying rack, grill, floating coconuts |
 | `life/knack.js` | The one button that fishing and cooking are played with |
 | `life/market.js`, `life/bank.js` | The shop and its deliveries; the list of payments and the savings |

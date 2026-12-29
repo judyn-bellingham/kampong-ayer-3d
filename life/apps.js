@@ -83,7 +83,7 @@
         return [
           h('img.big', { src: p.u, alt: `Photo: ${p.n}` }),
           h('p.when', null, `Day ${p.d}, ${LIFE.clock.text(p.h)}`),
-          p.sub ? h('p', null, can ? `Cik Lina at the gallery pays ${money(P.PAY)} for this sight.` : 'Cik Lina already has a photo of this sight.') : null,
+          p.sub ? h('p', null, can ? `Cik Lina at the gallery pays ${money(P.pay())} for this sight.` : 'Cik Lina already has a photo of this sight.') : null,
           h(
             'div.afoot0.say',
             null,
@@ -96,7 +96,7 @@
       return [
         h('button.hot.wide', { 'data-key': 'take', onclick: () => P.start() }, 'Take a photo'),
         P.all.length
-          ? h('div.shots', null, P.all.map((q, i) => h('button', { 'data-key': 'p' + i, 'aria-label': `${q.n}, day ${q.d}`, onclick: () => F.go('photos', q) }, h('img', { src: q.u, alt: '', loading: 'lazy' }), q.sub && !S().sent[q.sub] ? h('em', null, money(P.PAY)) : null)))
+          ? h('div.shots', null, P.all.map((q, i) => h('button', { 'data-key': 'p' + i, 'aria-label': `${q.n}, day ${q.d}`, onclick: () => F.go('photos', q) }, h('img', { src: q.u, alt: '', loading: 'lazy' }), q.sub && !S().sent[q.sub] ? h('em', null, money(P.pay())) : null)))
           : h('p.empty', null, 'No pictures yet. Sights around the river are worth money: Cik Lina at the gallery buys one photo of each.'),
       ];
     },
@@ -115,6 +115,9 @@
       return [
         h('div.sums', null, h('div', null, h('small', null, 'Wallet'), h('b', null, money(SV.cash))), h('div', null, h('small', null, 'Savings'), h('b', null, money(s.sav)))),
         h('p', null, `Fines and repairs only ever come out of the wallet. Savings grow by ${LIFE.bank.SHARE * 100}% every night, up to ${money(LIFE.bank.MOST)}.`),
+        s.due
+          ? h('div.good.bill', null, h('span.txt', null, h('b', null, 'Electricity and water'), h('small', null, 'Not paid. Your lamps stay dark')), h('button.hot', { 'data-key': 'bill', disabled: SV.cash + s.sav < s.due, onclick: () => (LIFE.trade.pay(), F.draw()) }, `Pay ${money(s.due)}`))
+          : h('p.wait', null, `Electricity and water: ${money(LIFE.trade.cost())} ${LIFE.trade.next() == 1 ? 'tonight' : `in ${LIFE.trade.next()} days`}.`),
         h('h3', null, 'Put into savings'),
         h('div.btns', null, b('$1', 100, SV.cash < 100), b('$5', 500, SV.cash < 500), b('$20', 2000, SV.cash < 2000), b('All', 1e9, !SV.cash)),
         h('h3', null, 'Take out'),
@@ -127,7 +130,7 @@
     },
     live() {
       const { SV } = LIFE.k,
-        n = `${SV.cash}/${S().sav}`;
+        n = `${SV.cash}/${S().sav}/${S().due}`;
       const was = this.was;
       this.was = n;
       if (was != null && was != n) F.draw();
@@ -168,11 +171,11 @@
         g.sort((a, b) => K.worth(b.id, b.s) - K.worth(a.id, a.s));
         return [
           tabs,
-          h('p', null, 'The shop buys fish, crab and good home cooking. Other things from your bag fetch half their price.'),
+          h('p', null, 'The shop buys fish, crab and good home cooking. Prices change every day, and fall when you sell a lot of the same. Other things fetch half their price.'),
           g.length ? g.map((q, i) => h('div.good', null, h('span.pic', { html: LIFE.bag.pic(q.id) }), h('span.txt', null, h('b', null, I()[q.id].n.replace(/,.*/, '')), h('small', { html: q.s ? LIFE.knack.stars(q.s) : '' }, `You have ${q.n}`)), h('button', { 'data-key': 'x' + i, onclick: () => (K.sell(q), F.draw()) }, `Sell, ${money(K.worth(q.id, q.s))}`))) : h('p.empty', null, 'There is nothing in your bag that anyone would buy.'),
         ];
       }
-      const goods = K.goods.filter((q) => (B.tab == 'home' ? q.k == 'home' || q.k == 'wear' : q.k == B.tab)),
+      const goods = K.goods.filter((q) => (B.tab == 'home' ? ['home', 'wear', 'cat'].includes(q.k) : q.k == B.tab)),
         sum = K.total(l),
         wait = [...S().orders.map((o) => `On its way: ${K.words(o.l)}. Arrives at ${K.when(o.at)}.`), ...(S().parcel.length ? ['A parcel is waiting on your landing.'] : [])];
       return [
@@ -182,7 +185,7 @@
           .sort((a, b) => (b.id == deal) - (a.id == deal))
           .map((q) => {
             const n = B.l[q.id] || 0,
-              have = q.w && S().own[q.w];
+              have = q.w ? S().own[q.w] : q.set && (S().catset[q.id] || LIFE.bag.count('bag', q.id));
             return h(
               'div.good',
               null,
@@ -264,10 +267,10 @@
       const P = LIFE.people;
       if (!w)
         return Object.keys(P.WHO)
-          .filter((id) => id != 'bank')
+          .filter((id) => id != 'bank' && !P.WHO[id].no && (!['limah', 'daud', 'rina'].includes(id) || LIFE.villagers.met(id)))
           .map((id) => h('button.li.msg', { 'data-key': id, onclick: () => ((line = null), F.go('contacts', id)) }, h('span.face', { html: P.face(id) }), h('span.txt', null, h('b', null, P.WHO[id].n), h('small', null, P.WHO[id].s))));
       return [
-        h('div.who', null, h('span.face', { html: P.face(w) }), h('p.it', { role: 'status' }, line?.w == w ? line.t : { nini: 'Yes, sayang?', kopi: 'Abang Kopi here. What do you need?', kedai: 'Kedai Haji Salleh, good day!', bengkel: 'Workshop. Is it sinking?', galeri: 'Hello, this is Lina.' }[w])),
+        h('div.who', null, h('span.face', { html: P.face(w) }), h('p.it', { role: 'status' }, line?.w == w ? line.t : { nini: 'Yes, sayang?', kopi: 'Abang Kopi here. What do you need?', kedai: 'Kedai Haji Salleh, good day!', bengkel: 'Workshop. Is it sinking?', galeri: 'Hello, this is Lina.', limah: 'Speak up, I’m frying!', daud: 'Hm?', rina: 'Cikgu Rina speaking.' }[w])),
         h('div.rows', null, P.calls(w).map((c, i) => h('button.row' + (c.off ? '.poor' : ''), { 'data-key': 'c' + i, disabled: !!c.off, onclick: () => ((line = { w, t: c.go() }), LIFE.k.G.ding([587, 740], 0.04), F.draw()) }, h('span.txt', null, h('b', null, c.n), c.off ? h('small', null, c.off) : null), c.r && !c.off ? h('span.gain', null, c.r) : null))),
         P.thread(w).length ? h('div.afoot0.say', null, h('button', { 'data-key': 'msg', onclick: () => F.go('messages', w) }, 'Messages')) : null,
       ];
@@ -293,18 +296,18 @@
               h(
                 'div.task',
                 null,
-                h('span', null, t.today ? h('em', null, 'Today') : null, h('b', null, t.n), h('strong', null, money(t.pay))),
+                h('span', null, t.today ? h('em', null, 'Today') : t.big ? h('em', null, 'Job') : null, h('b', null, t.n), h('strong', null, money(t.pay))),
                 h('p', null, t.d),
                 h('i', { style: `--p:${Math.min(1, t.p / t.of)}`, role: 'img', 'aria-label': `${fmt(t, t.p)} of ${fmt(t, t.of)}` }),
                 h('small', null, `${fmt(t, Math.min(t.p, t.of))} of ${fmt(t, t.of)}`),
-                t.x
+                t.x || t.pin
                   ? h(
                       'button',
                       {
                         'data-key': 'pin' + t.id,
                         onclick: () => {
-                          const s = LIFE.k.G.stops.find((q) => q.n == t.x);
-                          LIFE.route.set({ x: s.foot[0], z: s.foot[2], n: s.n });
+                          const s = t.pin ? null : LIFE.k.G.stops.find((q) => q.n == t.x);
+                          LIFE.route.set(t.pin || { x: s.foot[0], z: s.foot[2], n: s.n });
                           F.go('maps');
                         },
                       },

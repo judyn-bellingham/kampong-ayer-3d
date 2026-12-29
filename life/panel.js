@@ -12,7 +12,15 @@
   LIFE.add('panel', {
     open: null,
     ICON,
-    show(name) {
+    TITLE: { bag: 'Your bag', fridge: 'Refrigerator', shelf: 'Store room shelf', stove: 'Stove', grill: 'Charcoal grill', wardrobe: 'Wardrobe', bed: 'Your bed' }, // more in meet.js
+    // another page in the same panel
+    turn(name, arg) {
+      this.closed();
+      Object.assign(this, { open: name, arg, sel: null });
+      this.draw();
+      this.focus();
+    },
+    show(name, arg) {
       const { G } = LIFE.k,
         P = LIFE.player;
       if (LIFE.ui.open == 'panel') {
@@ -23,6 +31,7 @@
       if (G.paused || G.cine || G.busy() != LIFE.out || (LIFE.out && (LIFE.mode != 'foot' || P.job || P.st == 'swim')) || LIFE.knack.on) return;
       if (G.race || G.tour) return;
       this.open = name;
+      this.arg = arg;
       this.sel = null;
       LIFE.ui.swap('panel');
       if (name == 'wardrobe') {
@@ -50,13 +59,14 @@
       (r.querySelector('.sel') || r.querySelector('#panb button:not(:disabled)') || LIFE.k.$('panx')).focus({ preventScroll: true });
     },
     draw() {
+      if (!this.open) return;
       const { $ } = LIFE.k,
         n = this.open,
-        t = { bag: 'Your bag', fridge: 'Refrigerator', shelf: 'Store room shelf', stove: 'Stove', grill: 'Charcoal grill', wardrobe: 'Wardrobe', bed: 'Your bed' }[n];
-      $('pant').textContent = t;
+        t = this.TITLE[n];
+      $('pant').textContent = typeof t == 'function' ? t(this.arg) : t;
       $('pan').dataset.k = n;
       const act = document.activeElement?.dataset?.key;
-      $('panb').replaceChildren(...[this[n == 'fridge' || n == 'shelf' ? 'store' : n]()].flat());
+      $('panb').replaceChildren(...[this[n == 'fridge' || n == 'shelf' ? 'store' : n](this.arg)].flat(2).filter(Boolean));
       if (act) $('panb').querySelector(`[data-key="${act}"]`)?.focus({ preventScroll: true });
     },
 
@@ -148,6 +158,24 @@
             'Go fishing',
           ),
         );
+      if (this.open == 'bag' && it.set)
+        A.push(
+          h(
+            'button.hot',
+            {
+              'data-key': 'set',
+              disabled: !LIFE.house.inside(LIFE.player.x, LIFE.player.z) || !!LIFE.save.s.catset[q.id],
+              onclick: () => {
+                LIFE.bag.take('bag', q, 1);
+                LIFE.save.s.catset[q.id] = 1;
+                LIFE.ui.close();
+                LIFE.k.G.ding([523, 659], 0.05);
+                LIFE.k.G.say(`${it.n}: in the living room, for the cats`, 3);
+              },
+            },
+            'Put it in the house',
+          ),
+        );
       if (this.open == 'bag' || it.k == 'bin')
         A.push(
           h(
@@ -171,6 +199,8 @@
             ? it.v ? `For cooking, or to sell for ${LIFE.k.money(LIFE.market.worth(q.id))}.` : 'For cooking.'
             : it.k == 'home'
               ? 'Opens by itself when it rains.'
+              : it.k == 'cat'
+                ? it.set ? 'For the cats. Put it down inside your house.' : 'Fills the food bowl in the kitchen, or feed a cat from your hand.'
               : it.k == 'gear'
                 ? { umpan: 'For the hook, and for the crab pot.', joran: 'Stand still beside the water to use it.', joran2: 'A stronger line, and longer casts.' }[q.id]
               : it.k == 'wear'
@@ -188,9 +218,9 @@
 
     // ---- stove
     grill() {
-      return this.stove(1);
+      return this.stove(0, 1);
     },
-    stove(out) {
+    stove(_, out) {
       const H = LIFE.home,
         D = LIFE.dishes;
       return h(

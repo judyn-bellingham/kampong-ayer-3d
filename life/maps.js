@@ -18,7 +18,13 @@
         ...G.stops.filter((s) => LIFE.docking.spot(s)).map((s) => ({ n: s.n, x: s.foot[0], z: s.foot[2], k: 'Jetties' })),
         ...G.shops.map((s, j) => ({ n: `Boat workshop ${j + 1}`, x: s.x, z: s.z, k: 'Workshops' })),
       ];
-      return [{ n: 'Home', x: i[0], z: i[1], k: 'home' }, { n: 'Your boat', x: G.x, z: G.z, k: 'boat' }, ...this.pl];
+      const V = LIFE.villagers;
+      return [
+        { n: 'Home', x: i[0], z: i[1], k: 'home' },
+        { n: 'Your boat', x: G.x, z: G.z, k: 'boat' },
+        ...V.all.filter((v) => v.p).map((v) => ({ n: LIFE.people.WHO[v.id].no && !V.met(v.id) ? 'A boy in a yellow shirt' : V.name(v.id), x: v.p[0], z: v.p[2], k: 'People', foot: 1, who: v.id })),
+        ...this.pl,
+      ];
     },
     far(p) {
       const me = LIFE.at || LIFE.k.G,
@@ -66,7 +72,7 @@
         is = p && pin && Math.hypot(p.x - pin.x, p.z - pin.z) < 1;
       this.card.replaceChildren(
         ...(p && !is
-          ? [h('p', null, h('b', null, p.n), h('span', null, this.far(p))), h('button.hot', { 'data-key': 'go', onclick: () => (LIFE.route.set({ x: p.x, z: p.z, n: p.n }), this.sheet()) }, 'Show me the way')]
+          ? [h('p', null, h('b', null, p.n), h('span', null, this.far(p))), h('button.hot', { 'data-key': 'go', onclick: () => (LIFE.route.set({ x: p.x, z: p.z, n: p.n, foot: p.foot }), this.sheet()) }, 'Show me the way')]
           : pin
             ? [h('p', null, h('b', null, pin.n), h('span', null, way())), h('button', { 'data-key': 'go', onclick: () => ((this.sel = null), LIFE.route.clear(), this.sheet()) }, 'Remove pin')]
             : [h('p', null, h('span', null, 'Tap a place, or anywhere on the map.')), h('button.hot', { 'data-key': 'pl', onclick: () => LIFE.phone.go('maps', 'list') }, 'Places')]),
@@ -96,11 +102,11 @@
           Object.assign(this, { x: p.x, z: p.z, sel: p, kept: 1, s: Math.max(this.s, 1.2) });
           LIFE.phone.back();
         },
-        row = (p) => h('button.li', { 'data-key': p.n, onclick: () => go(p) }, h('b', null, p.n), h('span', null, this.far(p))),
+        row = (p) => h('button.li', { 'data-key': p.n, onclick: () => go(p) }, h('b', null, p.n, p.who ? h('small', null, LIFE.villagers.in(p.who) ? 'There now' : `From ${LIFE.clock.text(LIFE.villagers.F[p.who].h[0])}`) : null), h('span', null, this.far(p))),
         l = this.places();
       return [
         ...l.slice(0, 2).map(row),
-        LIFE.phone.seg('', ['Sights', 'Jetties', 'Workshops'].map((k) => [k, k]), this.kind, (v) => ((this.kind = v), LIFE.phone.draw())),
+        LIFE.phone.seg('', ['Sights', 'People', 'Jetties', 'Workshops'].map((k) => [k, k]), this.kind, (v) => ((this.kind = v), LIFE.phone.draw())),
         ...l
           .filter((p) => p.k == this.kind)
           .sort((a, b) => d(a) - d(b))
@@ -268,6 +274,9 @@
         } else if (p.k == 'Sights') {
           dot(p, '#ffc72e', 5.5);
           if (s > 0.55) names.push([p, 1]);
+        } else if (p.k == 'People') {
+          dot(p, LIFE.villagers.in(p.who) ? '#ff8f6b' : '#8fa0ad', 5.5);
+          if (s > 0.8) names.push([p, 1]);
         } else if (p.k == 'Workshops') dot(p, '#e58a2b', 5);
         else if (p.k == 'home') {
           dot(p, '#2f7f7a', 9);

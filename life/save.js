@@ -22,6 +22,7 @@
             .slice(0, cap)
             .map((q) => ({ id: q.id, n: Math.min(LIFE.bag.MAX, q.n | 0), d: num(q.d, 0, 1e6, 1), ...(q.s >= 1 && q.s <= 3 ? { s: q.s | 0 } : null) })),
         flags = (o, l) => Object.fromEntries(Object.keys(obj(o)).filter((k) => !l || l.includes(k)).slice(0, 80).map((k) => [k, o[k] ? 1 : 0])),
+        nums = (o, ok, max) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => ok(k) && Number.isFinite(v) && v > 0).map(([k, v]) => [k, Math.min(max, v)])),
         parcel = (l) =>
           list(l)
             .filter((q) => q && I[q.id] && q.n >= 1)
@@ -74,16 +75,38 @@
         pots: [0, 1, 2, 3].map((i) => ({ g: num(list(s.pots)[i]?.g, 0, 3, i % 2 ? 3 : 1) | 0, w: num(list(s.pots)[i]?.w, 0, 1e6, 0) })), // the plants outside: how grown, and the day of the last water
         trap: num(s.trap, 0, 1e9, 0), // when the crab pot went down
         rack: s.rack && I[s.rack.id]?.fish ? { id: s.rack.id, n: num(s.rack.n, 1, 9, 1) | 0, sun: num(s.rack.sun, 0, 99, 0), wet: num(s.rack.wet, 0, 99, 0) } : null,
+        cats: list(s.cats)
+          .filter((q) => q && LIFE.cats.COATS[q.k])
+          .filter((q, i, a) => a.findIndex((e) => e.k == q.k) == i)
+          .slice(0, LIFE.cats.MOST)
+          .map((q) => ({ k: q.k, n: text(q.n, 14) || 'Comot', love: num(q.love, 0, 100, 45), food: num(q.food, 0, 100, 70), water: num(q.water, 0, 100, 60), fun: num(q.fun, 0, 100, 50), sleep: num(q.sleep, 0, 1, 0.2), away: num(q.away, 0, 1e9, 0), pet: num(q.pet, 0, 1e6, 0), pets: num(q.pets, 0, 1e6, 0) })),
+        bowl: { food: num(obj(s.bowl).food, 0, 4, 0) | 0, water: num(obj(s.bowl).water, 0, 4, 0) | 0 },
+        catset: flags(s.catset, ['tilam', 'bola', 'bulu']), // things for cats that stand in the house
+        trust: nums(s.trust, (k) => LIFE.cats.COATS[k], 9), // strays: how often each was fed
+        fedday: nums(s.fedday, (k) => LIFE.cats.COATS[k], 1e6),
+        pals: {}, // people met: { p: how friendly, d: last talk, g: last gift }
+        quiz: num(s.quiz, 0, 1e6, 0),
+        mis: {}, // jobs: { s: step, p: how far, x: what is done, t: seconds left, done }
+        stall: stacks(s.stall, LIFE.bag.CAP.stall),
+        till: num(s.till, 0, 1e7, 0) | 0,
+        sold: nums(s.sold, (k) => I[k], 999),
+        due: num(s.due, 0, 1e7, 0) | 0, // the bill for electricity and water that was not paid
         set: {
           run: obj(s.set).run === 0 ? 0 : 1,
           rain: obj(s.set).rain === 0 ? 0 : 1,
           mouse: num(obj(s.set).mouse, 0, 2, 1) | 0,
           wall: num(obj(s.set).wall, 0, 4, 0) | 0,
         },
-        pin: s.pin && Number.isFinite(s.pin.x) && Number.isFinite(s.pin.z) ? { x: s.pin.x, z: s.pin.z, n: text(s.pin.n, 60) } : null,
+        pin: s.pin && Number.isFinite(s.pin.x) && Number.isFinite(s.pin.z) ? { x: s.pin.x, z: s.pin.z, n: text(s.pin.n, 60), foot: s.pin.foot ? 1 : 0 } : null,
       };
       for (const k in obj(s.tasks)) if (LIFE.tasks.LIST[k]) d.tasks[k] = { p: num(s.tasks[k]?.p, 0, 1e6, 0), done: s.tasks[k]?.done ? 1 : 0 };
       for (const k in obj(s.fish)) if (LIFE.fish.FISH[k]) d.fish[k] = [num(s.fish[k]?.[0], 1, 1e6, 1) | 0, num(s.fish[k]?.[1], 0, 99, 0)];
+      for (const k in obj(s.pals)) if (LIFE.villagers.F[k]) d.pals[k] = { p: num(s.pals[k]?.p, 0, 100, 0), d: num(s.pals[k]?.d, -1, 1e6, 0), g: num(s.pals[k]?.g, 0, 1e6, 0) };
+      for (const k in obj(s.mis)) {
+        const M = LIFE.missions.M[k],
+          m = obj(s.mis[k]);
+        if (M && s.mis[k] && typeof s.mis[k] == 'object') d.mis[k] = { s: num(m.s, 0, M.steps.length - 1, 0) | 0, p: num(m.p, 0, 99, 0) | 0, x: list(m.x).filter((v) => typeof v == 'string').slice(0, 20), t: num(m.t, 0, 3600, 0), ...(m.done ? { done: 1 } : null) };
+      }
       const q = s.daily;
       if (q && LIFE.tasks.DAILY[q.k]) d.daily = { k: q.k, day: num(q.day, 0, 1e6, 0), p: num(q.p, 0, 1e6, 0), done: q.done ? 1 : 0, x: text(q.x, 60) };
       return d;

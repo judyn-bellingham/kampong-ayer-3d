@@ -309,7 +309,7 @@
       if (LIFE.mode != 'foot') {
         this.path = this.job = null;
         this.state = '';
-        if (LIFE.mode == 'boat' && d < 16) this.arrived();
+        if (LIFE.mode == 'boat' && d < 16 && !p.foot) this.arrived();
         return;
       }
       if (d < 4 || (this.path?.length == 1 && this.left < 2.5)) return this.arrived();
@@ -353,7 +353,7 @@
     },
     arrived() {
       const { G } = LIFE.k;
-      G.say(`You’re at ${this.pin.n}`, 3);
+      G.say(this.pin.foot ? `There is ${this.pin.n.replace(/^A /, 'a ')}` : `You’re at ${this.pin.n}`, 3);
       G.ding([660, 880, 990], 0.06);
       this.clear();
     },

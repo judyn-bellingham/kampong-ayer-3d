@@ -73,6 +73,17 @@
       const { G } = LIFE.k;
       if (G.cine || e.ctrlKey || e.metaKey || e.altKey) return false;
       if (LIFE.knack.key(e, down)) return true;
+      // writing a name: the keys are letters, not controls
+      if (this.open == 'panel' && document.activeElement?.tagName == 'INPUT') {
+        if (e.code == 'Escape' && down && !e.repeat) this.back();
+        else if (down && (e.code == 'ArrowUp' || e.code == 'ArrowDown')) this.nav(0, e.code == 'ArrowUp' ? -1 : 1);
+        return true;
+      }
+      // answers have numbers
+      if (this.open == 'panel' && /^(Digit|Numpad)[1-9]$/.test(e.code)) {
+        if (down && !e.repeat) this.root.querySelectorAll('.rows > button')[e.code.slice(-1) - 1]?.click();
+        return true;
+      }
       const once = down && !e.repeat;
       if (e.code == 'KeyT') {
         if (once) LIFE.phone.toggle();

@@ -7,6 +7,10 @@
     kedai: { n: 'Kedai Haji Salleh', s: 'The shop that delivers by boat', f: { sk: '#a8724a', songkok: 1, specs: 1, bg: '#cfe8d8' } },
     bengkel: { n: 'Boat workshop', s: 'Repairs', f: { sk: '#84553a', cap: '#d2672a', bg: '#fbdcc4', stache: 1 } },
     galeri: { n: 'Cik Lina, the Gallery', s: 'Buys photos of the village', f: { sk: '#b98a62', scarf: '#1f7a7a', specs: 1, bg: '#f7e3b0' } },
+    limah: { n: 'Mak Limah', s: 'The best cook of the village, she says', f: { sk: '#a06c48', scarf: '#f1dcc4', bg: '#f7cfae' } },
+    daud: { n: 'Pak Daud', s: 'Fisher', f: { sk: '#84553a', cap: '#d8c48c', bg: '#c8dde6', stache: 1 } },
+    rina: { n: 'Cikgu Rina', s: 'Teacher', f: { sk: '#b98a62', scarf: '#e9dcc0', specs: 1, bg: '#bfe3d3' } },
+    amin: { n: 'Amin', s: 'Nine and three quarters', no: 1, f: { sk: '#a06c48', hair: '#1c1512', bg: '#fbe48c' } },
     bank: { n: 'Your bank', s: 'Notices', f: null },
   };
   const pick = (l) => l[(LIFE.rnd() * l.length) | 0],
@@ -21,10 +25,11 @@
       const f = WHO[id].f;
       if (!f) return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#ffc72e"/><path d="M8 20 24 9l16 11v3H8zM11 26h5v10h-5zm10.500 0h5v10h-5zM32 26h5v10h-5zM8 38h32v3H8z" fill="#0b3050"/></svg>';
       let s = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="${f.bg}"/>`;
-      s += `<path d="M8 50c1-10 8-13 16-13s15 3 16 13z" fill="${f.scarf || (f.songkok ? '#2f7f7a' : '#3d6fa8')}"/>`;
+      s += `<path d="M8 50c1-10 8-13 16-13s15 3 16 13z" fill="${f.scarf || (f.songkok ? '#2f7f7a' : f.hair ? '#f2c21c' : '#3d6fa8')}"/>`;
       if (f.scarf) s += `<path d="M24 5c11 0 16 8 16 18 0 9-4 18-16 20C12 41 8 32 8 23 8 13 13 5 24 5z" fill="${f.scarf}"/>`;
       s += `<ellipse cx="24" cy="25" rx="${f.scarf ? 11.5 : 13}" ry="13.500" fill="${f.sk}"/>`;
       if (f.cap) s += `<path d="M10 21c0-10 6-14 14-14s14 4 14 14c-9-3-19-3-28 0z" fill="${f.cap}"/><path d="M12 20c8-3 17-3 26 0l4 3c-10-3-20-3-30-1z" fill="${f.cap}" stroke="#0003"/>`;
+      if (f.hair) s += `<path d="M10 24c-1-12 6-17 14-17s15 5 14 17c-2-5-4-7-7-8-5 2-10 2-14 0-3 1-5 3-7 8z" fill="${f.hair}"/>`;
       if (f.songkok) s += '<path d="M11 18l1-11h24l1 11c-9-3-17-3-26 0z" fill="#17151a"/>';
       for (const x of [19, 29]) s += `<ellipse cx="${x}" cy="24" rx="3.800" ry="4.200" fill="#fff"/><circle cx="${x}" cy="24.500" r="1.900" fill="#16110f"/>${f.specs ? `<circle cx="${x}" cy="24" r="5" fill="none" stroke="#20242a" stroke-width="1.200"/>` : ''}`;
       if (f.stache) s += '<path d="M17 31c3-3 5-2 7-1 2-1 4-2 7 1-3 2-5 1-7 0-2 1-4 2-7 0z" fill="#1d1512"/>';
@@ -95,8 +100,19 @@
       const { G, SV } = LIFE.k,
         s = LIFE.save.s,
         C = LIFE.clock,
-        near = LIFE.docking.nearest();
-      return {
+        near = LIFE.docking.nearest(),
+        V = LIFE.villagers,
+        F = V.F[id],
+        // everyone who stands somewhere in the village can be asked where
+        where = {
+          n: 'Ask where to find them',
+          go: () => {
+            const p = V.home(id);
+            LIFE.route.set(p);
+            return `${pick(['I put a pin on your map.', 'Follow the pin on your map.'])} I’m there from ${C.text(F.h[0])} to ${C.text(F.h[1])}${V.in(id) ? '' : ', so not right now'}.`;
+          },
+        };
+      const l = {
         nini: () => [
           {
             n: 'Ask about tomorrow’s weather',
@@ -183,12 +199,38 @@
               const l = LIFE.photos.wanted();
               if (!l.length) return 'You sent me every one of them. The wall is full. Thank you!';
               LIFE.route.set({ x: l[0].x, z: l[0].z, n: l[0].n });
-              return `I still need ${l.length}. The closest to you is ${l[0].n}, so I sent you a pin. I pay ${money(LIFE.photos.PAY)} for each one.`;
+              return `I still need ${l.length}. The closest to you is ${l[0].n}, so I sent you a pin. I pay ${money(LIFE.photos.pay())} for each one.`;
             },
           },
         ],
+        limah: () => [
+          {
+            n: 'Ask what sells well today',
+            go: () => {
+              const l = Object.keys(LIFE.dishes.DISH).filter((d) => LIFE.dishes.knows(d)),
+                e = l.sort((a, b) => LIFE.trade.swing(b) - LIFE.trade.swing(a))[0];
+              return e ? `Today everybody wants ${LIFE.bag.ITEMS[e].m.toLowerCase()}. ${money(LIFE.market.worth(e, 2))} they pay for it! Mine is better, of course.` : 'What sells well? Good food. Learn to cook some first.';
+            },
+          },
+        ],
+        daud: () => [
+          {
+            n: 'Ask what bites now',
+            go: () => {
+              const n = {};
+              for (let i = 0; i < 400; i++) {
+                const f = LIFE.fish.roll({ near: i % 2 == 0, boat: i % 3 == 0, bait: true, shoal: false });
+                n[f] = (n[f] || 0) + 1;
+              }
+              const t = Object.keys(n).filter((f) => LIFE.fish.FISH[f]?.v).sort((a, b) => n[b] * LIFE.fish.FISH[b].v - n[a] * LIFE.fish.FISH[a].v).slice(0, 2).map((f) => LIFE.fish.FISH[f].m.toLowerCase());
+              return `Hm. ${t[0].charAt(0).toUpperCase() + t[0].slice(1)}, I would say. Perhaps ${t[1]}. Ask again when the sun has moved.`;
+            },
+          },
+        ],
+        rina: () => [],
         bank: () => [],
       }[id]();
+      return F ? [...l, where] : l;
     },
   });
 
@@ -217,6 +259,10 @@
       kuih: [
         ['Penyaram is on its way', () => say('nini', 'With a crisp rim, please. Mak Limah always looks at the rim.')],
         ['How many guests?', () => say('nini', 'You know how it is. Six are invited, so twenty will come.')],
+      ],
+      cat: [
+        ['What does it eat?', () => say('nini', 'Fish, what else. Or cat food from the shop. Feed it on two days, and it will follow you home.')],
+        ['I already have a grandmother to look after', () => say('nini', 'Then you know how it’s done.')],
       ],
       photo: [
         ['Which ones?', () => say('galeri', 'The mosques, the bridges, the old Custom House, the boat maker, and so on. Take the picture with your phone, from land or from your boat, then send it to me from the Camera app.')],

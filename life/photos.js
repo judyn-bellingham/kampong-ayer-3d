@@ -15,6 +15,7 @@
 
   LIFE.add('photos', {
     PAY: 150,
+    pay: () => LIFE.photos.PAY + (LIFE.villagers.good('galeri') ? 50 : 0),
     on: null, // while looking through the camera: { yaw, pitch, fov, self }
     all: [], // [{ id, g, d, h, n, u, b }] newest first
 
@@ -203,16 +204,17 @@
         } catch (e) {}
     },
     // send a picture of a sight to Cik Lina, once for each sight
-    send(p) {
+    send(p, here) {
       const s = LIFE.save.s,
         { money } = LIFE.k;
       if (!p.sub || s.sent[p.sub]) return;
       s.sent[p.sub] = 1;
-      LIFE.bank.get(this.PAY, `Photo: ${p.sub}`);
-      s.msgs.push({ w: 'galeri', t: `A photo of ${p.sub}`, d: s.day, h: s.h ?? 0, me: 1, u: 0, q: '' });
-      LIFE.save.soon();
+      LIFE.bank.get(this.pay(), `Photo: ${p.sub}`);
       LIFE.emit('sent', 0);
-      LIFE.people.later(2.5, () => LIFE.people.msg('galeri', `Beautiful! ${p.sub} goes on the wall. I sent you ${money(this.PAY)}.`));
+      LIFE.save.soon();
+      if (here) return; // handed over in person
+      s.msgs.push({ w: 'galeri', t: `A photo of ${p.sub}`, d: s.day, h: s.h ?? 0, me: 1, u: 0, q: '' });
+      LIFE.people.later(2.5, () => LIFE.people.msg('galeri', `Beautiful! ${p.sub} goes on the wall. I sent you ${money(this.pay())}.`));
     },
     reset() {
       this.on = null;

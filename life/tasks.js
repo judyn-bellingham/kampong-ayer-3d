@@ -4,7 +4,7 @@
 {
   const LIST = {
       meal: { n: 'Something warm', d: 'Cook a meal or a drink on your stove', ev: 'cooked', of: 1, pay: 200, next: ['order', 'rod'] },
-      order: { n: 'Shop from home', d: 'Order in the Marketplace, then pick up the parcel on your landing', ev: 'parcel', of: 1, pay: 200, next: ['stock', 'sleep'] },
+      order: { n: 'Shop from home', d: 'Order in the Marketplace, then pick up the parcel on your landing', ev: 'parcel', of: 1, pay: 200, next: ['stock', 'sleep', 'meet', 'cat'] },
       stock: { n: 'A full refrigerator', d: 'Keep four different things in it', ev: 'chilled', of: 4, pay: 200, now: () => new Set(LIFE.bag.list('fridge').map((q) => q.id)).size, next: ['clothes'] },
       sleep: { n: 'A good night', d: 'Sleep in your own bed', ev: 'slept', of: 1, pay: 100, next: ['save', 'sights'] },
       save: { n: 'For a rainy day', d: 'Put $5.00 in your savings, in the Bank app', ev: 'saved', of: 500, pay: 100, now: () => LIFE.save.s.sav, cash: 1 },
@@ -23,7 +23,18 @@
       green: { n: 'Something green', d: 'Water the plants beside your house, and pick from them twice', ev: 'picked', of: 2, pay: 150 },
       book: { n: 'A fisher’s notebook', d: 'Catch 6 different kinds of fish', ev: 'kinds', of: 6, pay: 500, now: () => LIFE.fish.kinds() },
     },
+    // people and cats
+    FOLK = {
+      meet: { n: 'Say hello', d: 'Talk to 3 people in the village. Maps shows where they stand', ev: 'met', of: 3, pay: 200, next: ['jobs', 'stall', 'hearts'] },
+      cat: { n: 'A cat of your own', d: 'Feed a stray cat on two days, then take it home', ev: 'adopted', of: 1, pay: 200, next: ['bowls'] },
+      bowls: { n: 'Two full bowls', d: 'Fill the food bowl and the water bowl in the kitchen', ev: 'bowls', of: 2, pay: 100, now: () => (LIFE.save.s.bowl.food > 0) + (LIFE.save.s.bowl.water > 0) },
+      jobs: { n: 'A helping hand', d: 'Do 3 jobs for people in the village. Ask them if you can help', ev: 'mission', of: 3, pay: 500, now: () => Object.values(LIFE.save.s.mis).filter((m) => m.done).length },
+      stall: { n: 'Open for business', d: 'Earn $10.00 at the stall on your platform', ev: 'stall', of: 1000, pay: 300, cash: 1 },
+      hearts: { n: 'A good friend', d: 'Reach 3 hearts with somebody. Talk every day, bring gifts, and help', ev: 'friend', of: 3, pay: 300, now: () => Math.max(0, ...Object.keys(LIFE.villagers.F).map((id) => LIFE.villagers.hearts(id))) },
+    },
     DAILY = {
+      gift: { n: 'A small surprise', d: () => 'Bring somebody in the village a gift', ev: 'gave', of: 1, pay: 150, need: 'meet', t: 'Nobody gets surprises any more. Bring somebody a small gift today, and tell me what they said.' },
+      play: { n: 'Time to play', d: () => 'Play with your cat', ev: 'played', of: 1, pay: 100, need: 'cat', t: 'A cat that doesn’t play gets round like a jar. Play with yours today!' },
       fish: { n: 'Fish for the neighbours', d: () => 'Catch 3 fish', ev: 'caught', of: 3, pay: 200, need: 'first', t: 'There are guests at the neighbours’, and no fish in the house. Can you catch three?' },
       stars: { n: 'Show what you can do', d: () => 'Cook a dish with 3 stars', ev: 'stars', of: 1, pay: 250, need: 'bakar', t: 'I told everybody that you cook as well as I do. Make one dish with three stars, so that it’s true.' },
       carry: { n: 'Neighbours need a lift', d: () => 'Carry 4 passengers in your boat', ev: 'carried', of: 4, pay: 200, t: 'Everybody wants to go somewhere today. Can you carry four of them?' },
@@ -33,7 +44,7 @@
       cook: { n: 'Two good meals', d: () => 'Eat 2 meals cooked at home', ev: 'meal', of: 2, pay: 150, t: 'You look thin in that boat. Two proper meals from your own stove today, please.' },
     };
 
-  Object.assign(LIST, FOOD);
+  Object.assign(LIST, FOOD, FOLK);
   LIFE.add('tasks', {
     LIST,
     DAILY,
@@ -46,7 +57,7 @@
         const D = DAILY[s.daily.k];
         l.unshift({ id: 'daily', n: D.n, d: D.d(s.daily.x), p: s.daily.p, of: D.of, pay: D.pay, today: 1, m: D.m, x: s.daily.x });
       }
-      return l;
+      return [...LIFE.missions.open(), ...l];
     },
     done() {
       const s = LIFE.save.s;
@@ -64,6 +75,8 @@
         if (!Object.keys(s.tasks).length) s.tasks.meal = { p: 0, done: 0 };
         // games from before there was fishing
         if (s.tasks.meal?.done && !s.tasks.rod) this.give('rod');
+        // and from before there were people to talk to
+        if (s.tasks.order?.done) (this.give('meet'), this.give('cat'));
       });
       LIFE.on('day', (day) => {
         const s = LIFE.save.s;
@@ -89,7 +102,7 @@
         this.pay(T);
         for (const q of T.next || []) this.give(q);
         if (id == 'meal') LIFE.people.later(5, () => LIFE.people.msg('nini', 'I can smell your cooking from across the water! Here is something for groceries.', 'cooked'));
-        if (id == 'sleep') LIFE.people.later(14, () => LIFE.people.msg('galeri', `Hello! Nini Siti says you have a good eye. I buy photos of the sights around the river: ${LIFE.k.money(LIFE.photos.PAY)} each, and a bonus for the first six.`, 'photo'));
+        if (id == 'sleep') LIFE.people.later(14, () => LIFE.people.msg('galeri', `Hello! Nini Siti says you have a good eye. I buy photos of the sights around the river: ${LIFE.k.money(LIFE.photos.pay())} each, and a bonus for the first six.`, 'photo'));
         // a task that was already finished when it opened
         for (const q of T.next || []) if (LIST[q].now && !s.tasks[q].done && LIST[q].now() >= LIST[q].of) this.bump(LIST[q].ev, 0);
       }
@@ -112,6 +125,7 @@
       if (s.tasks[id]) return;
       s.tasks[id] = { p: 0, done: 0 };
       const say = (t, x, q) => P.later(t, () => P.msg('nini', x, q));
+      if (id == 'meet') say(22, 'You live here now, so people should know your face. Haji Salleh stands at Lurong Sikuna, Mak Limah near Kunyit 7 Lodge, and I sit at Bakut Siraja Muda. Come and say hello!');
       if (id == 'rod' && s.did.rod) return this.bump('rod');
       if (id == 'rod') say(16, 'Your grandfather’s fishing rod still stands in the store room. He would want you to use it. Take it, sayang.', 'rod');
       if (id == 'bakar') {
@@ -136,7 +150,7 @@
     // what Nini says when asked
     hint() {
       const l = this.open(),
-        t = l[0];
+        t = l.find((q) => !q.big);
       if (!t) return 'Nothing at all, sayang. Enjoy the day.';
       return t.today ? `You know what I asked: ${t.d.charAt(0).toLowerCase() + t.d.slice(1)}.` : `See to your own house first. ${t.d}.`;
     },

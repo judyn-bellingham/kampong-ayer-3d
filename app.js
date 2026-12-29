@@ -14515,6 +14515,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.mNow = G.mT > 0.045;
       G.hud2();
       if (LIFE.out) G.gl = LIFE.hudline();
+      else if (!G.tour && !G.race) G.gl = LIFE.missions.line() || G.gl;
       G.moorCard();
       goalPut(G.gl);
       if (!G.mNow) return;

@@ -195,9 +195,22 @@ Life on foot, phase 3: fishing, cooking and gathering food.
 - Boat game compared with the original again: the same results.
 - Dishes, fish and seasons are simplified for the game. The recipes are not kitchen instructions.
 
+## Added in version 27
+
+Life on foot, phase 4: cats, people, jobs and a small economy.
+
+- All eight people were visited by a simulated player who talked, gave gifts, traded and came back later. Each of them can be reached on foot from their own jetty; four of them also from the house.
+- All eight jobs were played to the end and paid out, including the one that can fail when time runs out.
+- One stray cat was fed on two days, adopted and named by typing. The cat then lived for several minutes by itself: it never left the floor and crossed walls only at the two doors, which have a cat flap.
+- A day without food costs a cat a good part of its trust, never its life.
+- The stall, the falling price when a lot of the same is sold, the weekly bill, dark lamps when it is not paid, and paying it in the Bank app were tried.
+- Damaged and older saved games open, and the new tasks appear in them.
+- The five new systems take about 0.05 ms of each frame together, with three cats at home.
+- Boat game compared with the original: the same results, 12 of 12 runs of the passenger test.
+- The people are made up. Old stories told in the game are fiction, not history.
+
 ## Known and not fixed
 
-- Cats, villagers to talk to face to face and longer missions come with phase 4.
 - The orange-vested driver in the boat keeps the same clothes, whatever you wear ashore.
 - Photos are kept in this browser, outside the saved game, 36 at most. Clearing the browser's data removes them.
 

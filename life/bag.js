@@ -48,8 +48,8 @@
     draw: { P, L, O, bowl, rice }, // for the pictures of things that other files add
     ITEMS,
     MAX: 9, // most in one stack
-    CAP: { bag: 18, fridge: 18, shelf: 24 },
-    NAME: { bag: 'Your bag', fridge: 'Refrigerator', shelf: 'Store room shelf' },
+    CAP: { bag: 18, fridge: 18, shelf: 24, stall: 6 },
+    NAME: { bag: 'Your bag', fridge: 'Refrigerator', shelf: 'Store room shelf', stall: 'Your stall' },
 
     pic: (id) => `<svg viewBox="0 0 40 40" aria-hidden="true">${ITEMS[id].i}</svg>`,
     list: (where) => LIFE.save.s[where],
@@ -127,7 +127,7 @@
       // overnight: fresh food ages, except in the refrigerator
       LIFE.on('day', (day) => {
         let off = 0;
-        for (const w of ['bag', 'shelf']) {
+        for (const w of ['bag', 'shelf', 'stall']) {
           const l = this.list(w);
           for (const q of [...l]) {
             const k = ITEMS[q.id].keep;
