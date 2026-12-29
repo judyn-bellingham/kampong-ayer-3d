@@ -35,7 +35,7 @@
         P = LIFE.places.LIST.nini;
       if (LIFE.villagers.hearts('nini') < 2) return G.say('A loom with gold thread. Nini Siti shows it to good friends (2 hearts)', 4);
       if (this.left('loom') < 1) return G.say('One piece a day is enough for these eyes, says Nini Siti', 3.5);
-      if (LIFE.bag.have('benang') < 2) return G.say('You need 2 spools of gold thread. Haji Salleh sells them', 4);
+      if (LIFE.bag.count('bag', 'benang') < 2) return G.say('You need 2 spools of gold thread. Haji Salleh sells them', 4);
       if (LIFE.energy.v < 20) return G.say('You’re too tired for such fine work', 3);
       LIFE.save.s.know.songket = 1;
       LIFE.cooking.begin('songket', { at: P.f.at(-3.05, 3.05), a: P.a - Math.PI / 2, turn: 0.8, done: () => (this.count('loom'), this.toil(2, 8), LIFE.emit('wove')) });

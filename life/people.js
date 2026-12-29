@@ -42,6 +42,17 @@
     // is this number in the phone? Amin has none, and some people give theirs only once you have met
     known: (id) => !WHO[id].no && (!['limah', 'daud', 'rina'].includes(id) || LIFE.villagers.met(id)),
 
+    // where somebody is at this hour, in a few words
+    now(id) {
+      const V = LIFE.villagers,
+        F = V.F[id],
+        C = LIFE.clock;
+      if (!F) return id == 'bengkel' ? 'Always open' : '';
+      if (LIFE.guests.away(id)) return 'At your house';
+      const r = V.in(id) && V.room(id);
+      return !V.in(id) ? `Asleep or at home. Out from ${C.text(F.h[0])}` : r ? `At ${LIFE.places.LIST[r].n} until ${C.text(F.h[1])}` : `Out on the walkway until ${C.text(F.h[1])}`;
+    },
+
     // ---- messages
     msg(w, t, q = '') {
       const s = LIFE.save.s;
@@ -83,6 +94,11 @@
     },
     reset() {
       this.soon = [];
+      const { SV, G } = LIFE.k || {};
+      if (!SV?.life?.fix) return;
+      // the workshop was paid, and then the game was left: the work gets done anyway
+      SV.life.fix = 0;
+      G.hull = SV.hull = 100;
     },
 
     ready() {
@@ -96,7 +112,7 @@
         const C = LIFE.clock,
           f = C.forecast(day),
           wet = f.findIndex((k, i) => i > 0 && C.KIND[k].wet);
-        if (wet > 0 && !LIFE.bag.count('bag', 'payung') && LIFE.save.s.did.hello)
+        if (wet > 0 && !LIFE.bag.have('payung') && LIFE.save.s.did.hello)
           this.later(4, () => this.msg('nini', `${C.name(f[wet], 12)} this ${C.PARTS[wet].toLowerCase()}, they say. Do you own an umbrella? The shop has them.`));
       });
     },
@@ -109,6 +125,7 @@
         near = LIFE.docking.nearest(),
         V = LIFE.villagers,
         F = V.F[id],
+        usual = s.last.filter((q) => !LIFE.market.owned(q.id)),
         // everyone who stands somewhere in the village can be asked where
         where = {
           n: 'Ask where to find them',
@@ -131,8 +148,8 @@
           {
             n: 'Just say hello',
             go: () => {
-              if (s.did.chat == s.day) return 'You called already today, sayang! Go outside and get some air.';
-              s.did.chat = s.day;
+              if (s.wrote.call == s.day) return 'You called already today, sayang! Go outside and get some air.';
+              s.wrote.call = s.day;
               const n = LIFE.energy.add(4);
               return pick(['Have you eaten? You always sound hungry.', 'Your grandfather built the bench on that veranda himself. Sit on it sometimes.', 'The river was full of otters this morning. Come and see me soon.']) + (n ? ` (+${n} energy)` : '');
             },
@@ -142,10 +159,10 @@
           {
             n: 'Bring my boat to me',
             r: '$2.00',
-            off: !LIFE.out ? 'You’re in it' : !near ? 'No jetty near you' : LIFE.docking.tied?.s === near ? 'It is already here' : SV.cash < 200 ? 'You need $2.00' : '',
+            off: !LIFE.out ? 'You’re in it' : !near ? 'No jetty near you' : LIFE.docking.due ? 'It is on its way' : LIFE.docking.tied?.s === near ? 'It is already here' : SV.cash < 200 ? 'You need $2.00' : '',
             go: () => {
               LIFE.bank.pay(200, 'Abang Kopi, for bringing the boat');
-              LIFE.docking.fetch(near);
+              LIFE.docking.fetch(near, 200);
               return `On my way. I’ll leave her at ${near.own ? 'your landing' : near.n}. Don’t swim, just wait there.`;
             },
           },
@@ -167,11 +184,11 @@
           },
           {
             n: 'Order the usual',
-            r: s.last.length ? money(LIFE.market.total(s.last)) : '',
-            off: !s.last.length ? 'You have not ordered yet' : SV.cash < LIFE.market.total(s.last) ? 'Not enough money' : '',
+            r: usual.length ? money(LIFE.market.total(usual)) : '',
+            off: !usual.length ? 'You have not ordered yet' : s.orders.length > 4 ? 'Five orders are on their way already' : SV.cash < LIFE.market.total(usual) ? 'Not enough money' : '',
             go: () => {
-              LIFE.market.order(s.last.map((q) => ({ ...q })));
-              return `Same as last time: ${LIFE.market.words(s.last)}. It’ll be with you at ${LIFE.market.when(s.orders[s.orders.length - 1].at)}.`;
+              LIFE.market.order(usual.map((q) => ({ ...q })));
+              return `Same as last time: ${LIFE.market.words(usual)}. It’ll be with you at ${LIFE.market.when(s.orders[s.orders.length - 1].at)}.`;
             },
           },
         ],
@@ -181,12 +198,13 @@
             {
               n: 'Repair my boat where it lies',
               r: G.hull > 98.5 ? '' : money(c),
-              off: !LIFE.out ? 'Step ashore first' : this.fixing ? 'They’re on their way' : G.hull > 98.5 ? 'Nothing to fix' : SV.cash < c ? 'Not enough money' : '',
+              off: !LIFE.out ? 'Step ashore first' : s.fix ? 'They’re on their way' : G.hull > 98.5 ? 'Nothing to fix' : SV.cash < c ? 'Not enough money' : '',
               go: () => {
                 LIFE.bank.pay(c, 'Boat workshop, repair at the jetty');
-                this.fixing = 1;
+                s.fix = 1;
                 this.later(25, () => {
-                  this.fixing = 0;
+                  if (!s.fix) return;
+                  s.fix = 0;
                   G.hull = SV.hull = 100;
                   G.showScars();
                   LIFE.k.save();

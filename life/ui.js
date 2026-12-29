@@ -47,6 +47,7 @@
       document.body.classList.toggle('phoning', name == 'phone');
       document.body.classList.toggle('finding', name == 'finder');
       document.body.classList.toggle('panel', name == 'panel');
+      $('side').inert = name == 'phone'; // the buttons under the phone cannot be reached with Tab either
       if (this.still) I.keys = {};
       if (was == 'finder' && name != 'finder') LIFE.photos.stop();
       if (was == 'panel') LIFE.panel.closed();
@@ -81,7 +82,7 @@
       }
       // answers have numbers
       if (this.open == 'panel' && /^(Digit|Numpad)[1-9]$/.test(e.code)) {
-        if (down && !e.repeat) this.root.querySelectorAll('.rows > button')[e.code.slice(-1) - 1]?.click();
+        if (down && !e.repeat) this.root.querySelectorAll('.rows > button.row')[e.code.slice(-1) - 1]?.click();
         return true;
       }
       const once = down && !e.repeat;
@@ -171,10 +172,14 @@
         once(3, () => LIFE.photos.turn());
       } else {
         once(0, () => this.root.contains(document.activeElement) && document.activeElement.click());
-        once(12, () => this.nav(0, -1));
-        once(13, () => this.nav(0, 1));
-        once(14, () => this.nav(-1, 0));
-        once(15, () => this.nav(1, 0));
+        // the cross, or the left stick
+        const X = p.axes[0] || 0,
+          Y = p.axes[1] || 0,
+          go = [b(12) || Y < -0.6, b(13) || Y > 0.6, b(14) || X < -0.6, b(15) || X > 0.6],
+          old = (this.dir ??= []);
+        [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach((d, i) => go[i] && !old[i] && this.nav(...d));
+        this.dir = go;
+        for (const i of [12, 13, 14, 15]) was[i] = b(i);
       }
       once(1, () => this.back());
       return true;

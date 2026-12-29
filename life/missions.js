@@ -192,8 +192,9 @@
       this.enter(id);
     },
     fail(id, why) {
+      const p = this.pin(id);
+      if (p && LIFE.route.pin?.n == p.n) LIFE.route.clear();
       delete this.s[id];
-      LIFE.route.clear();
       LIFE.k.G.say(why, 4);
       LIFE.k.G.ding([330, 262], 0.06);
       LIFE.save.soon();
@@ -209,7 +210,7 @@
       const it = D.item && LIFE.bag.ITEMS[D.item[0]],
         twice = it?.set && LIFE.save.s.catset[it.id];
       if (twice) LIFE.bank.get(it.c, `Job: ${D.n}`);
-      else if (it) LIFE.save.s.parcel.push({ id: it.id, n: D.item[1] });
+      else if (it) LIFE.market.leave(it.id, D.item[1]);
       V.reply(say);
       V.like(D.who, 22);
       LIFE.k.G.ding([523, 659, 784, 1046, 1318], 0.07);
@@ -249,7 +250,7 @@
         x: 0, y: -99, z: 0, r: 2, any: 1,
         label: () => 'Coax Comot with a fish',
         use: () => {
-          const f = LIFE.dishes.find('@fish');
+          const f = LIFE.dishes.find('@fish', 1);
           if (!f) return LIFE.k.G.say('Comot looks past you. He wants a fish', 3);
           LIFE.player.do('pick', 1.2, () => {
             LIFE.bag.use(f);
@@ -399,6 +400,7 @@
       return null;
     },
     reset() {
+      if (this.dsh && LIFE.k?.SV?.life && ['the yellow flag', 'Amin'].includes(LIFE.route.pin?.n)) LIFE.route.clear();
       this.dsh = null;
       for (const b of this.box || []) b.on = 0;
     },

@@ -107,7 +107,7 @@
     // buttons to choose from: [{ html, n, off }]
     choose(l) {
       const e = LIFE.k.$('knl');
-      e.replaceChildren(...(l || []).map((c, i) => h('button', { html: c.html + `<b>${i + 1}</b>`, 'aria-label': c.n, disabled: !!c.off, onclick: () => this.on?.pick?.(i) })));
+      e.replaceChildren(...(l || []).map((c, i) => h('button', { html: c.html + `<b>${i + 1}</b>`, 'aria-label': `${i + 1}, ${c.n}`, disabled: !!c.off, onclick: () => this.on?.pick?.(i) })));
       e.hidden = !l;
       cls0('knb', !!l);
       if (l) e.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });

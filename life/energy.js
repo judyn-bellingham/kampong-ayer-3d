@@ -43,11 +43,19 @@
         } else if (!C.wet) this.damp = this.said = 0;
       } else if (this.v < 25) use = 0;
       if (use > 0 && LIFE.save.s.fed > C.now) use *= 0.55;
+      this.snack();
       this.add(-use * dt);
       if (this.tired && !this.low) {
         this.low = 1;
         if (LIFE.out) LIFE.k.G.say('You’re tired. Eat something, sit down, or go to bed', 5);
       } else if (this.v > LOW + 8) this.low = 0;
+    },
+    // tired, and there is something to eat in the bag: one press is enough
+    snack() {
+      const P = LIFE.player;
+      if (LIFE.mode != 'foot' || P.st == 'swim' || P.job || LIFE.ui.open || this.v > 25) return;
+      const q = LIFE.bag.list('bag').filter((e) => LIFE.bag.ITEMS[e.id].k == 'food').sort((a, b) => LIFE.bag.gives(a) - LIFE.bag.gives(b))[0];
+      if (q) LIFE.interact.offer({ label: () => `${LIFE.bag.wet(q.id) ? 'Drink' : 'Eat'}: ${LIFE.bag.ITEMS[q.id].n.replace(/,.*/, '').toLowerCase()}, +${LIFE.bag.gives(q)} energy`, use: () => LIFE.bag.eat('bag', q) });
     },
     hud() {
       if (!LIFE.out) return;

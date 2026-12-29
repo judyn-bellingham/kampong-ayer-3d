@@ -237,6 +237,9 @@
         c.width = Math.round(w * r);
         c.height = Math.round(H * r);
       }
+      // the map ends somewhere: it cannot be pushed out of the picture
+      this.x = Math.max(-OX * K, Math.min((LIFE.k.MAP.W - OX) * K, this.x));
+      this.z = Math.max(-OY * K, Math.min((LIFE.k.MAP.H - OY) * K, this.z));
       const q = c.getContext('2d'),
         s = this.s,
         X = (x) => w / 2 + (x - this.x) * s,

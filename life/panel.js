@@ -36,11 +36,14 @@
       LIFE.ui.swap('panel');
       if (name == 'wardrobe') {
         // clothes from the bag go on the rail, and the camera comes round to the front
+        const hung = [];
         for (const q of [...LIFE.bag.list('bag')])
           if (I()[q.id].w) {
             LIFE.wardrobe.hang(I()[q.id].w);
             LIFE.bag.take('bag', q, q.n);
+            hung.push(I()[q.id].n.replace(/,.*/, '').toLowerCase());
           }
+        if (hung.length) G.say(`Hung up: ${hung.join(', ')}`, 3);
         P.a = LIFE.house.a - 1.1;
         LIFE.camera.aim(P.a + Math.PI - 0.5, 0.1);
         LIFE.camera.cut();
@@ -50,13 +53,14 @@
       this.focus();
     },
     closed() {
+      this.sure = null;
       if (this.open == 'fridge') LIFE.noise(0.1, 200, 0.07);
       if (this.open == 'wardrobe') LIFE.camera.aim(LIFE.player.a, 0.2);
       this.open = null;
     },
     focus() {
       const r = LIFE.k.$('pan');
-      (r.querySelector('.sel') || r.querySelector('#panb button:not(:disabled)') || LIFE.k.$('panx')).focus({ preventScroll: true });
+      (r.querySelector('.sel') || r.querySelector('#panb .row:not(:disabled), #panb button.cell, #panb .item:not(:disabled)') || r.querySelector('#panb button:not(:disabled)') || LIFE.k.$('panx')).focus({ preventScroll: true });
     },
     draw() {
       if (!this.open) return;
@@ -77,7 +81,7 @@
       return h(
         'section.store',
         { 'aria-label': LIFE.bag.NAME[where] },
-        h('h3', null, LIFE.bag.NAME[where], h('small', null, `${l.length} of ${cap}`)),
+        h('h3', null, LIFE.bag.NAME[where], h('small', null, `${l.length} of ${cap}`), l.length > 2 ? h('button.link2', { 'data-key': 'sort' + where, onclick: () => (LIFE.bag.sort(where), (this.sel = null), LIFE.noise(0.05, 900, 0.05), this.draw()) }, 'Tidy') : null),
         h(
           'div.cells',
           null,
@@ -167,7 +171,6 @@
               disabled: !LIFE.house.room(LIFE.player.x, LIFE.player.z) || !LIFE.out || LIFE.places.now || LIFE.player.y < LIFE.house.F - 0.1,
               onclick: () => {
                 if (q.id == 'cat') return this.turn('paint');
-                LIFE.bag.take('bag', q, 1);
                 LIFE.ui.close();
                 LIFE.decor.carry(q.id);
               },
@@ -195,25 +198,32 @@
         );
       if (this.open == 'bag' || it.k == 'bin')
         A.push(
-          h(
-            'button',
-            {
-              'data-key': 'bin',
-              onclick: () => {
-                LIFE.bag.bin(s.where, q);
-                this.sel = null;
-                this.draw();
-                this.focus();
+          ...[1, q.n > 1 ? q.n : 0].filter(Boolean).map((n) => {
+            const dear = it.c >= 200 || it.v >= 200 || ['wear', 'furn', 'gear', 'craft'].includes(it.k),
+              sure = !dear || this.sure === q.id + n;
+            return h(
+              'button' + (dear && sure ? '.bad' : ''),
+              {
+                'data-key': 'bin' + n,
+                onclick: () => {
+                  // something dear asks again
+                  if (!sure) return ((this.sure = q.id + n), this.draw());
+                  this.sure = null;
+                  LIFE.bag.bin(s.where, q, n);
+                  if (!LIFE.bag.list(s.where).includes(q)) this.sel = null;
+                  this.draw();
+                  if (!this.sel) this.focus();
+                },
               },
-            },
-            'Throw away',
-          ),
+              dear && sure ? 'Really throw it away?' : q.n > 1 ? (n > 1 ? `Throw away all ${n}` : 'Throw away one') : 'Throw away',
+            );
+          }),
         );
       const info =
         it.k == 'food'
           ? `Gives ${LIFE.bag.gives(q)} energy.${q.s == 3 ? ' Energy lasts longer afterwards.' : ''}`
           : it.k == 'cook'
-            ? it.v ? `For cooking, or to sell for ${LIFE.k.money(LIFE.market.worth(q.id))}.` : 'For cooking.'
+            ? `${LIFE.bag.dishes(q.id).length ? `For ${LIFE.bag.dishes(q.id).slice(0, 3).join(', ')}` : 'For cooking'}${it.v ? `, or to sell for ${LIFE.k.money(LIFE.market.worth(q.id))}` : ''}.`
             : it.k == 'home'
               ? 'Opens by itself when it rains.'
               : it.k == 'furn'
@@ -234,7 +244,27 @@
       return [this.grid('bag'), this.about()];
     },
     store() {
-      return [h('div.two', null, this.grid('bag'), this.grid(this.open)), this.about()];
+      const warm = this.open == 'fridge' && LIFE.bag.list('bag').some((q) => I()[q.id].keep);
+      return [
+        warm
+          ? h(
+              'button.wide',
+              {
+                'data-key': 'chill',
+                onclick: () => {
+                  const n = LIFE.bag.chill();
+                  LIFE.noise(0.08, 700, 0.06);
+                  LIFE.k.G.say(n ? `${n} fresh ${n == 1 ? 'thing' : 'things'} put in` : 'The refrigerator is full', 2);
+                  this.sel = null;
+                  this.draw();
+                },
+              },
+              'Put in everything that goes off',
+            )
+          : null,
+        h('div.two', null, this.grid('bag'), this.grid(this.open)),
+        this.about(),
+      ];
     },
 
     // ---- stove
@@ -243,58 +273,72 @@
     },
     stove(_, out) {
       const H = LIFE.home,
-        D = LIFE.dishes;
+        D = LIFE.dishes,
+        rank = (id) => (!D.knows(id) ? 2 : D.can(D.DISH[id].use) ? 0 : 1),
+        // what the shop can send for a dish that something is missing for
+        need = (use) => use.filter((u) => !D.can([u]) && I()[u]?.c),
+        buy = (use) => {
+          const l = need(use);
+          return l.length ? h('button.link2', { onclick: () => (LIFE.ui.close(), LIFE.phone.basket(l)) }, 'Order what is missing') : null;
+        };
       return h(
         'div.rows',
         null,
         out ? null : h('h3', null, 'Bruneian dishes'),
         Object.keys(D.DISH)
           .filter((id) => !D.DISH[id].craft && (D.DISH[id].at == 'grill') == !!out)
+          .sort((a, b) => rank(a) - rank(b))
           .map((id) => {
             const it = I()[id],
               d = D.DISH[id],
               know = D.knows(id),
               ok = know && D.can(d.use);
-            return h(
+            return [
+              h(
+                'button.row' + (ok ? '' : '.poor'),
+                {
+                  disabled: !ok,
+                  onclick: () => {
+                    LIFE.ui.close();
+                    LIFE.cooking.begin(id);
+                  },
+                },
+                h('span.pic' + (know ? '' : '.dark'), { html: LIFE.bag.pic(id) }),
+                h('span.txt', null, h('b', null, it.n, d.makes ? ` × ${d.makes}` : ''), h('small', null, know ? d.use.map((u) => h('em' + (D.can([u]) ? '.ok' : ''), { html: D.can([u]) ? ICON.tick : ICON.no }, D.name(u))) : d.learn)),
+                know ? h('span.gain', { html: ICON.bolt }, `+${it.en}`) : null,
+              ),
+              know && !ok ? buy(d.use) : null,
+            ];
+          }),
+        out ? null : h('h3', null, 'Quick and simple'),
+        [...(out ? [] : H.RECIPES)].sort((a, b) => H.can(b) - H.can(a)).map((r) => {
+          const it = I()[r.id],
+            ok = H.can(r);
+          return [
+            h(
               'button.row' + (ok ? '' : '.poor'),
               {
                 disabled: !ok,
                 onclick: () => {
                   LIFE.ui.close();
-                  LIFE.cooking.begin(id);
+                  H.cook(r);
                 },
               },
-              h('span.pic' + (know ? '' : '.dark'), { html: LIFE.bag.pic(id) }),
-              h('span.txt', null, h('b', null, it.n, d.makes ? ` × ${d.makes}` : ''), h('small', null, know ? d.use.map((u) => h('em' + (D.can([u]) ? '.ok' : ''), { html: D.can([u]) ? ICON.tick : ICON.no }, D.name(u))) : d.learn)),
-              know ? h('span.gain', { html: ICON.bolt }, `+${it.en}`) : null,
-            );
-          }),
-        out ? null : h('h3', null, 'Quick and simple'),
-        (out ? [] : H.RECIPES).map((r) => {
-          const it = I()[r.id],
-            ok = H.can(r);
-          return h(
-            'button.row' + (ok ? '' : '.poor'),
-            {
-              disabled: !ok,
-              onclick: () => {
-                LIFE.ui.close();
-                H.cook(r);
-              },
-            },
-            h('span.pic', { html: LIFE.bag.pic(r.id) }),
-            h(
-              'span.txt',
-              null,
-              h('b', null, it.n),
+              h('span.pic', { html: LIFE.bag.pic(r.id) }),
               h(
-                'small',
+                'span.txt',
                 null,
-                r.use.map((id) => h('em' + (D.can([id]) ? '.ok' : ''), { html: D.can([id]) ? ICON.tick : ICON.no }, D.name(id))),
+                h('b', null, it.n),
+                h(
+                  'small',
+                  null,
+                  r.use.map((id) => h('em' + (D.can([id]) ? '.ok' : ''), { html: D.can([id]) ? ICON.tick : ICON.no }, D.name(id))),
+                ),
               ),
+              h('span.gain', { html: ICON.bolt }, `+${it.en}`),
             ),
-            h('span.gain', { html: ICON.bolt }, `+${it.en}`),
-          );
+            ok ? null : buy(r.use),
+          ];
         }),
         h('p.hint', null, 'Uses what is in your bag, the refrigerator and the store room. Missing something? Order it in the Marketplace on your phone.'),
       );
@@ -350,13 +394,14 @@
     // ---- bed
     bed() {
       const s = LIFE.save.s,
+        C = LIFE.clock,
         day = s.h > 7 && s.h < 17,
         go = (how) => () => {
           LIFE.ui.close();
           LIFE.home.sleep(how);
         },
         b = [
-          h('button.row', { onclick: go('night') }, h('span.txt', null, h('b', null, 'Sleep until morning'), h('small', null, 'Wake up at 6:30 am with full energy. Your game is saved'))),
+          h('button.row', { onclick: go('night') }, h('span.txt', null, h('b', null, 'Sleep until morning'), h('small', null, `Wake up at 6:30 am ${(6.5 - s.h + 24) % 24 > 6.5 ? 'with full energy' : 'after a short night'}. Tomorrow: ${C.name(C.forecast(s.h < 6.5 ? s.day : s.day + 1)[2], 12).toLowerCase()}. Your game is saved`))),
           h('button.row', { onclick: go('nap') }, h('span.txt', null, h('b', null, 'Take a nap'), h('small', null, `Two hours, +${30 + LIFE.decor.comfort * 2} energy`))),
         ];
       if (day) b.reverse();

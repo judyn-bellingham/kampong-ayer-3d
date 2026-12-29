@@ -68,6 +68,7 @@
       return !!(this.sl || this.st);
     },
     reset() {
+      this.refund();
       this.tied = this.sl = this.st = this.at = this.due = null;
       if (this.rope) this.rope.visible = this.mark.visible = false;
     },
@@ -456,9 +457,14 @@
       }
       return m < 260 ? best : null;
     },
-    // somebody else brings the boat there. It takes a little while
-    fetch(s) {
-      this.due = { s, t: 18 };
+    // somebody else brings the boat there. It takes a little while. paid: in cents, given back when nothing comes of it
+    fetch(s, paid = 0) {
+      this.due = { s, t: 18, paid, game: LIFE.save.s };
+    },
+    refund() {
+      const D = this.due;
+      this.due = null;
+      if (D?.paid && D.game === LIFE.k.SV.life) LIFE.k.SV.cash += D.paid;
     },
     fetched(dt) {
       const D = this.due,
@@ -479,7 +485,7 @@
       const P = LIFE.player;
       LIFE.fishing.stop(1);
       LIFE.cooking.stop();
-      this.due = null;
+      this.refund();
       this.st = null;
       this.tied = null;
       this.rope.visible = false;

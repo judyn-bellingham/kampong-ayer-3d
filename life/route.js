@@ -2,6 +2,8 @@
 // A pin on the map, and the way there on foot. The walkways are a maze, and many of them do not meet,
 // so the path is searched for: a little on each frame, over everything that can be walked on.
 {
+  // a name in the middle of a sentence
+  const low = (n) => n.replace(/^(A|The|Your) /, (m) => m.toLowerCase());
   const S = 0.6, // size of a step in the search
     MOST = 220000, // places to look at from each end before giving up
     HASH = 1 << 19,
@@ -354,7 +356,8 @@
     },
     arrived() {
       const { G } = LIFE.k;
-      G.say(this.pin.foot ? `There is ${this.pin.n.replace(/^A /, 'a ')}` : `You’re at ${this.pin.n}`, 3);
+      const n = this.pin.n;
+      G.say(n == 'Home' ? 'You’re home' : /^You/.test(n) ? `Here is ${low(n)}` : this.pin.foot ? `There is ${low(n)}` : `You’re at ${low(n)}`, 3);
       G.ding([660, 880, 990], 0.06);
       this.clear();
     },
@@ -399,9 +402,10 @@
       if (!p) return null;
       const w = this.left,
         r = (v) => (v < 95 ? Math.max(5, Math.round(v / 5) * 5) : Math.round(v / 10) * 10);
-      if (w != null) return `To ${p.n} · ${r(w)} m`;
-      if (this.state == 'none') return `To ${p.n} · by boat, ${r(this.dist())} m`;
-      return `To ${p.n} · ${r(this.dist())} m`;
+      const to = p.n == 'Home' ? 'Way home' : `To ${low(p.n)}`;
+      if (w != null) return `${to} · ${r(w)} m`;
+      if (this.state == 'none') return `${to} · by boat, ${r(this.dist())} m`;
+      return `${to} · ${r(this.dist())} m`;
     },
   });
 }

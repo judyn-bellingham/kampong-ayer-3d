@@ -9,6 +9,7 @@
       { id: 'daun', n: 'banana leaves', z: 16.4, get: 3 },
     ],
     X = -10.25,
+    hours = (h) => ((h = Math.max(1, Math.ceil(h))), h == 1 ? '1 hour' : `${h} hours`),
     TRAP = 8, // hours until there is something in the crab pot
     SUN = 7; // hours of sun to dry a fish
 
@@ -129,8 +130,9 @@
         };
       for (const n of this.nuts) LIFE.group.add(n.g);
       PLANTS.forEach((p, i) =>
-        put(X, p.z, H.F, 1.35, () => (s().pots[i].g == 3 ? `Pick ${p.n}` : s().pots[i].w == s().day ? null : `Water the ${p.n}`), () => {
+        put(X, p.z, H.F, 1.35, () => (s().pots[i].g == 3 ? `Pick ${p.n}` : s().pots[i].w == s().day ? `Look at the ${p.n}` : `Water the ${p.n}`), () => {
           const q = s().pots[i];
+          if (q.g < 3 && q.w == s().day) return G.say(q.g == 2 ? 'Watered. Ready to pick tomorrow' : `Watered. Ready in ${3 - q.g} days, with water every day`, 3);
           if (q.g == 3) {
             if (!B.room('bag', p.id)) return G.say('Your bag is full', 2);
             return P.do('pick', 1.1, () => {
@@ -153,8 +155,8 @@
       );
       put(6.3, 25.2, H.F, 1.35, () => 'Cook on the grill', () => LIFE.panel.show('grill'));
       const L = H.LD;
-      put(L.x0 + 0.35, 35.45, L.y, 1.3, () => (s().trap ? (this.full() ? 'Pull up the crab pot' : 'Check the crab pot') : 'Lower the crab pot'), () => this.crab());
-      put(-9.6, 20.5, H.F, 1.75, () => (s().rack ? 'Take the fish off the rack' : LIFE.dishes.find('@fish') ? 'Lay fish out to dry' : null), () => this.lay());
+      put(L.x0 + 0.35, 35.45, L.y, 1.3, () => (s().trap ? (this.full() ? 'Pull up the crab pot' : `Crab pot: ${hours(TRAP - (LIFE.clock.now - s().trap))} to go`) : 'Lower the crab pot'), () => this.crab());
+      put(-9.6, 20.5, H.F, 1.75, () => (s().rack ? (s().rack.wet > 0.6 ? 'Take the wet fish off the rack' : s().rack.sun >= SUN ? 'Take the dried fish' : `Fish on the rack: ${hours(SUN - s().rack.sun)} of sun to go`) : LIFE.dishes.find('@fish') ? 'Lay fish out to dry' : null), () => this.lay());
 
       LIFE.on('day', (day) => {
         // what was watered yesterday, by you or by the rain, has grown
@@ -188,8 +190,11 @@
           LIFE.save.soon();
         });
       }
-      if (!this.full()) return G.say(`Nothing yet. Give it another ${Math.max(1, Math.ceil(TRAP - (LIFE.clock.now - s.trap)))} hours`, 3);
-      if (B.room('bag', 'ketam') < 3) return G.say('Your bag is full', 2);
+      if (!this.full()) {
+        const n = Math.max(1, Math.ceil(TRAP - (LIFE.clock.now - s.trap)));
+        return G.say(`Nothing yet. Give it another ${n == 1 ? 'hour' : n + ' hours'}`, 3);
+      }
+      if (B.room('bag', 'ketam') < 3 || B.list('bag').length > B.CAP.bag - 2) return G.say('Make room for two things in your bag first', 3);
       P.do('lift', 1.2, () => {
         const r = LIFE.clock.hash(Math.floor(s.trap * 10), s.id % 997),
           n = r < 0.45 ? 1 : r < 0.85 ? 2 : 3,

@@ -7,34 +7,13 @@
   LIFE.add('bank', {
     SHARE,
     MOST,
-    // app.js calls this for every payment. c: cents in or out
+    // app.js calls this for every payment. c: cents in or out. why was set just before, by whoever pays
     note(c, big) {
-      if (!c) return;
-      const { G } = LIFE.k,
-        s = LIFE.save.s,
-        w =
-          this.why ||
-          (big
-            ? 'Boat workshop'
-            : G.race
-              ? 'Race prize'
-              : c == 20
-                ? 'Recycling'
-                : c == 50
-                  ? 'Tip for tidy parking'
-                  : c == 100
-                    ? 'Nini, for petrol'
-                    : c > 0
-                      ? 'Taxi fare'
-                      : G.shop
-                        ? 'Boat repair'
-                        : c == -100
-                          ? 'Flipped the boat'
-                          : c == -1000
-                            ? 'Tow and tape'
-                            : 'Police fine'),
+      const s = LIFE.save.s,
+        w = this.why || (big ? 'Boat workshop' : c > 0 ? 'Money in' : 'Money out'),
         l = s.log[s.log.length - 1];
-      this.why = '';
+      this.why = ''; // also when nothing was paid, or the next payment would get this name
+      if (!c) return;
       if (w == 'Recycling') LIFE.emit('trash');
       if (l && l.w == w && l.d == s.day && w == 'Recycling') l.c += c;
       else s.log.push({ c, w, d: s.day, h: s.h ?? 0 });

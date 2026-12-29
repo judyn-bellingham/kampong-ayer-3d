@@ -214,7 +214,8 @@
       K.show({ title: ['', 'It is food', 'Well done', 'Sedap!'][st], text: o.free ? 'Straight to the table' : D.craft ? (st == 3 ? 'Nini Siti turns it over twice, and smiles' : 'In your bag') : st == 3 ? 'As good as Nini’s. Energy lasts longer after eating this' : 'In your bag', b: 'Go on' });
       K.card(h('span.pic', { html: LIFE.bag.pic(id) }), h('b', null, I.n.replace(/,.*/, ''), n > 1 ? ` × ${n}` : null), h('span', { html: K.stars(st) }), h('small', null, o.free ? 'For the guests' : `${D.craft ? 'S' : `+${LIFE.bag.gives({ id, s: st })} energy each, s`}ells for ${LIFE.k.money(LIFE.market.worth(id, st))}`));
       this.st = st;
-      const end = () => this.stop(1);
+      // who is still stirring does not press the result away
+      const end = () => this.fin < 5.3 && this.stop(1);
       K.on.down = end;
       K.on.quit = end;
       K.on.move = end;

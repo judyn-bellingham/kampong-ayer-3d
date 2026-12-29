@@ -106,6 +106,7 @@
       ['howare', T('.*(?:how (?:are|r) (?:you|things)|how is (?:it going|life|everything|your day)|you (?:ok|good|well|fine)|apa khabar|apa kabar|apakhabar|khabar|sihat).*')],
       ['forecast', T('.*(?:tomorrow|esok|weekend|later|petang|tonight).*(?:rain|weather|hujan|cuaca|sunny|storm).*|.*(?:rain|weather|hujan|cuaca|sunny|storm).*(?:tomorrow|esok).*')],
       ['weather', T('.*(?:weather|rain|raining|rains|sunny|storm|hot today|cuaca|hujan|panas|ribut|umbrella).*')],
+      ['hours', T('.*(?:(?:are|r|is) .*(?:open|closed)|opening hours|when (?:do|does) .*(?:open|close)|what time .*(?:open|close)|buka|tutup).*')],
       ['time', T('.*(?:what time|the time|pukul berapa|jam berapa|what day|hari apa).*')],
       ['bites', T('.*(?:what|which|where|when|how|apa|mana|any|ada|best|bait|umpan).*(?:fish|fishing|bite|bites|biting|ikan|memancing|mancing|siakap|catch).*|.*(?:fish|ikan) (?:apa|what|where|mana|now).*')],
       ['fishtalk', T('.*(?:fish|fishing|caught|ikan|memancing|siakap|catch).*')],
@@ -255,7 +256,21 @@
     bank: ['We did not understand your request.'],
   };
 
+  // what one can write to each of them, as buttons for a start
+  const IDEAS = {
+    nini: ['What should I cook?', 'Will it rain today?'],
+    kopi: ['Bring my boat', 'Where is my boat?'],
+    kedai: ['What is cheap today?', 'Where is my order?'],
+    limah: ['What’s on the menu?', 'What sells well?'],
+    daud: ['What bites now?'],
+    galeri: ['Which photos do you need?'],
+    rina: ['Teach me a word'],
+    bengkel: ['Fix my boat', 'How fast is 90 hp?'],
+    bank: ['Balance', 'Pay my bill'],
+  };
+
   LIFE.add('chat', {
+    IDEAS,
     draft: {}, // what is half written, for each person
     ctx: {}, // what the talk is about: { yes, no, t, last }
     wait: {}, // who is typing now
@@ -435,9 +450,9 @@
         if (k != 'price') c.yes = null; // “how much is it?” does not take the offer away
       }
       if (SAY[k]) {
-        if (V.F[w] && st.did['w' + w] != st.day && !['rude', 'swear'].includes(k)) {
+        if (V.F[w] && st.wrote[w] != st.day && !['rude', 'swear'].includes(k)) {
           // it is nice to be written to, once a day
-          st.did['w' + w] = st.day;
+          st.wrote[w] = st.day;
           V.like(w, 2);
         }
         if ((k == 'rude' || k == 'swear') && V.F[w]) V.like(w, -4);
@@ -594,6 +609,12 @@
             next = f.findIndex((q, i) => i > p && C.KIND[q].wet),
             now = C.KIND[C.kind()].wet;
           return now ? `It’s raining on my roof as well. ${LIFE.bag.have('payung') ? 'Take your umbrella!' : 'Haji Salleh has umbrellas.'}` : next > 0 ? `${cap(C.name(C.kind()).toLowerCase())} now, but rain this ${C.PARTS[next].toLowerCase()}, they say. ${C.heat()} degrees.` : `${cap(C.name(C.kind()).toLowerCase())}, ${C.heat()} degrees, and it stays dry today.`;
+        }
+        case 'hours': {
+          const id = { kedai: 'kedai', limah: 'warung', galeri: 'galeri', nini: 'nini' }[w],
+            q = Object.keys(LIFE.places.LIST).find((k) => s.includes(` ${k} `) || (k == 'yayasan' && / (mall|yayasan) /.test(s)) || (k == 'galeri' && / gallery /.test(s)) || (k == 'kedai' && / shop /.test(s))) || id,
+            L = q && LIFE.places.LIST[q];
+          return !L ? 'The shops open in the morning and close in the evening. The signs on the doors say when.' : `${L.n} is open from ${C.text(L.h[0])} to ${C.text(L.h[1])}. ${LIFE.places.open(q) ? 'So yes, now.' : 'Not at this hour.'}`;
         }
         case 'time':
           return `It’s ${C.text()}, day ${st.day} of your new life.`;

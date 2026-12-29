@@ -20,19 +20,19 @@
           list(l)
             .filter((q) => q && I[q.id] && q.n >= 1)
             .slice(0, cap)
-            .map((q) => ({ id: q.id, n: Math.min(LIFE.bag.MAX, q.n | 0), d: num(q.d, 0, 1e6, 1), ...(q.s >= 1 && q.s <= 3 ? { s: q.s | 0 } : null) })),
+            .map((q) => ({ id: q.id, n: Math.floor(Math.min(LIFE.bag.MAX, q.n)), d: num(q.d, 0, 1e6, 1), ...(q.s >= 1 && q.s <= 3 ? { s: q.s | 0 } : null) })),
         flags = (o, l) => Object.fromEntries(Object.keys(obj(o)).filter((k) => !l || l.includes(k)).slice(0, 80).map((k) => [k, o[k] ? 1 : 0])),
         nums = (o, ok, max) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => ok(k) && Number.isFinite(v) && v > 0).map(([k, v]) => [k, Math.min(max, v)])),
         parcel = (l) =>
           list(l)
             .filter((q) => q && I[q.id] && q.n >= 1)
             .slice(0, 40)
-            .map((q) => ({ id: q.id, n: Math.min(99, q.n | 0) }));
+            .map((q) => ({ id: q.id, n: Math.floor(Math.min(99, q.n)) }));
       const d = {
         v: 1,
         id: num(s.id, 1, 1e9, fresh()),
         day: num(s.day, 1, 1e6, 1) | 0,
-        h: num(s.h, 0, 24, null), // null until the first day has begun
+        h: s.h == 24 ? 0 : num(s.h, 0, 24, null), // null until the first day has begun
         en: num(s.en, 0, 100, 90),
         bag: stacks(s.bag, LIFE.bag.CAP.bag),
         fridge: old ? stacks(s.fridge, LIFE.bag.CAP.fridge) : [
@@ -49,7 +49,7 @@
         skin: num(s.skin, 0, 4, 2) | 0,
         own: { harian: 1, bola: 1, ...flags(s.own, Object.keys(LIFE.wardrobe.OUTFITS)) },
         off: flags(s.off, ['living', 'bedroom', 'hall', 'bathroom', 'storage', 'kitchen', 'outside']), // lamps that are switched off
-        sav: num(s.sav, 0, 1e9, 0) | 0,
+        sav: num(Math.min(s.sav, 1e9), 0, 1e9, 0) | 0,
         log: list(s.log)
           .filter((q) => q && Number.isFinite(q.c))
           .slice(-40)
@@ -68,6 +68,8 @@
         daily: null,
         sent: flags(s.sent), // sights already sent to the gallery
         did: flags(s.did), // things that happen once
+        wrote: nums(s.wrote, (k) => LIFE.people.WHO[k] || k == 'call', 1e6), // the last day each person got a message, or a call
+        fix: s.fix ? 1 : 0, // a repair that is paid for and not done yet
         bath: num(s.bath, 0, 1e9, 0),
         fed: num(s.fed, 0, 1e9, 0), // until then a good meal keeps the player going
         fish: {}, // caught so far: { id: [how many, the heaviest] }
@@ -89,7 +91,7 @@
         tea: num(s.tea, 0, 1e6, 0),
         mis: {}, // jobs: { s: step, p: how far, x: what is done, t: seconds left, done }
         stall: stacks(s.stall, LIFE.bag.CAP.stall),
-        till: num(s.till, 0, 1e7, 0) | 0,
+        till: num(Math.min(s.till, 1e7), 0, 1e7, 0) | 0,
         sold: nums(s.sold, (k) => I[k], 999),
         furn: list(s.furn)
           .filter((q) => q && LIFE.decor.F[q.id] && ['u', 'v', 'y', 'r'].every((k) => Number.isFinite(q[k])))
@@ -98,13 +100,16 @@
         paint: Object.fromEntries(Object.keys(LIFE.decor.PAINT).map((k) => [k, num(obj(s.paint)[k], 0, LIFE.decor.PAINT[k].c.length - 1, 0) | 0])),
         read: { d: num(obj(s.read).d, 0, 1e6, 0), n: num(obj(s.read).n, 0, 1e6, 0) | 0 }, // books
         jobday: { d: num(obj(s.jobday).d, 0, 1e6, 0), shop: num(obj(s.jobday).shop, 0, 9, 0), cook: num(obj(s.jobday).cook, 0, 9, 0), loom: num(obj(s.jobday).loom, 0, 9, 0) },
-        guest: s.guest && LIFE.villagers.F[s.guest.w] ? { w: s.guest.w, at: num(s.guest.at, 0, 1e9, 0), k: s.guest.k ? 1 : 0 } : null,
+        guest: s.guest && s.guest.k != 2 && LIFE.villagers.F[s.guest.w] ? { w: s.guest.w, at: num(s.guest.at, 0, 1e9, 0), k: s.guest.k ? 1 : 0 } : null,
         gday: num(s.gday, 0, 1e6, 0),
+        likes: Object.fromEntries(Object.keys(obj(s.likes)).filter((k) => LIFE.villagers.F[k]).map((k) => [k, list(s.likes[k]).filter((v) => LIFE.villagers.F[k].like.includes(v))])), // favourites that the player has found out
         due: num(s.due, 0, 1e7, 0) | 0, // the bill for electricity and water that was not paid
         set: {
           run: obj(s.set).run === 0 ? 0 : 1,
           rain: obj(s.set).rain === 0 ? 0 : 1,
           mouse: num(obj(s.set).mouse, 0, 2, 1) | 0,
+          flip: obj(s.set).flip ? 1 : 0, // looking up and down turned round
+          jog: obj(s.set).jog ? 1 : 0, // running without holding a key
           wall: num(obj(s.set).wall, 0, 4, 0) | 0,
         },
         pin: s.pin && Number.isFinite(s.pin.x) && Number.isFinite(s.pin.z) ? { x: s.pin.x, z: s.pin.z, n: text(s.pin.n, 60), foot: s.pin.foot ? 1 : 0 } : null,

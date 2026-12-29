@@ -58,9 +58,15 @@
       for (const q of this.list(where)) if (q.id == id) n += q.n;
       return n;
     },
-    // everything within reach of the stove
-    have(id) {
-      return this.count('bag', id) + this.count('fridge', id) + this.count('shelf', id);
+    // is the player at home, where the refrigerator and the shelf are?
+    get home() {
+      const p = LIFE.at,
+        H = LIFE.house.SITE;
+      return !!p && !LIFE.places.now && Math.hypot(p.x - H.x, p.z - H.z) < 40;
+    },
+    // how many the player owns. here: only what is within reach now
+    have(id, here) {
+      return this.count('bag', id) + (here && !this.home ? 0 : this.count('fridge', id) + this.count('shelf', id));
     },
     // st: how well a dish came out, 1 to 3 stars, or 0
     room(where, id, d = LIFE.save.s.day, st = 0) {
@@ -99,9 +105,9 @@
       LIFE.save.soon();
       return n;
     },
-    // use up ingredients, the oldest first, wherever they are kept
+    // use up ingredients within reach, the oldest first
     use(id, n = 1) {
-      const l = ['bag', 'shelf', 'fridge'].flatMap((w) => this.list(w).map((q) => [w, q])).filter((e) => e[1].id == id);
+      const l = (this.home ? ['bag', 'shelf', 'fridge'] : ['bag']).flatMap((w) => this.list(w).map((q) => [w, q])).filter((e) => e[1].id == id);
       l.sort((a, b) => a[1].d - b[1].d);
       for (const [w, q] of l) if (n > 0) n -= this.take(w, q, n);
       return !n;
@@ -119,8 +125,26 @@
       const k = ITEMS[q.id].keep;
       return k ? (where == 'fridge' ? Infinity : q.d + k - LIFE.save.s.day) : null;
     },
-    fits(l) {
-      return l.every((q) => this.room('bag', q.id) >= q.n);
+    // tidy: the same kinds together, food first, and half stacks of the same day joined
+    sort(where) {
+      const l = this.list(where),
+        K = ['food', 'cook', 'gear', 'home', 'cat', 'wear', 'craft', 'furn', 'bin'],
+        all = l.splice(0);
+      for (const q of all) this.add(where, q.id, q.n, q.d, q.s || 0);
+      l.sort((a, b) => K.indexOf(ITEMS[a.id].k) - K.indexOf(ITEMS[b.id].k) || ITEMS[a.id].n.localeCompare(ITEMS[b.id].n) || a.d - b.d);
+      LIFE.save.soon();
+    },
+    // everything that goes off, from the bag into the refrigerator. Returns how many went
+    chill() {
+      let n = 0;
+      for (const q of [...this.list('bag')]) if (ITEMS[q.id].keep) n += this.move('bag', 'fridge', q);
+      return n;
+    },
+    // the dishes that need this
+    dishes(id) {
+      const D = LIFE.dishes.DISH,
+        f = (u) => u == id || (u == '@fish' && ITEMS[id].fish);
+      return [...Object.keys(D).filter((d) => D[d].use.some(f) && LIFE.dishes.knows(d)), ...LIFE.home.RECIPES.filter((r) => r.use.some(f)).map((r) => r.id)].map((d) => ITEMS[d].m);
     },
 
     ready() {
@@ -163,8 +187,8 @@
       if (LIFE.mode == 'foot' && P.st != 'swim') P.do('eat', I.hot ? 2.2 : 1.6, go, q.id);
       else go();
     },
-    bin(where, q) {
-      this.take(where, q, q.n);
+    bin(where, q, n = q.n) {
+      this.take(where, q, n);
       LIFE.noise(0.16, 500, 0.06);
     },
   });

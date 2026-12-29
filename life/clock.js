@@ -46,6 +46,7 @@
     },
     // Brunei: bright mornings, and showers that build up in the afternoon
     forecast(day) {
+      if (!this.s.set.rain) return ['sun', 'sun', 'sun', 'sun']; // switched off in Settings
       if (day <= 1) return ['sun', 'sun', 'cloud', 'sun'];
       if (day == 2) return ['sun', 'sun', 'rain', 'cloud'];
       const odds = [
@@ -77,6 +78,7 @@
       if (!G) return;
       this.ease = null;
       this.flash = 0;
+      this.base = null; // the next lightning starts from the light of its own moment
       if (!G.on) {
         // back to the main menu, which keeps its own time of day
         this.grey = this.wet = 0;
@@ -133,10 +135,14 @@
       const { hour, setTime, calm } = LIFE.k,
         s = this.s;
       if (!this.live) return;
-      // the time of day was chosen somewhere else, such as in Settings
+      // the time of day was chosen somewhere else, such as in Settings. Time only goes forwards: from evening to morning is one night,
+      // so that orders, plants and shops are never confused by a clock that ran back
       if (Math.abs(hour() - this.last) > 1e-6) {
-        s.h = hour();
+        const to = hour();
+        this.pass((to - s.h + 24) % 24);
+        s.h = to;
         this.ease = null;
+        this.last = to;
       }
       if (this.ease) {
         const E = this.ease;
@@ -152,7 +158,10 @@
         on = s.set.rain,
         go = (v, to) => v + Math.max(-dt / 14, Math.min(dt / 14, to - v)),
         g = go(this.grey, on ? K.grey : 0);
+      const dry = this.wet < 0.02;
       this.wet = go(this.wet, on && this.grey > 0.6 ? K.wet : 0);
+      if (dry && this.wet >= 0.02 && LIFE.mode == 'foot' && !LIFE.house.roofed(LIFE.player.x, LIFE.player.z))
+        LIFE.k.G.say(LIFE.bag.count('bag', 'payung') ? 'It starts to rain. Up goes the umbrella' : LIFE.bag.have('payung') ? 'It starts to rain, and your umbrella is at home' : 'It starts to rain', 3);
       if (Math.abs(s.h - hour()) > 0.033 || Math.abs(g - (this.drawn ?? 0)) > 0.02) {
         this.grey = this.drawn = g;
         setTime(s.h, true);

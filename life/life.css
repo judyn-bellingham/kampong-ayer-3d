@@ -103,3 +103,40 @@
 @media(pointer:coarse) and (orientation:portrait){#knack{bottom:max(160px,calc(var(--sb) + 150px))}}
 .kbd #phone{--ph:calc(var(--vh) - 12px)!important;bottom:calc(var(--kb) + 6px)!important}.kbd #phk{display:none}.kbd .inapp header{padding-top:30px;padding-bottom:6px}.kbd #pan{bottom:calc(var(--kb) + 6px);max-height:calc(var(--vh) - 12px)!important}.kbd .quick{flex-wrap:nowrap;overflow-x:auto}.kbd .quick button{flex:none;min-height:34px}
 @media(max-height:520px) and (orientation:landscape){.kbd .inapp header,.kbd .quick,.kbd #pht{display:none!important}.kbd .inapp .abody{padding-top:8px}.kbd .write{padding:6px 10px}}
+
+/* ---------- small screens and fingers */
+/* the button above the writing field keeps its whole edge */
+.quick{padding-bottom:7px}.quick+.write{padding-top:3px}
+/* long pages have their words at the top as well: dark enough to read there */
+@media(orientation:portrait){#gm.wide,.title #gm.wide{background:linear-gradient(180deg,#0b3050e6 0,#0b3050f2 100%)!important}}
+@media(pointer:coarse){
+.wide .seg button,#phone .seg button,.kbd .quick button{min-height:44px}
+#phone nav button,#phn0 button,#phback,#phhome,#phoff{min-height:44px}
+#knq{width:44px;min-height:44px;margin:-6px -8px -6px 0}
+.link{min-height:44px}#gf a{display:inline-flex;align-items:center;min-height:44px}
+}
+/* the speed gauge starts below the buttons beside the small map */
+@media(pointer:coarse) and (max-width:700px) and (orientation:portrait){#hud #gauge{top:calc(var(--t0) + 258px)}
+/* looking through the camera while walking: its buttons are above the stick */
+.afoot.finding #fbar{bottom:calc(max(22px,var(--sb)) + 158px)}}
+/* a message does not run over the panel with the time */
+@media(max-height:520px) and (orientation:landscape){.afoot #hud #topc>#msg{margin-top:30px}}
+/* upright the price has its own line, so that names of jetties fit */
+@media(max-width:700px) and (orientation:portrait){#hud #topc>#fare{grid-template-columns:1fr;gap:0;padding:7px 14px 8px;width:max-content;max-width:calc(100vw - 182px)}#hud #fare strong{grid-column:1;grid-row:auto;font-size:26px;margin-top:3px}#hud #fare b{font-size:18px}}
+
+/* ---------- small helpers of the panels and the phone */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.link2{background:none!important;min-height:36px;padding:2px 6px;font:600 15px/1.2 var(--f2);color:var(--hott);text-decoration:underline;text-underline-offset:3px;border-radius:6px}
+.store h3 .link2{margin-left:auto;margin-right:-6px}.rows>.link2{justify-self:start;margin:-4px 0 4px 4px}
+.pay .link2{padding:0;min-height:28px;margin-left:10px}
+.pair{display:flex;gap:6px;flex:none}
+.store h3 small{margin-left:9px}
+.right{float:right;font-weight:600;color:var(--soft)}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px}.pager button{width:44px;padding:0;font-size:24px}.pager span{text-align:center}.pager small{display:block;color:var(--soft)}
+.wide{width:100%}#panb>.wide{margin-bottom:10px}
+.cell.fav{box-shadow:inset 0 0 0 2px #ff9d94}
+.next1{display:block;width:96px;height:4px;margin-top:4px;border-radius:2px;background:linear-gradient(90deg,#ff9d94 calc(var(--p)*100%),#0b305080 0)}
+.acts .bad{background:var(--red);color:#fff}
+/* larger text for the phone and the panels */
+.bigger #panb,.bigger #phv{zoom:1.16}
+@media(pointer:coarse){.link2{min-height:44px}#labels button::before{content:"";position:absolute;inset:-6px 0}}

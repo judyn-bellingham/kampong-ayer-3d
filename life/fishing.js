@@ -6,6 +6,7 @@
     TIP = 1.75, // length of the rod
     HOLD = -2.04, // how it lies in the hand
     BITE = 1.25, // seconds to strike
+    G2 = () => LIFE.k.G,
     to1 = (v) => Math.max(0, Math.min(1, v)),
     turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
@@ -245,7 +246,10 @@
       const id = this.id,
         f = LIFE.fish.FISH[id],
         o = this.from();
-      if (this.bait) LIFE.bag.use('umpan');
+      if (this.bait) {
+        LIFE.bag.use('umpan');
+        if (!LIFE.bag.count('bag', 'umpan')) LIFE.people.later(1, () => G2().say('That was your last bait. The Marketplace has more', 3));
+      }
       LIFE.noise(0.2, 1400, 0.1);
       LIFE.k.ringAt(this.fx, this.fz, 0.2);
       this.kg = f ? LIFE.fish.weigh(id, this.shoal) : 0;
@@ -311,7 +315,7 @@
       this.float.visible = false;
       this.set('show');
       if (!f) {
-        G.pay(20);
+        G.pay(20, 0, 'Recycling');
         K.card(h('span.pic', { html: '<svg viewBox="0 0 40 40"><path d="M16 5h8v5c0 2 3 3 3 7v16a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3V17c0-4 3-5 3-7z" fill="#9fc4b8"/><path d="M15.500 3h9v4h-9z" fill="#5f6b3a"/></svg>' }), h('b', null, 'An old bottle'), h('small', null, 'The river thanks you. $0.20 for recycling'));
         this.shown = null;
         return;
@@ -325,7 +329,7 @@
       if (!f.v) line = 'Poisonous! You put it back in the river';
       else {
         const left = LIFE.bag.add('bag', id, n);
-        line = left == n ? 'Your bag is full, so you let it go' : n > 1 ? `Enough for ${n - left} meals` : 'In your bag. It keeps for a day, longer in the refrigerator';
+        line = left == n ? 'Your bag is full, so you let it go' : `${n - left > 1 ? `Enough for ${n - left} meals` : 'In your bag. Keeps for a day, longer in the refrigerator'}. Worth ${LIFE.k.money(LIFE.market.worth(id) * (n - left))}`;
       }
       G.ding(!was ? [523, 659, 784, 1046] : [660, 880], 0.07);
       this.model(id);

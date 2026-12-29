@@ -253,7 +253,7 @@
       const g = this.tc.getContext('2d'),
         C = LIFE.clock,
         s = LIFE.save.s,
-        ch = Math.floor((this.ch = (this.ch || 0) + 1) / 5) % 2,
+        ch = Math.floor((this.ch = (this.ch || 0) + 1) / 5) % 3,
         F = (n, w = 700) => `${w} ${n}px "Barlow Semi Condensed", sans-serif`;
       g.textBaseline = 'alphabetic';
       g.textAlign = 'left';
@@ -281,7 +281,40 @@
         });
         g.fillStyle = '#ffd55e';
         g.font = F(16, 600);
-        g.fillText('The river is calm. Wear your life jacket.', 14, 204);
+        const f = C.forecast(s.day + 1);
+        g.fillText(f.includes('storm') ? 'Thunderstorms. Stay off the river then.' : f.includes('rain') ? 'Take an umbrella, and your life jacket.' : 'The river is calm. Wear your life jacket.', 14, 204);
+      } else if (ch == 2) {
+        // what the river has today: the kinds that bite at this hour
+        const F2 = LIFE.fish.FISH,
+          part = s.h < 5 || s.h >= 20 ? 0 : s.h < 9 ? 1 : s.h < 17 ? 2 : 3,
+          l = Object.values(F2).filter((e) => e.v && !e.boat).sort((a, b) => b.odds[part] * b.v - a.odds[part] * a.v).slice(0, 3);
+        g.fillStyle = '#12403f';
+        g.fillRect(0, 0, 384, 216);
+        g.fillStyle = '#ffc72e';
+        g.font = F(26);
+        g.fillText('The river today', 14, 33);
+        l.forEach((e, i) => {
+          const y = 80 + i * 40;
+          g.fillStyle = e.c;
+          g.beginPath();
+          g.ellipse(40, y - 7, 22, 9, 0, 0, 7);
+          g.fill();
+          g.beginPath();
+          g.moveTo(20, y - 7);
+          g.lineTo(8, y - 16);
+          g.lineTo(8, y + 2);
+          g.fill();
+          g.fillStyle = '#fff';
+          g.font = F(20);
+          g.fillText(`${e.m}, ${e.n.toLowerCase()}`, 74, y);
+          g.textAlign = 'right';
+          g.fillStyle = '#ffd55e';
+          g.fillText(LIFE.k.money(LIFE.market.worth(e.id)), 370, y);
+          g.textAlign = 'left';
+        });
+        g.fillStyle = '#c6dbea';
+        g.font = F(16, 600);
+        g.fillText('Biting at this hour, and what the shop pays.', 14, 204);
       } else {
         const id = LIFE.market.deal(),
           I = LIFE.bag.ITEMS[id];
@@ -338,7 +371,8 @@
           if (how != 'nap') this.light('bedroom', 1);
           C.pass(h);
           C.settle();
-          const n = LIFE.energy.add(how == 'nap' ? 30 + LIFE.decor.comfort * 2 : 100);
+          // a short night is not a full night: about seven hours are enough
+          const n = LIFE.energy.add(how == 'nap' ? 30 + LIFE.decor.comfort * 2 : Math.min(100, Math.max(12, Math.round(h * 15))));
           LIFE.player.rise();
           LIFE.camera.cut();
           LIFE.emit('slept', how);
@@ -348,6 +382,10 @@
             how == 'nap' ? `A good nap: +${n} energy` : `Day ${s.day}. ${C.text()}. ${C.name(f[1], 12)} this morning, ${C.name(f[2], 12).toLowerCase()} in the afternoon`,
             6,
           );
+          const sum = s.log.filter((e) => e.d == day && !e.s).reduce((k, e) => k + e.c, 0),
+            grown = s.log.find((e) => e.d == s.day && e.w == 'Profit share on savings');
+          if (how != 'nap' && s.day > day && sum)
+            LIFE.phone.note(null, `Yesterday: ${sum > 0 ? `${LIFE.k.money(sum)} more than you spent` : `${LIFE.k.money(-sum)} more spent than earned`}${grown ? `. Your savings grew by ${LIFE.k.money(grown.c)}` : ''}`);
           if (s.day > day && LIFE.bag.off) LIFE.people.later(6, () => G.say(`${LIFE.bag.off} fresh ${LIFE.bag.off == 1 ? 'thing' : 'things'} went off in the night. Use the refrigerator`, 5));
         }),
       );
@@ -364,6 +402,7 @@
           LIFE.interact.offer({ first: 1, label: () => `Eat it now: ${LIFE.bag.ITEMS[f.id].dish ? LIFE.bag.ITEMS[f.id].m : LIFE.bag.ITEMS[f.id].n.toLowerCase()}`.replace('Eat', LIFE.bag.wet(f.id) ? 'Drink' : 'Eat'), use: () => ((this.fresh = null), LIFE.bag.eat('bag', q)) });
       } else if (LIFE.player.st == 'sit' && LIFE.player.seat == 'sofa')
         LIFE.interact.offer({ first: 1, label: () => (this.tv ? 'Switch off the television' : 'Switch on the television'), use: () => this.watch() });
+      if (this.tv && LIFE.trade.dark) this.watch(false);
       if (this.fl && (this.sz = (this.sz || 0) - dt) < 0) {
         this.sz = 0.16;
         LIFE.noise(0.2, 3200, 0.018);
@@ -395,6 +434,10 @@
         s.scale.setScalar(0.16 + u * 0.4);
         s.material.opacity = this.hot * 0.5 * Math.sin(u * Math.PI);
       });
+    },
+    // taken away from the stove, to the boat or a menu: nothing is left burning
+    mode(m) {
+      if (m != 'foot') this.fl = this.coals = 0;
     },
     reset() {
       this.fl = this.coals = 0;

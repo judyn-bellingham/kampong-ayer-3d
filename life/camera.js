@@ -76,10 +76,10 @@
         P = LIFE.player,
         g = LIFE.ground,
         tall = narrow(),
-        touch = (matchMedia('(pointer:coarse)').matches ? 2 : 1) * [0.55, 1, 1.7][LIFE.save.s.set.mouse],
+        touch = ((this.coarse ??= matchMedia('(pointer:coarse)')).matches ? 2 : 1) * [0.55, 1, 1.7][LIFE.save.s.set.mouse],
         paused = G.paused;
       this.yaw -= I.lx * 0.0026 * touch;
-      this.pitch = Math.max(-0.62, Math.min(1.15, this.pitch + I.ly * 0.0022 * touch));
+      this.pitch = Math.max(-0.62, Math.min(1.15, this.pitch + I.ly * 0.0022 * touch * (LIFE.save.s.set.flip ? -1 : 1)));
       I.lx = I.ly = 0;
       // nobody is moving the camera: it drifts round behind the player
       const v = P.speed;
@@ -125,9 +125,13 @@
       cam.fov += ((tall ? 68 : 58) + (v > 3.6 ? 3 : 0) - cam.fov) * Math.min(1, dt * 5);
       V.x = P.x;
       V.z = P.z;
-      P.p.root.traverse((o) => {
-        if (o.isMesh) o.layers.mask = this.d < 0.62 && this.bl <= 0 ? 0 : 1;
-      });
+      // very close, the figure is not drawn. Only when that changes, not in every frame
+      const near = this.d < 0.62 && this.bl <= 0 ? 0 : 1;
+      if (this.near !== near || this.of !== P.p) {
+        this.near = near;
+        this.of = P.p;
+        P.p.root.traverse((o) => o.isMesh && (o.layers.mask = near));
+      }
     },
   });
 }

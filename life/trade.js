@@ -114,7 +114,11 @@
       if (!s.due || SV.cash + s.sav < s.due) return false;
       const w = Math.min(SV.cash, s.due),
         c = s.due;
-      s.sav -= c - w;
+      if (c > w) {
+        s.sav -= c - w;
+        s.log.push({ c: w - c, w: 'Electricity and water, from savings', d: s.day, h: s.h ?? 0, s: 1 });
+        if (s.log.length > 40) s.log.shift();
+      }
       s.due = 0;
       if (w) LIFE.bank.pay(w, 'Electricity and water');
       if (quiet) LIFE.people.later(4, () => LIFE.people.msg('bank', `Electricity and water for the week: ${LIFE.k.money(c)}, paid. Thank you.`));

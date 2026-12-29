@@ -2,7 +2,14 @@
   "name": "Kampong Ayer in 3D",
   "short_name": "Kampong Ayer",
   "description": "An interactive 3D Kampong Ayer and a comic water taxi game",
+  "id": "kampong-ayer-3d",
   "start_url": "./",
+  "lang": "en",
+  "categories": ["games", "travel"],
+  "shortcuts": [
+    { "name": "Village life", "url": "./?go=life" },
+    { "name": "Race", "url": "./?go=race" }
+  ],
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],

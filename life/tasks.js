@@ -62,12 +62,17 @@
     open() {
       const s = LIFE.save.s,
         l = [];
-      for (const id in s.tasks) if (!s.tasks[id].done) l.push({ id, ...LIST[id], p: this.prog(id) });
+      for (const id in s.tasks) if (!s.tasks[id].done) l.push({ id, ...LIST[id], p: this.prog(id), at: id == 'town' ? LIFE.places.door('yayasan') : null });
       if (s.daily && !s.daily.done) {
         const D = DAILY[s.daily.k];
-        l.unshift({ id: 'daily', n: D.n, d: D.d(s.daily.x), p: s.daily.p, of: D.of, pay: D.pay, today: 1, m: D.m, x: s.daily.x });
+        l.unshift({ id: 'daily', n: D.n, d: D.d(s.daily.x), p: s.daily.p, of: D.of, pay: D.pay, today: 1, m: D.m, at: D.x ? this.jetty(s.daily.x) : null });
       }
       return [...LIFE.missions.open(), ...l];
+    },
+    // where to go for a visit: the end of a jetty
+    jetty(n) {
+      const s = LIFE.k.G.stops.find((q) => q.n == n);
+      return s && LIFE.docking.spot(s) ? { x: s.foot[0], z: s.foot[2], n } : null;
     },
     done() {
       const s = LIFE.save.s;

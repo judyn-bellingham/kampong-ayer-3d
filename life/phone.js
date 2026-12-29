@@ -23,6 +23,11 @@
       this.at = [];
       this.up();
     },
+    // put things into the shop's basket and open it
+    basket(l) {
+      LIFE.phone[':market'].put(l);
+      this.open('market');
+    },
     // straight into an app
     open(id, arg) {
       if (!this.can && LIFE.ui.open != 'finder') return;
@@ -81,13 +86,19 @@
           foot = kids.filter((e) => e.classList?.contains('afoot0'));
         v.replaceChildren(h('header', null, h('h2', null, A.title?.(t[1]) || A.n)), h('div.abody', null, kids.filter((e) => !foot.includes(e))), ...foot);
         A.shown?.(t[1], same);
+        const b = v.querySelector('.abody');
+        if (!b.querySelector('button:not(:disabled),a[href],input')) {
+          b.tabIndex = 0;
+          b.setAttribute('role', 'region');
+          b.setAttribute('aria-label', A.title?.(t[1]) || A.n);
+        }
       } else v.replaceChildren(...this.front());
       if (top) v.querySelector('.abody').scrollTop = top;
       if (same && !A?.end) {
         if (key) v.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
       } else if (A?.end) v.querySelector('.abody').scrollTop = 1e6;
       if (A?.end && !v.contains(document.activeElement) && !matchMedia('(pointer:coarse)').matches) v.querySelector('.write input')?.focus({ preventScroll: true });
-      if (!v.contains(document.activeElement)) (v.querySelector('.abody button:not(:disabled), .afoot0 button:not(:disabled), .icons button') || $('phback')).focus({ preventScroll: true });
+      if (!v.contains(document.activeElement)) (v.querySelector('.abody button:not(:disabled), .abody[tabindex], .afoot0 button:not(:disabled), .icons button') || $('phback')).focus({ preventScroll: true });
       this.t = 9;
       this.tick(0);
     },
@@ -107,7 +118,7 @@
           null,
           this.apps.map((a) => {
             const n = a.badge?.() || 0;
-            return h('button', { 'data-key': a.id, 'aria-label': n ? `${a.n}, ${n} new` : a.n, onclick: () => (a.tap ? a.tap() : this.go(a.id)) }, h('span', { style: `--c:${a.c}`, html: a.i + (n ? `<em>${n}</em>` : '') }), a.n);
+            return h('button', { 'data-key': a.id, 'aria-label': n ? `${a.n}, ${n} new` : null, onclick: () => (a.tap ? a.tap() : this.go(a.id)) }, h('span', { style: `--c:${a.c}`, html: a.i + (n ? `<em>${n}</em>` : '') }), a.n);
           }),
         ),
       ].filter(Boolean);
@@ -145,6 +156,7 @@
     },
     ready() {
       const { $ } = LIFE.k;
+      document.body.classList.toggle('bigger', LIFE.k.stored('ka-big') == '1');
       $('phback').onclick = () => this.back();
       $('phhome').onclick = () => this.home();
       $('phoff').onclick = () => LIFE.ui.close();
@@ -167,6 +179,12 @@
       s.setProperty('--vh', h + 'px');
       const b = document.querySelector('#phv .abody');
       if (k && b && this.app0?.end) b.scrollTop = 1e6;
+    },
+    // in a race, a shift or on the tour it stays in the pocket, and so does its button
+    hud() {
+      const { G, $ } = LIFE.k,
+        off = !!(G.race || G.tour || G.timed);
+      if ($('phb').hidden !== off) $('phb').hidden = off;
     },
     step(dt) {
       if (this.left > 0 && (this.left -= dt) <= 0) LIFE.k.$('toast').hidden = true;

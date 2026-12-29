@@ -11,6 +11,15 @@
     get goods() {
       return Object.values(LIFE.bag.ITEMS).filter((q) => q.c);
     },
+    // things that one buys only once: in the house, in the bag, or on the way already?
+    owned(id) {
+      const s = LIFE.save.s,
+        it = LIFE.bag.ITEMS[id],
+        way = [s.parcel, ...s.orders.map((o) => o.l)].some((l) => l.some((q) => q.id == id));
+      if (it.w) return !!s.own[it.w] || way || LIFE.bag.count('bag', id) > 0;
+      if (it.set) return !!s.catset[id] || way || LIFE.bag.count('bag', id) > 0;
+      return id == 'payung' && (way || LIFE.bag.have(id) > 0);
+    },
     // one thing is cheaper each day
     deal(day = LIFE.save.s.day) {
       const l = this.goods.filter((q) => !['wear', 'furn'].includes(q.k) || day % 3 == 0);
@@ -69,6 +78,11 @@
       if (it.fish || q.id == 'udang' || q.id == 'ketam' || q.id == 'masin') LIFE.emit('soldfish', 1);
     },
 
+    sellAll(q) {
+      // each one lowers the price a little, as if they were sold one after the other
+      for (let i = q.n; i > 0; i--) this.sell(q);
+    },
+
     build() {
       const { T, kit, box } = LIFE.k,
         H = LIFE.house,
@@ -92,13 +106,16 @@
       LIFE.interact.thing({ x: this.p[0], y: H.LD.y, z: this.p[1], r: 1.7, any: 1, label: () => (LIFE.save.s.parcel.length ? 'Pick up your parcel' : null), use: () => LIFE.player.do('lift', 0.9, () => this.pick()) });
       LIFE.on('time', (now) => this.arrive(now));
     },
+    // something is put into the box on the landing
+    leave(id, n) {
+      const l = LIFE.save.s.parcel,
+        o = l.find((e) => e.id == id);
+      o ? (o.n = Math.min(99, o.n + n)) : l.push({ id, n });
+    },
     arrive(now) {
       const s = LIFE.save.s;
       while (s.orders.length && s.orders[0].at <= now) {
-        for (const q of s.orders.shift().l) {
-          const o = s.parcel.find((e) => e.id == q.id);
-          o ? (o.n += q.n) : s.parcel.push({ ...q });
-        }
+        for (const q of s.orders.shift().l) this.leave(q.id, q.n);
         LIFE.people.msg('kedai', 'Your order is on your landing. Terima kasih!');
         LIFE.save.soon();
       }

@@ -135,10 +135,11 @@
       LIFE.phone.note(null, `New recipe: ${n.map((id) => LIFE.bag.ITEMS[id].m).join(', ')}`);
     },
     // '@fish' is any fish; the cheapest goes into the pan
-    find(id) {
-      if (id != '@fish') return LIFE.bag.have(id) ? id : null;
+    // here: only what is within reach now
+    find(id, here) {
+      if (id != '@fish') return LIFE.bag.have(id, here) ? id : null;
       let best = null;
-      for (const w of ['bag', 'fridge', 'shelf']) for (const q of LIFE.bag.list(w)) if (LIFE.bag.ITEMS[q.id].fish && (!best || LIFE.bag.ITEMS[q.id].v < LIFE.bag.ITEMS[best].v)) best = q.id;
+      for (const w of here && !LIFE.bag.home ? ['bag'] : ['bag', 'fridge', 'shelf']) for (const q of LIFE.bag.list(w)) if (LIFE.bag.ITEMS[q.id].fish && (!best || LIFE.bag.ITEMS[q.id].v < LIFE.bag.ITEMS[best].v)) best = q.id;
       return best;
     },
     name: (id) => (id == '@fish' ? 'Any fish' : LIFE.bag.ITEMS[id].n.replace(/,.*/, '')),
@@ -148,7 +149,7 @@
       return Object.keys(n).every((id) => (id == '@fish' ? this.find(id) : LIFE.bag.have(id) >= n[id]));
     },
     spend(l) {
-      for (const id of l) LIFE.bag.use(this.find(id) || id);
+      for (const id of l) LIFE.bag.use(this.find(id, 1) || id);
     },
   });
 }

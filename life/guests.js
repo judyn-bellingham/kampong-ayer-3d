@@ -29,7 +29,7 @@
     // is this person at my house, or on the way there and back?
     away(id) {
       const g = this.g;
-      return !!g && g.w == id && (g.k == 1 || LIFE.clock.now > g.at - 0.4);
+      return !!g && g.w == id && (g.k > 0 || LIFE.clock.now > g.at - 0.4);
     },
     dishes: () => LIFE.bag.list('bag').filter((q) => LIFE.bag.ITEMS[q.id].hot || LIFE.bag.ITEMS[q.id].dish),
     ready() {
@@ -65,6 +65,7 @@
         LIFE.k.G.say(liked ? `“${I.m}! My favourite. Did somebody tell you?”` : e.st == 3 ? '“This is better than mine. Don’t repeat that.”' : e.st == 1 ? '“Interesting. Very… interesting.”' : '“Sedap! May I come again?”', 4.5);
         LIFE.emit('hosted', g.w);
         this.eat = { gone: 5 };
+        g.k = 2; // fed: after loading the game this one has gone home
         LIFE.save.soon();
       }, q.id);
     },

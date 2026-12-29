@@ -122,11 +122,11 @@
         const s = LIFE.save.s;
         if (this.good('nini') && d % 7 == 0) {
           const id = pick(['penyaram', 'selurut', 'soto']);
-          s.parcel.push({ id, n: 2 });
+          LIFE.market.leave(id, 2);
           LIFE.people.later(12, () => LIFE.people.msg('nini', 'I cooked too much again. Somebody will leave it on your landing.'));
         }
         if (this.good('amin')) {
-          s.parcel.push({ id: 'umpan', n: 2 });
+          LIFE.market.leave('umpan', 2);
           if (!s.did.amin) LIFE.people.later(10, () => LIFE.k.G.say('Amin left some bait on your landing', 4));
           s.did.amin = 1;
         }
@@ -160,7 +160,7 @@
       const l = SAY[id].filter((e) => typeof e == 'string' || e[1]()),
         n = l.filter((e) => (e[0].length > 1 ? e[0] : e) !== this.last);
       let e = pick(n);
-      const w = l.filter((q) => typeof q != 'string');
+      const w = n.filter((q) => typeof q != 'string');
       if (w.length && LIFE.rnd() < 0.45) e = pick(w);
       return (this.last = typeof e == 'string' ? e : e[0]);
     },
@@ -199,7 +199,7 @@
               this.reply(`${pick(['With two biscuits. One for now, one for later.', 'Your grandfather took three spoons of sugar. Three!', 'Careful, it’s hot. So. Tell me everything.'])}${n ? ` (+${n} energy)` : ''}`);
             },
           ]);
-        o.push(['May I use the loom?', () => (this.hearts('nini') < 2 ? this.reply('That thread is real gold, sayang. Visit me a little more often, then I’ll show you. (2 hearts)') : W.left('loom') < 1 ? this.reply('You wove a piece today already. Good cloth needs a night’s sleep.') : LIFE.bag.have('benang') < 2 ? this.reply('Bring two spools of gold thread. Haji Salleh has them. I’ll show you the pattern.') : (LIFE.ui.close(), W.weave()))]);
+        o.push(['May I use the loom?', () => (this.hearts('nini') < 2 ? this.reply('That thread is real gold, sayang. Visit me a little more often, then I’ll show you. (2 hearts)') : W.left('loom') < 1 ? this.reply('You wove a piece today already. Good cloth needs a night’s sleep.') : LIFE.bag.count('bag', 'benang') < 2 ? this.reply('Bring two spools of gold thread. Haji Salleh has them. I’ll show you the pattern.') : (LIFE.ui.close(), W.weave()))]);
       }
       if (id == 'kedai') {
         o.push(['What do you have today?', () => LIFE.panel.turn('counter')]);
@@ -217,7 +217,7 @@
             'Buy my catch',
             () => {
               const n = l.reduce((k, e) => k + e.n, 0);
-              for (const e of [...l]) B.take('bag', e, e.n);
+              for (const e of [...l]) (LIFE.trade.sold(e.id, e.n), B.take('bag', e, e.n));
               LIFE.bank.get(Math.round((c * 1.15) / 5) * 5, 'Pak Daud, for fish');
               LIFE.emit('soldfish', n);
               this.reply(`${n} of them! I take the lot. Fresh fish doesn’t wait.`);
@@ -234,6 +234,7 @@
               const e = l.sort((a, b) => LIFE.market.worth(b.id, b.s) - LIFE.market.worth(a.id, a.s))[0],
                 c = Math.round((LIFE.market.worth(e.id, e.s) * 1.3) / 5) * 5;
               B.take('bag', e, 1);
+              LIFE.trade.sold(e.id);
               LIFE.bank.get(c, `Mak Limah, for ${B.ITEMS[e.id].m}`);
               LIFE.emit('soldfood', 1);
               this.reply(e.s == 3 ? 'Hm. Hm! Who taught you this? Don’t say Nini Siti. All right, I’ll buy it.' : 'Not bad. A little more salt. A little more everything. But I’ll buy it.');
@@ -247,7 +248,7 @@
       if (id == 'kopi' && LIFE.docking.tied) {
         const near = LIFE.docking.nearest(),
           c = this.good('kopi') ? 0 : 100;
-        if (near && LIFE.docking.tied.s !== near) o.push(['Can you fetch my boat?', () => (SV.cash >= c ? (c && LIFE.bank.pay(c, 'Abang Kopi, for bringing the boat'), LIFE.docking.fetch(near), this.reply('Give me the key. Is there a key? Never mind.')) : this.reply('With what money, my friend?')), c ? money(c) : 'Free']);
+        if (near && !LIFE.docking.due && LIFE.docking.tied.s !== near) o.push(['Can you fetch my boat?', () => (SV.cash >= c ? (c && LIFE.bank.pay(c, 'Abang Kopi, for bringing the boat'), LIFE.docking.fetch(near, c), this.reply('Give me the key. Is there a key? Never mind.')) : this.reply('With what money, my friend?')), c ? money(c) : 'Free']);
       }
       if (id == 'rina' && s.quiz != s.day) o.push(['Ask me something about the village', () => this.quiz()]);
       if (id == 'amin') o.push(['Race you to the yellow flag and back!', () => (LIFE.ui.close(), LIFE.missions.dash())]);
@@ -264,7 +265,8 @@
       ]);
       return o;
     },
-    gift: (id) => ['food', 'cook', 'gear', 'cat'].includes(LIFE.bag.ITEMS[id].k) || id == 'basi',
+    // a fishing rod is not something to give away by a slip of the finger
+    gift: (id) => (['food', 'cook', 'gear', 'cat'].includes(LIFE.bag.ITEMS[id].k) && !['joran', 'joran2'].includes(id)) || id == 'basi',
     give(id, e) {
       const q = this.pal(id),
         it = LIFE.bag.ITEMS[e.id],
@@ -273,6 +275,7 @@
       LIFE.bag.take('bag', e, 1);
       q.g = LIFE.save.s.day;
       this.like(id, n);
+      if (liked && !(LIFE.save.s.likes[id] ??= []).includes(e.id)) LIFE.save.s.likes[id].push(e.id);
       LIFE.emit('gave', id);
       LIFE.noise(0.08, 900, 0.05);
       LIFE.panel.turn('talk', id);
@@ -333,7 +336,7 @@
         v.guest = LIFE.guests.away(v.id);
         if (v.guest) {
           v.on = false;
-          r.visible = on && LIFE.guests.g.k == 1 && Math.hypot(p.x - LIFE.house.SITE.x, p.z - LIFE.house.SITE.z) < 60;
+          r.visible = on && LIFE.guests.g.k > 0 && Math.hypot(p.x - LIFE.house.SITE.x, p.z - LIFE.house.SITE.z) < 60;
           if (r.visible) LIFE.guests.pose(v, dt, t);
           continue;
         }

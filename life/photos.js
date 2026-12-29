@@ -15,6 +15,7 @@
 
   LIFE.add('photos', {
     PAY: 150,
+    MOST,
     pay: () => LIFE.photos.PAY + (LIFE.villagers.good('galeri') ? 50 : 0),
     on: null, // while looking through the camera: { yaw, pitch, fov, self }
     all: [], // [{ id, g, d, h, n, u, b }] newest first
@@ -96,18 +97,16 @@
       if (!this.on) return;
       if (LIFE.mode == 'foot') LIFE.camera.aim(this.on.yaw);
       this.on = null;
+      LIFE.camera.of = null; // the figure is shown again by the camera
       LIFE.player.hide(false);
       LIFE.camera.cut();
       if (back) LIFE.phone.open('photos');
     },
     turn() {
+      if (LIFE.mode == 'boat') return LIFE.k.G.say('Step ashore for a picture of yourself', 2);
       this.on.self = this.on.self ? 0 : 1;
       this.on.pitch = 0.02;
       this.on.fov = 55;
-      if (LIFE.mode == 'boat') {
-        this.on.self = 0;
-        LIFE.k.G.say('Step ashore for a picture of yourself', 2);
-      }
     },
     zoom(k) {
       if (this.on) this.on.fov = Math.max(12, Math.min(this.on.self ? 60 : 70, this.on.fov * k));
@@ -120,7 +119,7 @@
         P = LIFE.player,
         k = o.fov / 55;
       o.yaw -= I.lx * 0.0026 * k;
-      o.pitch = Math.max(-1.1, Math.min(1.1, o.pitch + I.ly * 0.0024 * k));
+      o.pitch = Math.max(-1.1, Math.min(1.1, o.pitch + I.ly * 0.0024 * k * (LIFE.save.s.set.flip ? -1 : 1)));
       I.lx = I.ly = 0;
       let x, y, z;
       const boat = LIFE.mode == 'boat';
@@ -161,13 +160,21 @@
       if ((this.t += dt) > 0.3) {
         this.t = 0;
         const s = this.subject();
-        LIFE.k.txt('fcap', s ? (LIFE.save.s.sent[s.n] ? s.n : `${s.n} ·  Cik Lina wants this one`) : this.on.self ? 'Smile!' : '');
+        LIFE.k.txt('fcap', (this.on.fov < 50 ? `${(55 / this.on.fov).toFixed(1)} ×  ` : '') + (s ? (LIFE.save.s.sent[s.n] ? s.n : `${s.n} ·  Cik Lina wants this one`) : this.on.self ? 'Smile!' : ''));
       }
     },
     // take it
     async snap() {
       if (!this.on || this.busy) return;
       this.busy = 1;
+      try {
+        await this.shoot();
+      } catch (e) {
+        LIFE.k.G.say('That picture did not work. Try again', 3);
+      }
+      this.busy = 0;
+    },
+    async shoot() {
       const { grab, $ } = LIFE.k,
         s = LIFE.save.s,
         sub = this.subject(),
@@ -182,18 +189,24 @@
       void $('fflash').offsetWidth;
       $('fflash').classList.add('go');
       const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
+      if (!b) throw new Error('no picture');
       const p = { g: s.id, d: s.day, h: s.h ?? 0, n, sub: sub?.n || '', b };
       if (db)
         try {
           p.id = await done(store('readwrite').add({ ...p }));
-          const old = this.all.slice(MOST - 1);
-          for (const q of old) if (q.id) store('readwrite').delete(q.id);
         } catch (e) {}
-      for (const q of this.all.slice(MOST - 1)) URL.revokeObjectURL(q.u);
-      this.all = [{ ...p, u: URL.createObjectURL(b) }, ...this.all.slice(0, MOST - 1)];
+      // the oldest goes, but not one that hangs in a frame or that the gallery still wants
+      const keep = (q) => s.furn.some((d) => d.p && d.p === q.id) || (q.sub && !s.sent[q.sub]);
+      while (this.all.length >= MOST) {
+        const l = [...this.all].reverse(),
+          q = l.find((e) => !keep(e)) || l[0];
+        this.all = this.all.filter((e) => e !== q);
+        URL.revokeObjectURL(q.u);
+        if (db && q.id) store('readwrite').delete(q.id);
+      }
+      this.all = [{ ...p, u: URL.createObjectURL(b) }, ...this.all];
       $('flast').src = this.all[0].u;
       $('flast').hidden = false;
-      this.busy = 0;
       LIFE.emit('photo', p.sub);
     },
     async remove(p) {
@@ -203,6 +216,13 @@
         try {
           await done(store('readwrite').delete(p.id));
         } catch (e) {}
+    },
+    // a saved game was deleted: its pictures go too
+    async forget(g) {
+      if (!db || !g) return;
+      try {
+        for (const p of await done(store('readonly').getAll())) if (p.g === g) store('readwrite').delete(p.id);
+      } catch (e) {}
     },
     // send a picture of a sight to Cik Lina, once for each sight
     send(p, here) {

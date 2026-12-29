@@ -47,7 +47,7 @@
       cv.addEventListener(
         'wheel',
         (e) => {
-          if (LIFE.out && !LIFE.k.G.paused) LIFE.camera.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.003));
+          if ((LIFE.out || LIFE.photos.on) && !LIFE.k.G.paused) LIFE.camera.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.003));
         },
         { passive: true },
       );
@@ -150,6 +150,8 @@
       // while something is being written, the keys are letters: they neither walk nor steer, pause or mute
       if (t?.closest?.('input,textarea')) return LIFE.ui.key(e, down) || LIFE.ui.open != null;
       if (LIFE.ui.key(e, down)) return true;
+      // with Ctrl, Alt or Cmd it is a shortcut of the browser, not a step to the side
+      if (down && (e.ctrlKey || e.metaKey || e.altKey)) return LIFE.out;
       if (e.code == 'KeyE') {
         if (down && !e.repeat) LIFE.interact.use();
         return true;
@@ -168,6 +170,20 @@
         }
         e.preventDefault();
         if (down && !e.repeat) LIFE.player.jump();
+        return true;
+      }
+      // the way home, or no pin any more
+      if (e.code == 'KeyH') {
+        if (down && !e.repeat) {
+          const H = LIFE.house.at(LIFE.house.CX, 22.3),
+            R = LIFE.route;
+          R.pin?.n == 'Home' ? R.clear() : R.set({ x: H[0], z: H[1], n: 'Home', foot: 1 });
+          LIFE.k.G.say(R.pin ? 'The way home is on your small map' : 'Pin removed', 2);
+        }
+        return true;
+      }
+      if (['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) {
+        if (down) LIFE.camera.zoom(/Equal|Add/.test(e.code) ? 0.88 : 1.14);
         return true;
       }
       if (e.code == 'KeyC') {
@@ -208,11 +224,11 @@
       const K = this.keys;
       let x = (K.right ? 1 : 0) - (K.left ? 1 : 0),
         y = (K.up ? 1 : 0) - (K.down ? 1 : 0),
-        run = !!K.run;
+        run = !!K.run !== !!LIFE.save.s.set.jog; // “always run”: the key slows down instead
       const s = Math.hypot(...this.stick);
       if (s > 0.12) {
         [x, y] = this.stick;
-        run ||= s > 0.93;
+        run = LIFE.save.s.set.jog ? s > 0.45 : run || s > 0.93;
       }
       if (p) {
         if (p.x || p.y) [x, y] = [p.x, p.y];

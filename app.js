@@ -20,10 +20,14 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
         return null;
       }
     },
+    // true when the browser kept it
     store = (k, v) => {
       try {
         localStorage.setItem(k, v);
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        return false;
+      }
     };
   // a file that never arrived should say so, instead of blaming the graphics card or loading for ever
   if (!T || typeof MAP == 'undefined') {
@@ -11527,6 +11531,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       s = `${H % 12 || 12}:${String(m).padStart(2, '0')} ${H < 12 ? 'am' : 'pm'}`;
     $('tval').textContent = s;
     $('time').setAttribute('aria-valuetext', s);
+    $('time').setAttribute('aria-valuetext', s);
     $('clock').textContent =
       (h < 5.5 || h >= 19 ? 'Night' : h < 8 ? 'Morning' : h < 11.5 ? 'Late morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : 'Sunset') +
       ' on the Brunei River';
@@ -11672,8 +11677,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     if (k) {
       pan(...k);
       e.preventDefault();
-    } else if (e.key == 'q') V.a -= 0.15;
-    else if (e.key == 'e') V.a += 0.15;
+    } else if (e.key.toLowerCase() == 'q') V.a -= 0.15;
+    else if (e.key.toLowerCase() == 'e') V.a += 0.15;
     else if (e.key == '+' || e.key == '=') V.d *= 0.85;
     else if (e.key == '-') V.d *= 1.18;
     else return;
@@ -12501,11 +12506,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   gl.domElement.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     G.pause(true);
+    save();
   });
   gl.domElement.addEventListener('webglcontextrestored', () => location.reload());
 
   // ---------- your money, your boat and your records, kept in this browser between visits
-  const money = (c) => (c < 0 ? '−$' : '$') + (Math.abs(c) / 100).toFixed(2),
+  const money = (c) => (c < 0 ? '−$' : '$') + (Math.abs(c) / 100).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     clamp01 = (v) => Math.max(0, Math.min(1, v)),
     RATE = 300,
     MINFARE = 150, // cents: $3 a kilometre, never less than $1.50
@@ -12589,6 +12595,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       hull: 100,
       knots: 1,
       best: {},
+      sp: {}, // the time at each gate in the best run of every race
       wins: {},
       name: '',
       car: 0,
@@ -12604,7 +12611,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     try {
       const s = JSON.parse(stored(skey(i)) || 'null');
       if (s && typeof s == 'object') {
-        if (s.cash >= 0 && s.cash < 1e8) d.cash = Math.round(s.cash);
+        if (s.cash >= 0) d.cash = Math.round(Math.min(s.cash, 1e9));
         for (const k in d.fit) {
           const v = s.fit?.[k] | 0;
           if (PARTS[k][v] && (v == 0 || s.own?.[k + v])) d.fit[k] = v;
@@ -12613,8 +12620,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         for (const p of PARTS.extra) if (s.ex?.[p.id] != null && s.own?.['x' + p.id]) d.ex[p.id] = s.ex[p.id] ? 1 : 0;
         d.help = s.help ? 1 : 0;
         if (s.hull > 0 && s.hull <= 100) d.hull = +s.hull;
-        if (s.knots) Object.assign(d.best, s.best); // times from before boats had real speeds can not be beaten
-        Object.assign(d.wins, s.wins);
+        for (const k in s.best || {}) if (s.knots && s.best[k] > 0) d.best[k] = +s.best[k]; // times from before boats had real speeds can not be beaten
+        for (const k in s.sp || {}) if (d.best[k] && Array.isArray(s.sp[k]) && s.sp[k].every((v) => v > 0)) d.sp[k] = s.sp[k].slice(0, 40).map(Number);
+        for (const k in s.wins || {}) if ([1, 2, 3, 4].includes(s.wins[k])) d.wins[k] = s.wins[k];
         // saves from before boats had names count as drivers who know what they are doing
         if (typeof s.name == 'string') d.name = s.name.slice(0, 16);
         d.car = Math.max(0, s.car | 0);
@@ -12637,7 +12645,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     if (!SV.has && !G.on) return;
     SV.has = 1;
     SV.at = Date.now();
-    store(skey(slot), JSON.stringify(SV));
+    if (store(skey(slot), JSON.stringify(SV)) || save.told) return;
+    save.told = 1;
+    if (G.on) G.say('This browser doesn’t keep saved games. Use Settings to save a copy as a file', 7);
   };
   // Top speed comes from horsepower and weight, as it does for real planing boats (Crouch's rule):
   // km/h = 200 x root(hp / kg) x how well the hull glides. The weight is boat, engine, and 210 kg of people and fuel.
@@ -14456,7 +14466,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         m.position.y = 0.08 + waveH(m.position.x, m.position.z) + Math.sin(t * 2 + m.rotation.y * 9) * 0.05;
         if (Math.hypot(m.position.x - G.x - hx * 2, m.position.z - G.z - hz * 2) < 4.2) {
           G.trash++;
-          G.pay(20);
+          G.pay(20, 0, 'Recycling');
           if (G.timed) G.time += 1;
           G.ding([900, 1200], 0.05);
           G.say(G.trash % 10 == 0 ? `${G.trash} pieces of rubbish out of the river!` : '+$0.20 for recycling', 1.4);
@@ -14730,8 +14740,21 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       store('ka-mute', v ? 1 : 0);
       if (v) G.hush();
     },
+    // 0 quiet, 1 normal, 2 loud
+    loud(v) {
+      if (v != null) store('ka-vol', v);
+      v = [0, 1, 2].includes(+(stored('ka-vol') ?? 1)) ? +(stored('ka-vol') ?? 1) : 1;
+      if (G.all) G.all.gain.value = [0.35, 1, 1.7][v];
+      return v;
+    },
+    // no shaking of the phone
+    still(v) {
+      G.shy = v;
+      store('ka-shy', v ? 1 : 0);
+    },
+    shy: stored('ka-shy') == '1',
     buzz(ms) {
-      if (!calm && !G.mute)
+      if (!calm && !G.mute && !G.shy)
         try {
           navigator.vibrate?.(ms);
         } catch (e) {}
@@ -14875,7 +14898,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       try {
         const c = (G.ac = new AudioContext()),
-          f = (G.flt = c.createBiquadFilter()),
+          all = (G.all = c.createGain());
+        all.connect(c.destination);
+        // everything that is connected to the loudspeaker goes through this one
+        Object.defineProperty(c, 'destination', { value: all });
+        G.loud(G.loud());
+        const f = (G.flt = c.createBiquadFilter()),
           g = (G.vol = c.createGain());
         f.type = 'lowpass';
         g.gain.value = 0;
@@ -15964,7 +15992,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         });
         if (Q?.best && G.pass) {
           G.pass.mood = Math.min(100, G.pass.mood + 8);
-          G.pay(50);
+          G.pay(50, 0, 'Tip for tidy parking');
           G.ding([700, 900, 1100], 0.07);
           G.say('Bisai! Perfect parking, tip $0.50', 2.2);
         }
@@ -16245,7 +16273,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       if (G.wk || G.tour) return;
       const s = Math.sign(G.W.ph) || 1;
       G.caps++;
-      G.pay(-100);
+      G.pay(-100, 0, 'Flipped the boat');
       G.hull = Math.max(8, G.hull - 14 * G.sp0.arm);
       G.showScars();
       if (G.pass) G.pass.mood -= 24;
@@ -16357,7 +16385,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                   () => {
                     G.paused = false;
                     cv.focus();
-                    G.pay(-1000);
+                    G.pay(-1000, 0, 'Tow and tape');
                     G.hull = SV.hull = 55;
                     G.showScars();
                     G.tape();
@@ -17027,7 +17055,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               c.car.push(q);
             }
             const f = G.pass.spilt ? 0 : 300 * lost.length;
-            G.pay(-f);
+            G.pay(-f, 0, 'Rescue by the police');
             G.resc++;
             G.talk(c.off, 'got', 1);
             G.say(`The police rescued ${lost.length > 1 ? 'your passengers' : 'your passenger'}.${f ? ` That’s ${money(f)}` : ''}`, 3.5);
@@ -17200,7 +17228,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.paused = true;
       G.hush();
       const done = (x, ms, en) => {
-        x = -G.pay(-x);
+        x = -G.pay(-x, 0, 'Police fine');
         if (x) {
           G.fines++;
           G.buzz([60, 60, 60]);
@@ -17292,6 +17320,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           const e = $(i);
           e.style.width = Math.max(0, v) + '%';
           e.style.background = v < 35 ? 'var(--bad)' : v < 65 ? '#ffc72e' : '#5fd0a0';
+          e.parentNode.setAttribute('aria-label', `${i == 'hH' ? 'Boat condition' : 'Passenger mood'}: ${Math.max(0, v)} percent`);
           e.parentNode.parentNode.style.opacity = on ? 1 : 0.45;
         };
       bar('hH', G.hull);
@@ -17413,7 +17442,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         q.arc(e[0] + 2.6, e[1] - 2.6, 2.6, 0.2, 4.5);
         q.stroke();
         for (const r of G.starts)
-          if (Math.abs((r.x - G.x) * z) < W / 2 - 12 && Math.abs((r.z - G.z) * z) < W / 2 - 12) {
+          if (Math.abs((r.x - me.x) * z) < W / 2 - 12 && Math.abs((r.z - me.z) * z) < W / 2 - 12) {
             dot(r.x, r.z, '#15161a', 6);
             dot(r.x, r.z, '#fff', 2);
           }
@@ -17458,7 +17487,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           ],
           ['Main menu', () => G.menu()],
         ],
-        best && G.score > 0 ? 'New best shift!' : `Best shift: ${money(G.best)}`,
+        best && G.score > 0 ? 'New best shift!' : `Best shift: ${money(G.best)}. You missed it by ${money(Math.max(0, G.best - G.score))}`,
         {
           rows: [
             ['Earned', money(G.score)],
@@ -17851,10 +17880,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       const c = G.fixCost(),
         h = G.hull;
       if (SV.cash >= c) {
-        G.pay(-c);
+        G.pay(-c, 0, 'Boat repair');
         G.hull = 100;
       } else {
-        G.pay(-SV.cash);
+        G.pay(-SV.cash, 0, 'Boat repair');
         G.hull = Math.max(h, 60);
       }
       SV.hull = G.hull;
@@ -17875,7 +17904,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       const p = PARTS[k][i];
       if (!G.own(k, i)) {
         if (SV.cash < p.c) return;
-        G.pay(-p.c, 1);
+        G.pay(-p.c, 1, `Workshop: ${p.n}`);
         SV.own[k == 'extra' ? 'x' + p.id : k + i] = 1;
         if (k == 'extra') SV.ex[p.id] = 1;
         else SV.fit[k] = i;
@@ -17900,6 +17929,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           e.onclick = f;
           return e;
         };
+      const inTabs = $('tabs').contains(document.activeElement);
       $('cash').textContent = money(SV.cash);
       $('tabs').replaceChildren(
         ...[['fix', 'Repair'], ...TABS].map(([k, n]) => {
@@ -17915,6 +17945,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           return b;
         }),
       );
+      const now = $('tabs').querySelector('[aria-pressed=true]');
+      if (inTabs) now?.focus({ preventScroll: true });
+      now?.scrollIntoView({ block: 'nearest', inline: 'center' });
       const L = $('parts'),
         D = $('buyb'),
         k = S.tab;
@@ -18035,9 +18068,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
     },
     // money in and out; you can never owe more than you have. big: a purchase, not part of the day's takings
-    pay(c, big) {
+    // why: how the bank's list names it
+    pay(c, big, why) {
       c = Math.max(-SV.cash, Math.round(c));
       SV.cash += c;
+      if (why) LIFE.bank.why = why;
       LIFE.bank.note(c, big);
       if (!big) G.score += c;
       if (c && G.on) {
@@ -18489,7 +18524,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         );
       SV.car += n;
       REV.ride(p);
-      G.pay(base - cut + tip);
+      G.pay(base - cut + tip, 0, 'Taxi fare');
       G.done += n;
       LIFE.emit('carried', n);
       G.ding(cut ? [300, 240] : [620, 780, 1040]);
@@ -20134,7 +20169,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           G.pass.mood = Math.min(100, G.pass.mood + 15);
           G.say('Nini passed your passengers some kuih. Mood up!', 3);
         } else {
-          G.pay(100);
+          G.pay(100, 0, 'Nini, for petrol');
           G.say('Nini gave you kuih, and a dollar for petrol', 3);
         }
       } else {
@@ -20377,6 +20412,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           'Not now',
           () => {
             if (c) {
+              if (!G.pass && !G.stops.some((s) => s.crew)) G.offer();
               G.paused = false;
               G.ac?.resume();
               cv.focus();
@@ -20624,8 +20660,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       const g = G.goal[0],
         q = Math.hypot(g.x - G.x, g.z - G.z);
       if (!R.done && (q < g.R || (b >= K.g[R.g] && b < K.g[R.g] + 8 && R.off < g.R))) {
+        const was = SV.sp[R.r.id]?.[R.g];
+        (R.sp ??= []).push(+R.t.toFixed(1));
         R.g++;
         if (R.g >= K.g.length) return G.raceEnd();
+        if (was) G.say(R.t <= was ? `${(was - R.t).toFixed(1)} s faster than your best` : `${(R.t - was).toFixed(1)} s behind your best`, 1.8);
         G.goal = [G.gateAt(R.g)];
         G.drawGates();
         G.ding([700, 930], 0.06);
@@ -20739,12 +20778,16 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.paused = true;
       G.hush();
       const pz = late ? 0 : r.prize[k - 1] || 0,
-        best = !late && (!SV.best[r.id] || t < SV.best[r.id]);
+        old = SV.best[r.id],
+        best = !late && (!old || t < old);
       if (!late) {
-        if (best) SV.best[r.id] = +t.toFixed(1);
+        if (best) {
+          SV.best[r.id] = +t.toFixed(1);
+          SV.sp[r.id] = [...(R.sp || []), +t.toFixed(1)].slice(0, R.K.g.length);
+        }
         if (!SV.wins[r.id] || k < SV.wins[r.id]) SV.wins[r.id] = k;
       }
-      G.pay(pz);
+      G.pay(pz, 0, `Race prize: ${r.n}`);
       SV.hull = G.hull;
       save();
       G.ding(k == 1 ? [520, 660, 780, 1040, 1300] : [520, 440], 0.1);
@@ -20780,7 +20823,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           ],
           ['Main menu', () => G.menu()],
         ],
-        best ? 'New best time!' : SV.best[r.id] ? `Best time: ${G.clk(SV.best[r.id])}` : '',
+        best ? (old ? `New best time, by ${(old - t).toFixed(1)} s!` : 'New best time!') : late ? (old ? `Best time: ${G.clk(old)}` : '') : `${(t - old).toFixed(1)} s behind your best, ${G.clk(old)}`,
         late
           ? {}
           : {
@@ -20833,7 +20876,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     const key = (e, v) => {
       if (!G.on || !e.key || (v && (e.ctrlKey || e.metaKey || e.altKey))) return;
       if (LIFE.input.key(e, v)) return;
-      const k = K[e.key] || K[e.key.toLowerCase()];
+      const k = K[e.key] || K[e.key.toLowerCase()] || { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' }[e.code];
       if (k && !G.paused && !G.auto) {
         G.keys[k] = v;
         e.preventDefault();
@@ -20858,8 +20901,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     addEventListener('blur', () => {
       G.keys = {};
     });
+    addEventListener('pagehide', () => G.on && save());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        if (G.on) save();
         G.pause(true);
         G.ac?.suspend();
       } else if (G.on || TT.on) G.ac?.resume();
@@ -21083,7 +21128,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     if (e.key != 'Tab') return;
     const d = ['pc', 'visit', 'gm', 'shop', 'pan', 'phone'].map($).find((d) => !d.hidden);
     if (!d) return;
-    const l = [...d.querySelectorAll('button,a[href],input')].filter((b) => b.offsetParent),
+    const l = [...d.querySelectorAll('button:not(:disabled),a[href],input,[tabindex="0"]')].filter((b) => b.offsetParent),
       a = document.activeElement,
       i = l.indexOf(a);
     if (!l.length) return;
@@ -22330,6 +22375,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               [
                 'Delete it',
                 () => {
+                  LIFE.photos.forget(s.life.id);
                   try {
                     localStorage.removeItem(skey(i));
                   } catch (e) {}
@@ -22407,11 +22453,64 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           TT.credits(() => TT.go('home'));
         },
       },
+      // the saved game as a file: for another phone, or in case the browser forgets it
+      copy: {
+        f(note) {
+          G.card(
+            'Save or load a copy',
+            note || 'Games are kept in this browser only. A copy is a small file that you can keep, or open on another device. Photos are not in it.',
+            [
+              ...(SV.has
+                ? [
+                    [
+                      `Save a copy of ${SV.name || NAME0}`,
+                      async () => {
+                        const n = (SV.name || NAME0).replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase();
+                        let ok = false;
+                        try {
+                          await dl.save({ filename: `kampong-ayer-${n}.json`, data: new Blob([JSON.stringify(SV)], { type: 'application/json' }) });
+                          ok = true;
+                        } catch (e) {}
+                        TT.go('copy', ok ? 'Saved with your downloads.' : 'This browser did not let the game save a file.');
+                      },
+                    ],
+                  ]
+                : []),
+              ['Load a copy', () => TT.load()],
+              ['Back', () => TT.go('settings')],
+            ],
+            '',
+            { back: () => TT.go('settings') },
+          );
+        },
+      },
     },
     out() {
       G.fitBoat();
       G.nameIt();
       TT.go('home');
+    },
+    load() {
+      const e = EL('input');
+      e.type = 'file';
+      e.accept = '.json,application/json';
+      e.onchange = async () => TT.go('copy', TT.unpack(await e.files[0]?.text().catch(() => '')));
+      e.oncancel = () => TT.go('copy');
+      TT.go('copy');
+      e.click();
+    },
+    // puts a copy into a free place. Returns what to tell the player
+    unpack(s) {
+      let d;
+      try {
+        d = JSON.parse(s);
+      } catch (e) {}
+      if (!d || typeof d != 'object' || !(d.cash >= 0) || typeof d.fit != 'object') return 'That file is not a saved game.';
+      const i = SLOTS.find((k) => !readSV(k).has);
+      if (i == null) return 'All three places are taken. Delete a game first.';
+      if (!store(skey(i), JSON.stringify({ ...d, at: Date.now() }))) return 'This browser doesn’t keep saved games.';
+      TT.use(i);
+      return `${SV.name || NAME0} is loaded: ${TT.tell(SV)}.`;
     },
     foot() {
       const a = EL('a', '', 'Map data © OpenStreetMap contributors'),
@@ -22497,6 +22596,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         [
           ['Done', back],
           ['How to play', () => TT.how(again)],
+          ...(TT.on ? [['Save or load a copy', () => TT.go('copy')]] : []),
         ],
         '',
         {
@@ -23691,7 +23791,15 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           LIFE.route.mark.visible = m;
           return c;
         },
-        keep: (data, filename) => dl?.save({ filename, data }).catch(() => {}),
+        // true when the file was handed to the browser
+        keep: async (data, filename) => {
+          try {
+            await dl.save({ filename, data });
+            return true;
+          } catch (e) {
+            return false;
+          }
+        },
       });
       LIFE.plan();
       walks();
@@ -23730,6 +23838,15 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       $('bar').inert = false;
       cv.style.pointerEvents = '';
       TT.reveal();
+      const go = new URLSearchParams(location.search).get('go');
+      if (go == 'life') TT.play(1);
+      else if (go == 'race') TT.go('race');
+      if (location.protocol == 'https:' || location.hostname == 'localhost')
+        navigator.serviceWorker
+          ?.register('sw.js')
+          .then(() => navigator.serviceWorker.ready)
+          .then((r) => r.active.postMessage([location.href.split(/[?#]/)[0], ...['meshopt.js', 'jolt.js', 'title-wide.jpg', 'title-tall.jpg'].map((f) => new URL(f, location.href).href), ...performance.getEntriesByType('resource').map((e) => e.name)]))
+          .catch(() => {});
       setTimeout(() => LITE.start(), window.HOLD ? 0 : 900);
       window.KA = {
         WV,

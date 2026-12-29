@@ -18,9 +18,9 @@
     },
     // what can be painted: [name, the colour it was built with, choices]
     PAINT = {
-      in: { n: 'Walls inside', was: '#efe4cc', c: ['#efe4cc', '#cfe3da', '#f3d3c0', '#cbdcf0', '#f6e3a4', '#dccbe6', '#f7f7f2', '#b9c9a8'] },
-      out: { n: 'Walls outside', was: '#b5834e', c: ['#b5834e', '#5f8f8a', '#c9a24a', '#a34a3a', '#6d86a8', '#e6dfcf', '#7a9a5c', '#4a5560'] },
-      door: { n: 'Doors and shutters', was: '#2f7f7a', panel: '#4fa39c', c: ['#2f7f7a', '#a8382c', '#d98a1f', '#2a4d8c', '#6d3a7a', '#3f6b35', '#f0ece0', '#3a3436'] },
+      in: { n: 'Walls inside', was: '#efe4cc', c: ['#efe4cc', '#cfe3da', '#f3d3c0', '#cbdcf0', '#f6e3a4', '#dccbe6', '#f7f7f2', '#b9c9a8'], w: ['Cream', 'Mint', 'Peach', 'Sky blue', 'Butter yellow', 'Lilac', 'White', 'Leaf green'] },
+      out: { n: 'Walls outside', was: '#b5834e', c: ['#b5834e', '#5f8f8a', '#c9a24a', '#a34a3a', '#6d86a8', '#e6dfcf', '#7a9a5c', '#4a5560'], w: ['Bare wood', 'Sea green', 'Mustard', 'Brick red', 'Dusty blue', 'Sand', 'Grass green', 'Slate'] },
+      door: { n: 'Doors and shutters', was: '#2f7f7a', panel: '#4fa39c', c: ['#2f7f7a', '#a8382c', '#d98a1f', '#2a4d8c', '#6d3a7a', '#3f6b35', '#f0ece0', '#3a3436'], w: ['Teal', 'Red', 'Orange', 'Navy', 'Purple', 'Forest green', 'White', 'Black'] },
     };
   const { P, O, L } = LIFE.bag.draw,
     item = (id, i) => (LIFE.bag.ITEMS[id] = { id, n: F[id].n, m: F[id].m, k: 'furn', c: F[id].c, one: 1, i });
@@ -226,8 +226,10 @@
       if (d.id == 'bingkai') this.hang(e);
       return e;
     },
+    // Until it is put down it stays where it was, in the bag or on the list of the house, so nothing is lost when the game ends on the way
     carry(id, old) {
-      if (this.list.length >= MOST) return LIFE.k.G.say('The house is full', 2.5);
+      if (!old && this.list.length >= MOST) return LIFE.k.G.say('The house is full. Put something back in your bag first', 3.5);
+      this.back(1);
       this.hold = { id, g: this.figure(id), r: 0, old };
       LIFE.group.add(this.hold.g);
       LIFE.k.G.say(F[id].wall ? 'Walk to a wall and hang it up. Leave the house to keep it in your bag' : 'Walk to the right place, then put it down. Leave the house to keep it in your bag', 5);
@@ -302,6 +304,12 @@
         d = { ...(q.old || { id: q.id, on: 0, p: 0 }), u: +u.toFixed(3), v: +v.toFixed(3), y: +s.y.toFixed(3), r: +(s.a - H.a).toFixed(4) };
       q.g.removeFromParent();
       this.hold = null;
+      if (q.old) LIFE.save.s.furn = this.list.filter((o) => o !== q.old);
+      else {
+        const b = LIFE.bag.list('bag').find((o) => o.id == q.id);
+        if (!b) return LIFE.k.G.say('It is not in your bag any more', 2.5);
+        LIFE.bag.take('bag', b, 1);
+      }
       this.list.push(d);
       const e = this.place(d);
       LIFE.noise(0.16, 200, 0.12);
@@ -311,21 +319,30 @@
       if (d.id == 'bingkai' && !d.p) N.show('furn', e);
     },
     // changed your mind: it goes back into the bag, or to the landing when that is full
-    back() {
+    back(quiet) {
       const q = this.hold;
       if (!q) return;
       q.g.removeFromParent();
       this.hold = null;
-      if (LIFE.bag.add('bag', q.id)) LIFE.save.s.parcel.push({ id: q.id, n: 1 });
-      LIFE.k.G.say(`${F[q.id].n}: back in your bag`, 2);
+      let to = 'back in your bag';
+      if (q.old) {
+        LIFE.save.s.furn = this.list.filter((o) => o !== q.old);
+        if (LIFE.bag.add('bag', q.id)) {
+          LIFE.market.leave(q.id, 1);
+          to = 'your bag is full, so it waits on your landing';
+        }
+      }
+      if (!quiet) LIFE.k.G.say(`${F[q.id].n}: ${to}`, 3);
     },
     take(e, move) {
       if (!move && !LIFE.bag.room('bag', e.d.id)) return LIFE.k.G.say('Your bag is full', 2);
       this.drop(e);
       this.here = this.here.filter((o) => o !== e);
-      LIFE.save.s.furn = this.list.filter((o) => o !== e.d);
       if (move) this.carry(e.d.id, e.d);
-      else LIFE.bag.add('bag', e.d.id);
+      else {
+        LIFE.save.s.furn = this.list.filter((o) => o !== e.d);
+        LIFE.bag.add('bag', e.d.id);
+      }
       LIFE.save.soon();
     },
     // kinds of furniture in the house: resting is a little better with each
@@ -465,7 +482,8 @@
               h('button', {
                 'data-key': k + i,
                 style: `background:${c}`,
-                'aria-label': `Colour ${i + 1}`,
+                'aria-label': PAINT[k].w[i],
+                title: PAINT[k].w[i],
                 'aria-pressed': (s.paint[k] || 0) == i,
                 disabled: !n,
                 onclick: () => {

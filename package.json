@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node tools/serve.mjs",
     "offline": "node tools/build-offline.mjs",
-    "lint": "eslint app.js life && html-validate index.html"
+    "lint": "eslint app.js sw.js life && html-validate index.html"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

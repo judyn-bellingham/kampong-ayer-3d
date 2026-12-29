@@ -13,7 +13,7 @@
     talk: (id) => LIFE.villagers.name(id),
     gift: (id) => `Something for ${LIFE.villagers.name(id)}`,
     counter: (a) => (a == 'city' ? 'Pasar raya' : a == 'wear' ? 'Clothes shop' : 'Kedai Haji Salleh'),
-    cat: (o) => (o.c ? o.c.n : LIFE.cats.COATS[o.id].n + ' cat'),
+    cat: (o) => (o.c ? o.c.n : LIFE.cats.COATS[o.id].n.replace(' with patches', '') + ' cat'),
     stall: 'Your stall',
     read: (o) => o.title,
     picture: (i) => (LIFE.save.s.sent[LIFE.k.places[i].n] ? LIFE.k.places[i].n : 'An empty frame'),
@@ -27,16 +27,17 @@
         l = V.why || V.options(id),
         k = V.hearts(id);
       return [
-        h('div.who', null, h('span.face', { html: LIFE.people.face(id) }), h('div.said', null, h('p.it', { role: 'status' }, V.line), h('span.hearts', { role: 'img', 'aria-label': `${k} of 5 hearts`, html: [0, 1, 2, 3, 4].map((i) => HEART(i < k)).join('') }))),
+        h('div.who', null, h('span.face', { html: LIFE.people.face(id) }), h('div.said', null, h('p.it', { role: 'status' }, V.line), h('span.hearts', { role: 'img', 'aria-label': `${k} of 5 hearts`, html: [0, 1, 2, 3, 4].map((i) => HEART(i < k)).join('') }), k < 5 ? h('i.next1', { style: `--p:${((V.pal(id).p % 20) / 20).toFixed(2)}`, role: 'img', 'aria-label': `${20 - (Math.floor(V.pal(id).p) % 20)} points to the next heart` }) : null)),
         h('div.rows', null, l.map(([n, f, r], i) => row('o' + i, n, '', f, r))),
       ];
     },
     gift(id) {
       const V = LIFE.villagers,
-        l = LIFE.bag.list('bag').filter((q) => V.gift(q.id));
+        fav = LIFE.save.s.likes[id] || [],
+        l = LIFE.bag.list('bag').filter((q) => V.gift(q.id)).sort((a, b) => fav.includes(b.id) - fav.includes(a.id));
       return [
-        h('div.cells', null, l.map((q, i) => h('button.cell', { 'data-key': 'g' + i, 'aria-label': I()[q.id].n, title: I()[q.id].n, onclick: () => V.give(id, q), html: LIFE.bag.pic(q.id) + (q.s ? LIFE.knack.stars(q.s) : '') + (q.n > 1 ? `<b>${q.n}</b>` : '') }))),
-        h('p.hint', null, 'One gift a day. Everybody has favourites, and home cooking is always welcome.'),
+        h('div.cells', null, l.map((q, i) => h('button.cell' + (fav.includes(q.id) ? '.fav' : ''), { 'data-key': 'g' + i, 'aria-label': q.n > 1 ? `${I()[q.id].n}, ${q.n}` : I()[q.id].n, title: I()[q.id].n, onclick: () => V.give(id, q), html: LIFE.bag.pic(q.id) + (q.s ? LIFE.knack.stars(q.s) : '') + (q.n > 1 ? `<b>${q.n}</b>` : '') }))),
+        h('p.hint', null, fav.length ? `One gift a day. You know that ${V.name(id)} loves ${fav.map((f) => I()[f].m.toLowerCase()).join(' and ')}.` : 'One gift a day. Everybody has favourites, and home cooking is always welcome.'),
         h('button', { 'data-key': 'back', onclick: () => N.turn('talk', id) }, 'Back'),
       ];
     },
@@ -47,9 +48,9 @@
         { SV, money } = LIFE.k,
         deal = K.deal(),
         // the village shop has what is needed every day; in the city there are clothes and furniture as well
-        l = K.goods.filter((q) => (alone == 'wear' ? q.k == 'wear' && !LIFE.save.s.own[q.w] : alone == 'city' ? q.k != 'wear' : q.k != 'wear' && (q.k != 'furn' || q.id == 'cat')) && !(q.set && LIFE.save.s.catset[q.id]));
+        l = K.goods.filter((q) => !K.owned(q.id) && (alone == 'wear' ? q.k == 'wear' : alone == 'city' ? q.k != 'wear' : q.k != 'wear' && (q.k != 'furn' || q.id == 'cat')));
       return [
-        h('p.hint', null, `You have ${money(SV.cash)}. ${alone == 'wear' && !l.length ? 'You own every piece they sell.' : alone != 'city' && alone != 'wear' && LIFE.villagers.good('kedai') ? 'Friends pay 10% less.' : 'No delivery fee here.'}`),
+        h('p.hint', null, `You have ${money(SV.cash)}. ${alone == 'wear' && !l.length ? 'You own every piece they sell.' : alone != 'city' && alone != 'wear' && LIFE.villagers.good('kedai') ? 'Friends pay 10% less.' : 'No delivery fee here.'}${LIFE.bag.list('bag').length >= LIFE.bag.CAP.bag ? ' Your bag is full.' : ''}`),
         h(
           'div.shelf',
           null,
@@ -96,6 +97,7 @@
       return h(
         'div.rows',
         null,
+        h('p.hint', null, `You have ${money(SV.cash)} and ${Math.round(LIFE.energy.v)} energy.`),
         (city ? W.COURT : W.MENU).map((id) => h('button.row' + (SV.cash < W.price(id) ? '.poor' : ''), { 'data-key': id, disabled: SV.cash < W.price(id), onclick: () => W.order(id, city) }, h('span.pic', { html: LIFE.bag.pic(id) }), h('span.txt', null, h('b', null, I()[id].m), h('small', null, `+${I()[id].en} energy, eat it here`)), h('span.gain', null, money(W.price(id))))),
       );
     },
@@ -155,6 +157,7 @@
         { money } = LIFE.k,
         l = [...LIFE.bag.list('bag')].filter((q) => LIFE.trade.fits(q.id));
       return [
+        l.length > 1 && s.stall.length < LIFE.bag.CAP.stall ? h('button.wide', { 'data-key': 'out', onclick: () => (l.forEach((q) => LIFE.bag.move('bag', 'stall', q)), LIFE.noise(0.05, 900, 0.06), N.draw()) }, 'Put everything out') : null,
         h('p.hint', null, s.stall.length || l.length ? `Boats stop here from 7:00 am to 8:30 pm, most of them at mealtimes. They pay more than the shop.${s.till ? ` ${money(s.till)} is in the box.` : ''}` : 'Put out fish or dishes that you cooked. Boats stop here in the daytime and pay more than the shop.'),
         h(
           'div.two',
