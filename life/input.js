@@ -147,7 +147,8 @@
         return false;
       }
       const t = e.target;
-      if (t?.closest?.('input,textarea')) return false;
+      // while something is being written, the keys are letters: they neither walk nor steer, pause or mute
+      if (t?.closest?.('input,textarea')) return LIFE.ui.key(e, down) || LIFE.ui.open != null;
       if (LIFE.ui.key(e, down)) return true;
       if (e.code == 'KeyE') {
         if (down && !e.repeat) LIFE.interact.use();

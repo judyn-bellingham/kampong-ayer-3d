@@ -6,10 +6,11 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - The first trip teaches the controls one step at a time.
 - Explore the village, change the time of day, and read about the landmarks.
 - Take a guided boat tour with seven stops.
-- Drive a water taxi. Passengers wait at 60 stops across the village. Each group shows where it wants to go and what it will pay: $2 a kilometre, $1 minimum, per person. They complain in Brunei Malay, fall in, and need rescuing. Forget their life jackets and the marine police will fine you.
+- Drive a water taxi. Passengers wait at 60 stops across the village. Each group shows where it wants to go and what it will pay: $3 a kilometre, $1.50 minimum, per person. They complain in Brunei Malay, fall in, and need rescuing. Forget their life jackets and the marine police will fine you.
 - Point the bow at the middle of the jetty and nose in slowly, the way it is done in Kampong Ayer. People step on and off over the front, then you back away. Come in sideways, off to one side or too short and they fall in the river. A small picture shows how the boat lies. Settings can turn this off.
 - People, handbags, chickens and broken planks fall and float with real physics. Boats that get rammed spin away.
 - Damage shows on the boat: scrapes, holes, a torn roof, smoke. Five floating workshops fix it.
+- Speeds follow the engine: horsepower and weight decide how fast a boat goes. The first boat does 48 km/h with 40 hp, 57 with 60 hp, 67 with 90 hp and 96 with twin 115s. The workshop shows the figure for every engine and hull.
 - Spend your money on two more boats, engines, armour, balance, paint, roofs and extras. Each saved game keeps its own boat, money and parts in the browser.
 - Share the river with other taxi drivers: Nini Nitro, Abang Kopi and Si Ayam Turbo pick people up all day. Kapten Potong steals the passengers you were heading for. Beat him there, or catch him and win them back. Settings can send him on holiday.
 - Passengers leave star reviews, and each saved game keeps its rating.
@@ -28,6 +29,7 @@ An interactive 3D map of Kampong Ayer, Brunei's water village, with a comic wate
 - Invite friends to eat with you. They come to your house, sit at your table, and remember what you served.
 - Hear the water under the planks, birds in the morning and crickets at night. All sounds are made in the browser; there are no recordings.
 - A phone in your pocket with ten apps: Maps shows the way on foot through the walkways, the Notebook keeps your catches and recipes, the Marketplace delivers to your landing by boat, Cik Lina at the gallery buys photos you take with the Camera, and there are Messages, a Bank with savings, Weather, Contacts, Tasks and Settings.
+- Write to anybody in the phone, in English or Malay. “2 eggs and rice” orders from the shop, “bring my boat” brings it, “where is Yayasan” sets a pin, “save $5” does just that, and small talk gets an answer too. The Marketplace and Maps have a search field.
 - Days pass, one minute for each second you play, with sun, clouds, rain and thunderstorms. The forecast on the phone is what really comes.
 - A bag, a refrigerator and a shelf for food, ingredients, clothes and an umbrella. Fresh food goes off unless it is kept cold. Running and swimming cost energy; food, a seat and sleep bring it back.
 - Step ashore at 54 public jetties and explore the walkways on foot. Walk, run, jump, swim, and climb back out or into your boat.
@@ -117,6 +119,7 @@ Pause, then Settings, switches a phone back to Go, Back and arrow buttons. In me
 | `life/garden.js` | Plants, crab pot, drying rack, grill, floating coconuts |
 | `life/knack.js` | The one button that fishing and cooking are played with |
 | `life/market.js`, `life/bank.js` | The shop and its deliveries; the list of payments and the savings |
+| `life/chat.js` | Understands what is typed on the phone, and answers |
 | `life/people.js`, `life/tasks.js` | Contacts, messages and calls; small jobs with a reward |
 | `life/route.js` | Pins, and the search for a way on foot |
 | `life/photos.js` | Taking, keeping and selling pictures |

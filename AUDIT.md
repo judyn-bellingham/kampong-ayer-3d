@@ -222,8 +222,20 @@ Life on foot, phase 5: buildings to enter, work, furniture, paint and guests.
 - While testing, a cat was found that froze in front of its bowl. Fixed.
 - Boat game compared with the original: the same results.
 
+## Added in version 29
+
+Real speeds for the boats, and writing on the phone.
+
+- Every boat used to reach 180 km/h or more. Now one rule decides: horsepower against weight, as for real planing boats. First boat: 48, 57, 67 and 96 km/h with the four engines. The fastest boat with twin 115s does 117. For comparison, published figures for real boats of this size give about 40 to 64 km/h with 40 hp and 51 to 76 with 90 hp.
+- Everything that was tuned to the old speeds was tuned again and measured with the game's own autopilot: a shift still fits 17 fares, taxi income is within a few percent (fares went from $2 to $3 a kilometre), and the first boat still wins three of the four races by a small margin and comes second in the longest. Races take two to three times as long. Best times from before are not kept, because no real boat could beat them.
+- The passengers' patience without life jackets, the police, the other taxis, spray, engine sound, camera and damage follow the new speeds.
+- Writing on the phone: 103 test messages in English and Malay, some with typing mistakes, are all understood as meant. Answers order food, fetch the boat, set pins, move savings, pay bills and invite guests. It is a list of words and rules inside the page, not an online service, and nothing that is written leaves the browser.
+- While something is being written the keys are letters. Before, W, A, S and D could not be typed in a cat's name, and P paused the game.
+- On a phone the writing field stays above the keyboard. This was tried with a simulated keyboard, not on a real phone.
+
 ## Known and not fixed
 
+- People on the phone understand many everyday questions, not every sentence. When they are lost they say what they can be asked.
 - Rain is not drawn while you are inside one of the village's four buildings.
 - A frame or a wall of the gallery shows only photos that are still kept in this browser. For older ones it shows the name.
 - The orange-vested driver in the boat keeps the same clothes, whatever you wear ashore.

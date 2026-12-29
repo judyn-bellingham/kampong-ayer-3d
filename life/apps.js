@@ -22,6 +22,28 @@
       ),
     );
 
+  // a field to look something up. f: what is shown for the words written, or null for the page as it was
+  F.find = (label, f) => {
+    const out = h('div.found', { hidden: true }),
+      body = () => out.parentNode,
+      e = h('input', {
+        'data-key': 'find',
+        type: 'text',
+        autocomplete: 'off',
+        enterkeyhint: 'search',
+        placeholder: label,
+        'aria-label': label,
+        oninput: () => {
+          const q = e.value.trim().toLowerCase(),
+            l = q ? f(q) : null;
+          out.hidden = !l;
+          out.replaceChildren(...(l ? [l].flat(2).filter(Boolean) : []));
+          for (const k of body().children) if (k !== out && k !== e.parentNode && !k.classList.contains('wait')) k.style.display = l ? 'none' : '';
+        },
+      });
+    return [h('div.find', null, e), out];
+  };
+
   // ---------- messages
   F.app('messages', {
     n: 'Messages',
@@ -39,34 +61,73 @@
           .map((id) => [id, P.thread(id)])
           .filter((e) => e[1].length)
           .sort((a, b) => S().msgs.indexOf(b[1][b[1].length - 1]) - S().msgs.indexOf(a[1][a[1].length - 1]));
-        if (!l.length) return h('p.empty', null, 'No messages yet.');
-        return l.map(([id, t]) => {
+        const rest = Object.keys(P.WHO).filter((id) => !P.thread(id).length && P.known(id));
+        return [
+          l.length ? null : h('p.empty', null, 'No messages yet.'),
+          l.map(([id, t]) => {
           const m = t[t.length - 1],
             n = P.unread(id);
           return h('button.li.msg' + (n ? '.new' : ''), { 'data-key': id, onclick: () => F.go('messages', id) }, h('span.face', { html: P.face(id) }), h('span.txt', null, h('b', null, P.WHO[id].n), h('small', null, (m.me ? 'You: ' : '') + m.t)), h('span', null, ago(m), n ? h('em', null, n) : null));
-        });
+          }),
+          rest.length ? h('h3', null, 'Write to') : null,
+          rest.map((id) => h('button.li.msg', { 'data-key': id, onclick: () => F.go('messages', id) }, h('span.face', { html: P.face(id) }), h('span.txt', null, h('b', null, P.WHO[id].n), h('small', null, P.WHO[id].s)))),
+        ];
       }
       P.read(w);
+      const c = LIFE.chat;
+      return [
+        h('div.chat', { role: 'log' }, this.talk(w)),
+        h('div.afoot0.say.quick', null, this.quick(w)),
+        h(
+          'form.afoot0.write',
+          {
+            onsubmit: (e) => {
+              e.preventDefault();
+              const i = e.target.querySelector('input');
+              if (!i.value.trim()) return;
+              c.send(w, i.value);
+              i.value = '';
+              LIFE.k.G.ding([880], 0.03);
+              this.more(w);
+              if (document.activeElement !== i) i.focus({ preventScroll: true });
+            },
+          },
+          h('input', { 'data-key': 'write', type: 'text', maxLength: 160, autocomplete: 'off', enterkeyhint: 'send', placeholder: `Write to ${P.WHO[w].n.replace(/, the Gallery/, '')}`, 'aria-label': 'Your message', value: c.draft[w] || '', oninput: (e) => (c.draft[w] = e.target.value) }),
+          h('button.hot', { type: 'submit', 'data-key': 'send', 'aria-label': 'Send', html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.500 21 3l-6.500 18-3.500-7.500z" fill="currentColor"/></svg>' }),
+        ),
+      ];
+    },
+    // the talk so far
+    talk(w) {
+      const P = LIFE.people;
       let day = 0;
       return [
-        h(
-          'div.chat',
-          { role: 'log' },
-          P.thread(w).flatMap((m) => {
+        ...P.thread(w).flatMap((m) => {
             const o = [];
             if (m.d != day) o.push(h('p.when', null, m.d == S().day ? 'Today' : `Day ${(day = m.d)}`));
             day = m.d;
             o.push(h('p.' + (m.me ? 'me' : 'it'), null, m.t, h('small', null, LIFE.clock.text(m.h))));
             return o;
           }),
-        ),
-        h(
-          'div.afoot0.say',
-          null,
-          P.answers(w).map((r, i) => h('button.hot', { 'data-key': 'r' + i, onclick: () => (P.answer(w, r), F.draw()) }, r[0])),
-          w != 'bank' ? h('button', { 'data-key': 'call', onclick: () => F.go('contacts', w) }, 'Call') : null,
-        ),
-      ];
+        LIFE.chat.wait[w] ? h('p.it.dots', { 'aria-label': 'Writing' }, h('i'), h('i'), h('i')) : null,
+      ].filter(Boolean);
+    },
+    quick(w) {
+      const P = LIFE.people;
+      return [
+        ...P.answers(w).map((r, i) => h('button.hot', { 'data-key': 'r' + i, onclick: () => (P.answer(w, r), this.more(w)) }, r[0])),
+        ...(LIFE.chat.ctx[w]?.yes ? ['Yes, please', 'No, thanks'].map((t) => h('button.hot', { 'data-key': t, onclick: () => (LIFE.chat.send(w, t), this.more(w)) }, t)) : []),
+        w != 'bank' ? h('button', { 'data-key': 'call', onclick: () => F.go('contacts', w) }, 'Call') : null,
+      ].filter(Boolean);
+    },
+    // the talk went on: draw it, and leave what is being written alone
+    more(w) {
+      const b = document.querySelector('#phv .chat');
+      if (!b) return F.draw();
+      b.replaceChildren(...this.talk(w));
+      const q = document.querySelector('#phv .quick');
+      q.replaceChildren(...this.quick(w));
+      b.parentNode.scrollTop = 1e6;
     },
   });
 
@@ -154,6 +215,25 @@
           LIFE.noise(0.03, 2200, 0.05);
           F.draw();
         },
+        good = (q) => {
+          const n = B.l[q.id] || 0,
+            have = q.w ? S().own[q.w] : q.set && (S().catset[q.id] || LIFE.bag.count('bag', q.id));
+          return h(
+            'div.good',
+            null,
+            h('span.pic', { html: LIFE.bag.pic(q.id) }),
+            h('span.txt', null, h('b', null, q.n), h('small', null, q.k == 'food' ? `+${q.en} energy` : LIFE.decor.F[q.id]?.s || h('span', { lang: 'ms' }, q.m)), h('span.cost', null, money(K.price(q.id)), q.id == deal ? h('s', null, money(q.c)) : null, q.id == deal ? h('mark', null, 'Today only') : null)),
+            have
+              ? h('small', null, 'You have it')
+              : n
+                ? h('span.step', null, h('button', { 'data-key': 'm' + q.id, 'aria-label': `One ${q.n} less`, onclick: () => set(q.id, n - 1) }, '–'), h('b', null, n), h('button', { 'data-key': 'a' + q.id, 'aria-label': `One more ${q.n}`, disabled: !!q.one, onclick: () => set(q.id, n + 1) }, '+'))
+                : h('button', { 'data-key': 'a' + q.id, 'aria-label': `Add ${q.n}`, onclick: () => set(q.id, 1) }, 'Add'),
+          );
+        },
+        find = F.find('Search the shop', (q) => {
+          const g = K.goods.filter((e) => `${e.n} ${e.m}`.toLowerCase().includes(q));
+          return g.length ? g.map(good) : h('p.empty', null, 'Nothing by that name. Haji Salleh is looking under the counter.');
+        }),
         tabs = F.seg(
           '',
           [
@@ -181,24 +261,11 @@
         wait = [...S().orders.map((o) => `On its way: ${K.words(o.l)}. Arrives at ${K.when(o.at)}.`), ...(S().parcel.length ? ['A parcel is waiting on your landing.'] : [])];
       return [
         wait.length ? h('p.wait', null, wait.join(' ')) : null,
+        find,
         tabs,
         [...goods]
           .sort((a, b) => (b.id == deal) - (a.id == deal))
-          .map((q) => {
-            const n = B.l[q.id] || 0,
-              have = q.w ? S().own[q.w] : q.set && (S().catset[q.id] || LIFE.bag.count('bag', q.id));
-            return h(
-              'div.good',
-              null,
-              h('span.pic', { html: LIFE.bag.pic(q.id) }),
-              h('span.txt', null, h('b', null, q.n), h('small', null, q.k == 'food' ? `+${q.en} energy` : LIFE.decor.F[q.id]?.s || h('span', { lang: 'ms' }, q.m)), h('span.cost', null, money(K.price(q.id)), q.id == deal ? h('s', null, money(q.c)) : null, q.id == deal ? h('mark', null, 'Today only') : null)),
-              have
-                ? h('small', null, 'You have it')
-                : n
-                  ? h('span.step', null, h('button', { 'data-key': 'm' + q.id, 'aria-label': `One ${q.n} less`, onclick: () => set(q.id, n - 1) }, '–'), h('b', null, n), h('button', { 'data-key': 'a' + q.id, 'aria-label': `One more ${q.n}`, disabled: !!q.one, onclick: () => set(q.id, n + 1) }, '+'))
-                  : h('button', { 'data-key': 'a' + q.id, 'aria-label': `Add ${q.n}`, onclick: () => set(q.id, 1) }, 'Add'),
-            );
-          }),
+          .map(good),
         l.length
           ? h(
               'div.afoot0.pay',
@@ -268,12 +335,12 @@
       const P = LIFE.people;
       if (!w)
         return Object.keys(P.WHO)
-          .filter((id) => id != 'bank' && !P.WHO[id].no && (!['limah', 'daud', 'rina'].includes(id) || LIFE.villagers.met(id)))
+          .filter((id) => id != 'bank' && P.known(id))
           .map((id) => h('button.li.msg', { 'data-key': id, onclick: () => ((line = null), F.go('contacts', id)) }, h('span.face', { html: P.face(id) }), h('span.txt', null, h('b', null, P.WHO[id].n), h('small', null, P.WHO[id].s))));
       return [
         h('div.who', null, h('span.face', { html: P.face(w) }), h('p.it', { role: 'status' }, line?.w == w ? line.t : { nini: 'Yes, sayang?', kopi: 'Abang Kopi here. What do you need?', kedai: 'Kedai Haji Salleh, good day!', bengkel: 'Workshop. Is it sinking?', galeri: 'Hello, this is Lina.', limah: 'Speak up, I’m frying!', daud: 'Hm?', rina: 'Cikgu Rina speaking.' }[w])),
         h('div.rows', null, P.calls(w).map((c, i) => h('button.row' + (c.off ? '.poor' : ''), { 'data-key': 'c' + i, disabled: !!c.off, onclick: () => ((line = { w, t: c.go() }), LIFE.k.G.ding([587, 740], 0.04), F.draw()) }, h('span.txt', null, h('b', null, c.n), c.off ? h('small', null, c.off) : null), c.r && !c.off ? h('span.gain', null, c.r) : null))),
-        P.thread(w).length ? h('div.afoot0.say', null, h('button', { 'data-key': 'msg', onclick: () => F.go('messages', w) }, 'Messages')) : null,
+        h('div.afoot0.say', null, h('button', { 'data-key': 'msg', onclick: () => F.go('messages', w) }, 'Write a message')),
       ];
     },
     left() {

@@ -18,6 +18,9 @@
 
   LIFE.add('people', {
     WHO,
+    get REPLY() {
+      return REPLY;
+    },
     soon: [],
 
     // a small portrait with the same big round eyes as the figures in the game
@@ -35,6 +38,9 @@
       if (f.stache) s += '<path d="M17 31c3-3 5-2 7-1 2-1 4-2 7 1-3 2-5 1-7 0-2 1-4 2-7 0z" fill="#1d1512"/>';
       return s + '<path d="M20 34c2 2 6 2 8 0" fill="none" stroke="#6a2a1c" stroke-width="1.600" stroke-linecap="round"/></svg>';
     },
+
+    // is this number in the phone? Amin has none, and some people give theirs only once you have met
+    known: (id) => !WHO[id].no && (!['limah', 'daud', 'rina'].includes(id) || LIFE.villagers.met(id)),
 
     // ---- messages
     msg(w, t, q = '') {

@@ -10,9 +10,9 @@
     },
     round: {
       n: 'Breakfast before it’s cold', who: 'kopi', from: 0, pay: 600,
-      ask: 'I promised breakfast to three jetties, and my engine coughs. You have a boat. The food is hot for four minutes. Will you do it?',
+      ask: 'I promised breakfast to three jetties, and my engine coughs. You have a boat. The food stays hot for five minutes. Will you do it?',
       yes: 'The bags are in your boat. Tie up at each jetty and hand them over. Go, go, go!',
-      steps: [{ k: 'round', at: ['Lurong Sikuna', 'Titian houses', 'Saba'], secs: 260, t: 'Tie up at three jetties and hand over breakfast' }, { k: 'talk', who: 'kopi', t: 'Tell Abang Kopi how it went', say: 'All three? Still hot? Then my name lives on. Half of this is yours. All right, all of it.' }],
+      steps: [{ k: 'round', at: ['Lurong Sikuna', 'Titian houses', 'Saba'], secs: 320, t: 'Tie up at three jetties and hand over breakfast' }, { k: 'talk', who: 'kopi', t: 'Tell Abang Kopi how it went', say: 'All three? Still hot? Then my name lives on. Half of this is yours. All right, all of it.' }],
     },
     big: {
       n: 'The one that got away', who: 'daud', from: 10, pay: 400, item: ['joran2', 1],

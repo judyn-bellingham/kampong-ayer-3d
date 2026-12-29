@@ -74,7 +74,7 @@
       if (G.cine || e.ctrlKey || e.metaKey || e.altKey) return false;
       if (LIFE.knack.key(e, down)) return true;
       // writing a name: the keys are letters, not controls
-      if (this.open == 'panel' && document.activeElement?.tagName == 'INPUT') {
+      if (this.open && document.activeElement?.tagName == 'INPUT' && this.root.contains(document.activeElement)) {
         if (e.code == 'Escape' && down && !e.repeat) this.back();
         else if (down && (e.code == 'ArrowUp' || e.code == 'ArrowDown')) this.nav(0, e.code == 'ArrowUp' ? -1 : 1);
         return true;

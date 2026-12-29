@@ -12368,27 +12368,29 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   // ---------- your money, your boat and your records, kept in this browser between visits
   const money = (c) => (c < 0 ? '−$' : '$') + (Math.abs(c) / 100).toFixed(2),
     clamp01 = (v) => Math.max(0, Math.min(1, v)),
-    RATE = 200,
-    MINFARE = 100; // cents: $2 a kilometre, never less than $1
+    RATE = 300,
+    MINFARE = 150, // cents: $3 a kilometre, never less than $1.50
+    PAR = 0.077; // seconds a metre that a good driver needs with the first engine
   const PARTS = {
     boat: [
-      { n: 'Perahu tambang', d: 'Your first boat. Wood, flames and character.', c: 0 },
-      { n: 'Perahu laju', d: 'Smooth hull and a windscreen. Quicker and steadier.', c: 15000, top: 1.08, acc: 1.15, arm: 0.9, sta: 0.85 },
+      { n: 'Perahu tambang', d: 'Your first boat. Wood, flames and character.', c: 0, kg: 420, glide: 1 },
+      { n: 'Perahu laju', d: 'Smooth hull and a windscreen. Quicker and steadier.', c: 15000, kg: 440, glide: 1.08, acc: 1.15, arm: 0.9, sta: 0.85 },
       {
         n: 'Perahu lumba',
         d: 'Built to race. Very fast, a bit tippy, and it has a wing.',
         c: 32000,
-        top: 1.2,
+        kg: 400,
+        glide: 1.2,
         acc: 1.35,
         arm: 1.15,
         sta: 1.12,
       },
     ],
     engine: [
-      { n: '40 hp', d: 'The engine it came with.', c: 0 },
-      { n: '60 hp', d: 'More pull away from the jetty.', c: 3000, top: 1.08, acc: 1.18 },
-      { n: '90 hp', d: 'Now the seagulls are worried.', c: 7500, top: 1.17, acc: 1.38 },
-      { n: 'Twin 115 hp', d: 'Two engines. Hold on to your nini.', c: 16000, top: 1.28, acc: 1.65 },
+      { n: '40 hp', d: 'The engine it came with.', c: 0, hp: 40, kg: 75 },
+      { n: '60 hp', d: 'More pull away from the jetty.', c: 3000, hp: 60, kg: 110 },
+      { n: '90 hp', d: 'Now the seagulls are worried.', c: 7500, hp: 90, kg: 165 },
+      { n: 'Twin 115 hp', d: 'Two engines. Hold on to your nini.', c: 16000, hp: 230, kg: 360 },
     ],
     hull: [
       { n: 'Plain wood', d: 'Pretty, but it dents.', c: 0 },
@@ -12446,6 +12448,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       own: {},
       ex: {},
       hull: 100,
+      knots: 1,
       best: {},
       wins: {},
       name: '',
@@ -12471,7 +12474,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         for (const p of PARTS.extra) if (s.ex?.[p.id] != null && s.own?.['x' + p.id]) d.ex[p.id] = s.ex[p.id] ? 1 : 0;
         d.help = s.help ? 1 : 0;
         if (s.hull > 0 && s.hull <= 100) d.hull = +s.hull;
-        Object.assign(d.best, s.best);
+        if (s.knots) Object.assign(d.best, s.best); // times from before boats had real speeds can not be beaten
         Object.assign(d.wins, s.wins);
         // saves from before boats had names count as drivers who know what they are doing
         if (typeof s.name == 'string') d.name = s.name.slice(0, 16);
@@ -12497,17 +12500,24 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     SV.at = Date.now();
     store(skey(slot), JSON.stringify(SV));
   };
-  // what the fitted parts add up to: top speed, pull, damage taken, lean
+  // Top speed comes from horsepower and weight, as it does for real planing boats (Crouch's rule):
+  // km/h = 200 x root(hp / kg) x how well the hull glides. The weight is boat, engine, and 210 kg of people and fuel.
+  // Perahu tambang: 40 hp 48 km/h, 60 hp 57, 90 hp 67, twin 115 hp 96. TOP is the first of these, in m/s
+  const LOAD = 210,
+    pull = (f) => PARTS.engine[f.engine].hp / (PARTS.boat[f.boat].kg + PARTS.engine[f.engine].kg + LOAD),
+    kmh = (f = SV.fit) => 200 * Math.sqrt(pull(f)) * PARTS.boat[f.boat].glide,
+    STOCK = { boat: 0, engine: 0 },
+    TOP = kmh(STOCK) / 3.6;
+  // what the fitted parts add up to: top speed against the first boat with 40 hp, pull, damage taken, lean
   const spec = (f = SV.fit) => {
-    const r = { top: 1, acc: 1, arm: 1, sta: 1 };
+    const r = { top: kmh(f) / kmh(STOCK), acc: Math.sqrt(pull(f) / pull(STOCK)), arm: 1, sta: 1 };
     for (const k of ['boat', 'engine', 'hull', 'keel']) {
       const p = PARTS[k][f[k]];
-      for (const q in r) r[q] *= p[q] || 1;
+      for (const q of ['acc', 'arm', 'sta']) r[q] *= p[q] || 1;
     }
     return r;
   };
   // ---------- water taxi game
-  const TOP = 50; // full throttle, m/s
   const STOPS = [
     // px,py on the water beside real jetties
     ['City waterfront', 1192, 884, 'This wharf was the customs wharf before it became a promenade in 2011.'],
@@ -13782,9 +13792,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.back = Math.max(0, (G.back || 0) - G.dt);
       const b = G.back > 0,
         want = Math.min(
-          G.tour ? 27 : TOP,
+          G.tour ? TOP : 99,
           G.far < 140 ? 2.5 + Math.max(0, q - s.R * 0.6) * 0.5 : 99,
-          e > 1.3 ? 3 : e > 0.7 ? 7 : e > 0.3 ? 17 : TOP,
+          e > 1.3 ? 3 : e > 0.7 ? 6 : e > 0.3 ? 10 : 99,
         );
       K.up = !b && G.sp1 < want - 0.4;
       K.down = b || G.sp1 > want + 3;
@@ -13955,7 +13965,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     step(dt, t) {
       G.dt = dt;
       if (G.paused) return;
-      const TOP = 50 * G.sp0.top * G.wear();
+      const top0 = TOP * G.sp0.top * G.wear(); // flat out, m/s, with this engine and this hull
       if (G.race) {
         G.raceStep(dt, t);
         if (G.paused) return;
@@ -13989,7 +13999,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       // the skipper eases off when houses are close; Full power overrides
       const side = (G.side = room(G.x, G.z)),
         fa = G.ahead(G.x, G.z, G.a + (G.tr || 0) * 0.3),
-        cap = K.full || (hand && !k0 && G.thr >= 1) ? TOP : Math.max(6, Math.min(TOP, 5 + fa * 0.6, 6.5 + Math.max(0, side - 1.5) * 2.3)),
+        cap = K.full || (hand && !k0 && G.thr >= 1) ? top0 : Math.max(6, Math.min(top0, 5 + fa * 0.6, 6.5 + Math.max(0, side - 1.5) * 2.3)),
         v0 = Math.abs(G.sp1);
       const top =
           up > 0
@@ -14004,19 +14014,19 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         rate =
           up > 0
             ? G.sp1 < 0
-              ? 26
+              ? 14
               : G.sp1 < top
-                ? (3 + 15 * Math.max(0, 1 - v0 / (TOP * 1.12))) * G.sp0.acc
-                : 24
+                ? (1.2 + 5.2 * Math.max(0, 1 - v0 / (top0 * 1.12))) * G.sp0.acc
+                : 9
             : up < 0
               ? G.sp1 > 0
-                ? 28
+                ? 16
                 : 7
               : 4 + v0 * 0.16,
         was = G.sp1;
       G.sp1 += Math.max(-rate * dt, Math.min(rate * dt, top - G.sp1));
       const acc = (G.sp1 - was) / (dt || 1);
-      G.slow = up > 0 && !K.full && cap < TOP * 0.8 && G.sp1 > cap - 2.5;
+      G.slow = up > 0 && !K.full && cap < top0 * 0.8 && G.sp1 > cap - 2.5;
       const turn = v0 < 0.4 && !up ? 0 : ((Math.min(1, 0.35 + v0 / 6) * 1.8) / (1 + Math.pow(v0 / 24, 1.3))) * (G.sp1 < -0.3 ? -1 : 1);
       G.tr = (G.tr || 0) + (lr * turn - (G.tr || 0)) * Math.min(1, dt * 6);
       {
@@ -14071,8 +14081,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           }
         }
         if (ok) continue;
-        if (v > 9) {
-          G.shake = Math.min(0.7, v * 0.03);
+        if (v > 5) {
+          G.shake = Math.min(0.7, v * 0.06);
           G.ding([110, 82], 0.13, 'triangle');
           if (G.pass) G.pass.bump++;
           {
@@ -14213,26 +14223,27 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       // engine: a 40 hp two-stroke idles near 1,000 rpm and runs 4,500 to 5,500 rpm flat out
       let R =
         up > 0
-          ? 1000 + 4500 * Math.pow(Math.min(1, v / TOP), 0.52) + (G.sp1 < cap - 2.5 ? 950 : 0)
+          ? 1000 + 4500 * Math.pow(Math.min(1, v / top0), 0.52) + (G.sp1 < cap - 2.5 ? 950 : 0)
           : up < 0
             ? G.sp1 > 1
               ? 1400
               : 2700
-            : 1000 + v * 26;
-      R = Math.min(5500, R + Math.abs(G.tr) * v * 9);
+            : 1000 + v * 60;
+      R = Math.min(5500, R + Math.abs(G.tr) * v * 20);
       G.rpm += (R - G.rpm) * Math.min(1, dt * (R > G.rpm ? 3.4 : 2.3));
       if (G.rpm > 5440) G.rpm -= Math.abs(Math.sin(t * 31)) * 70;
       G.gear = G.sp1 < -0.4 ? 'R' : up > 0 ? 'F' : 'N';
       // attitude: bow climbs as she gets onto the plane, then settles; leans into turns
       const pt =
-        (up > 0 ? 0.085 * Math.exp(-Math.pow((v - 13) / 10, 2)) : 0) +
-        Math.min(0.03, v * 0.001) +
-        Math.max(-0.035, Math.min(0.03, acc * 0.0016));
+        (up > 0 ? 0.085 * Math.exp(-Math.pow((v - 6) / 4, 2)) : 0) +
+        Math.min(0.03, v * 0.002) +
+        Math.max(-0.035, Math.min(0.03, acc * 0.004));
       G.pit += (pt - G.pit) * Math.min(1, dt * 3.5);
       G.float(dt, t, v, G.pit);
-      g.motor.rotation.set(Math.sin(t * 90) * 0.004, -lr * 0.42 * Math.min(1, 1.2 - v * 0.012), Math.sin(t * 70) * 0.003);
+      g.motor.rotation.set(Math.sin(t * 90) * 0.004, -lr * 0.42 * Math.min(1, 1.2 - v * 0.025), Math.sin(t * 70) * 0.003);
       // spray and foam
       const S = G.sp,
+        fast = v * 2, // for spray, foam and wind
         dim = 1 - night * 0.84,
         puff = (u, w, vx, vy, vz) => {
           const i = (S.i = (S.i + 1) % S.n);
@@ -14245,20 +14256,20 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         },
         em = (r, q = r * dt * 60 * (small ? 0.7 : 1)) => Math.floor(q) + (Math.random() < q % 1 ? 1 : 0);
       G.fm.color.setScalar(dim);
-      if (v > 5)
-        for (let q = 0, n = em(v > 25 ? 4.5 : 2.6); q < n; q++)
+      if (fast > 5)
+        for (let q = 0, n = em(fast > 25 ? 4.5 : 2.6); q < n; q++)
           puff(
             -4.9,
             (rnd() - 0.5) * 1.3,
             -hx * v * 0.1 + (rnd() - 0.5) * 2.4,
-            1.4 + rnd() * Math.min(5, v * 0.12),
+            1.4 + rnd() * Math.min(5, fast * 0.12),
             -hz * v * 0.1 + (rnd() - 0.5) * 2.4,
           );
-      if (v > 11)
+      if (fast > 11)
         for (const s of [-1, 1])
-          for (let q = 0, n = em(0.6 + v * 0.055); q < n; q++) {
-            const o = s * (2 + rnd() * v * 0.09);
-            puff(1.6 + rnd() * 1.6, s * 0.95, hx * v * 0.45 - hz * o, 0.8 + rnd() * Math.min(3.2, v * 0.07), hz * v * 0.45 + hx * o);
+          for (let q = 0, n = em(0.6 + fast * 0.055); q < n; q++) {
+            const o = s * (2 + rnd() * fast * 0.09);
+            puff(1.6 + rnd() * 1.6, s * 0.95, hx * v * 0.45 - hz * o, 0.8 + rnd() * Math.min(3.2, fast * 0.07), hz * v * 0.45 + hx * o);
           }
       for (let i = 0; i < S.n; i++)
         if (S.p[i * 3 + 1] > -1) {
@@ -14278,8 +14289,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           sx = G.x - hx * 4.3,
           sz = G.z - hz * 4.3,
           l = F[0];
-        if (!l || Math.hypot(sx - l.x, sz - l.z) > (v > 20 ? 2.6 : 1.5))
-          F.unshift({ x: sx, z: sz, nx: -hz, nz: hx, s: Math.min(1, v / 9), k: v / TOP, t: 0, u: (l ? l.u : 0) + 0.4 });
+        if (!l || Math.hypot(sx - l.x, sz - l.z) > (fast > 20 ? 2.6 : 1.5))
+          F.unshift({ x: sx, z: sz, nx: -hz, nz: hx, s: Math.min(1, fast / 9), k: Math.min(1, fast / 50), t: 0, u: (l ? l.u : 0) + 0.4 });
         if (F.length > G.fn) F.length = G.fn;
         const p = G.fg.attributes.position.array,
           c = G.fg.attributes.color.array,
@@ -14326,7 +14337,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           if (G.paused) return;
         }
       }
-      if (K.full && side < 9 && v > 17 && t > (G.warn || 0)) {
+      if (K.full && side < 9 && v > 10 && t > (G.warn || 0)) {
         G.warn = t + 5;
         if (!G.tour) G.spd++;
         G.say('“Perlahan!” Slow down near the houses', 2.4);
@@ -14387,7 +14398,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         G.osc2.frequency.value = f / 2;
         G.flt.frequency.value = 150 + G.rpm * 0.11;
         G.vol.gain.value = G.mute || LIFE.out ? 0 : 0.014 + (G.rpm / 5500) * 0.04; // engine off while ashore
-        G.hiss.gain.value = G.mute ? 0 : Math.min(0.05, v * 0.0013);
+        G.hiss.gain.value = G.mute ? 0 : Math.min(0.05, v * 0.0028);
       }
     },
     cam0() {
@@ -14419,7 +14430,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       if (!pts.size) G.look *= Math.pow(0.04, dt);
       const s = G.shake > 0 ? (G.shake -= dt) * 0.5 : 0,
         j = Math.sin(G.clock * 70) * s;
-      cam.fov += ((n ? 60 : 50) + v * (n ? 0.22 : 0.3) - cam.fov) * e(3);
+      cam.fov += ((n ? 60 : 50) + v * (n ? 0.5 : 0.68) - cam.fov) * e(3);
       cam.near = G.view == 1 ? 0.18 : 0.5;
       if (G.view == 2) {
         cam.fov += ((n ? 62 : 44) - cam.fov) * e(9);
@@ -14454,7 +14465,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       const a = G.ca + G.look,
         bx = -Math.cos(a),
         bz = Math.sin(a),
-        want = (n ? 17 : 14) + v * 0.05;
+        want = (n ? 17 : 14) + v * 0.1;
       // keep the camera out of people's houses: come closer and look down a little instead
       let free = want;
       for (let q = 4; q < want + 1; q += 0.8)
@@ -14464,7 +14475,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
       G.camD += (free - G.camD) * e(free < G.camD ? 9 : 2.4);
       const D = G.camD;
-      G.mk = (G.mk || 0) + ((G.mo && !G.busy() && G.mo.d < 20 && v < 13 ? 1 : 0) - (G.mk || 0)) * e(2);
+      G.mk = (G.mk || 0) + ((G.mo && !G.busy() && G.mo.d < 20 && v < 9 ? 1 : 0) - (G.mk || 0)) * e(2);
       let h = (n ? 6.4 : 5.3) + (want - D) * 0.42 + G.mk * 3.6;
       const cx = G.x + bx * D * 0.5,
         cz = G.z + bz * D * 0.5;
@@ -15975,7 +15986,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         st = H(-3.8, 0),
         p = H(0, 1),
         l = H(0, -1),
-        f = 1 / (1 + v * 0.035),
+        f = 1 / (1 + v * 0.06),
         C = G.crew(),
         n = C.filter((q) => q.st == 'sit').length;
       let bias = 0;
@@ -15987,7 +15998,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         eR = -Math.atan2(p - l, 2) * 0.8 * f,
         load = 1 + 0.06 * n + (G.cargo.visible ? 0.14 : 0),
         k = calm ? 0.55 : 1,
-        m = (G.tour ? 0.004 : 0.0104) * G.tr * v * load * k * G.sp0.sta + bias * 0.35,
+        m = (G.tour ? 0.005 : 0.0135) * G.tr * v * load * k * G.sp0.sta + bias * 0.35,
         wr = 8.6,
         z = G.tour ? 0.4 : calm ? 0.3 : 0.115;
       let h = dt;
@@ -16004,16 +16015,16 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       W.th = Math.max(-0.42, Math.min(0.42, W.th));
       W.y = Math.max(-0.7, Math.min(1.1, W.y));
       W.jolt *= Math.exp(-3.2 * dt);
-      if (!G.tour && !calm && v > 15 && Math.random() < dt * (v - 13) * WV.A * 0.17) {
+      if (!G.tour && !calm && v > 8 && Math.random() < dt * (v - 6.5) * WV.A * 0.3) {
         W.tv += 0.55 + Math.random() * 0.5;
-        W.yv += 1.3 + v * 0.03;
+        W.yv += 1.3 + v * 0.05;
         W.pr += (Math.random() - 0.5) * 1.1;
         W.jolt = Math.max(W.jolt, 0.13);
         G.noise(0.18, 320, 0.06);
       }
       if (G.tour) W.ph = Math.max(-0.2, Math.min(0.2, W.ph));
       else if (Math.abs(W.ph) > 1.24) return G.capsize();
-      g.position.set(G.x, -0.06 + W.y + Math.min(0.22, v * 0.006) + 0.42 * Math.abs(Math.sin(W.ph)) - (1 - G.hull / 100) * 0.16, G.z);
+      g.position.set(G.x, -0.06 + W.y + Math.min(0.22, v * 0.011) + 0.42 * Math.abs(Math.sin(W.ph)) - (1 - G.hull / 100) * 0.16, G.z);
       g.rotation.order = 'YXZ';
       g.rotation.set(W.ph, G.a, W.th);
       const wet = Math.max(0, 45 - G.hull) / 45;
@@ -16031,15 +16042,15 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       W.pr += s * v * 0.062 * k;
       W.tv += (Math.random() - 0.3) * v * 0.05;
       W.yv += v * 0.05;
-      W.jolt = Math.min(1.1, v * 0.026 * k);
-      const d = Math.max(0, (v - 6) * 0.85 * k) * G.sp0.arm * (G.race ? 0.6 : 1);
+      W.jolt = Math.min(1.1, v * 0.05 * k);
+      const d = Math.max(0, (v - 3.5) * 1.7 * k) * G.sp0.arm * (G.race ? 0.6 : 1);
       G.hull = Math.max(0, G.hull - d);
       SV.hull = Math.max(1, G.hull);
       G.showScars(u, sd);
       G.noise(0.3, 260, 0.16);
       G.buzz(Math.min(90, (20 + v * 2) | 0));
       if (G.pass) {
-        G.pass.mood -= 4 + v * 0.45;
+        G.pass.mood -= 4 + v * 0.9;
         G.talk(pick1(G.crew()), 'bump', 1);
       }
       let n = Math.min(9, (d / 2.5) | 0);
@@ -16054,7 +16065,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
       ringAt(G.x, G.z, 0.2);
       if (G.hull <= 0) G.sink();
-      else if (v > 25 && k == 1 && !G.race && !G.busy() && Math.random() < 0.55 && G.crew().some((p) => p.st == 'sit'))
+      else if (v > 14 && k == 1 && !G.race && !G.busy() && Math.random() < 0.55 && G.crew().some((p) => p.st == 'sit'))
         G.over1(pick1(G.crew().filter((p) => p.st == 'sit')), 4.5);
       else if (d > 3) G.say(G.hull < 30 ? 'She’s falling apart! Find a workshop' : `Crunch! Hull ${Math.round(G.hull)}%`, 1.8);
     },
@@ -16696,7 +16707,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           P.mood + (SV.ex.karaoke ? dt * 1.1 : 0) + dt * (G.eff < 0.22 && v > 4 ? 1.1 : 0) - dt * Math.max(0, G.eff - 0.34) * 22,
         ),
       );
-      G.fastT = v > 21 || G.eff > 0.4 ? G.fastT + dt : Math.max(0, G.fastT - dt * 2);
+      G.fastT = v > 17 || G.eff > 0.4 ? G.fastT + dt : Math.max(0, G.fastT - dt * 2);
       G.slowT = v < 3.5 && !G.wet().length ? G.slowT + dt : 0;
       G.diz = Math.max(0, G.diz + dt * (Math.abs(W.pr) > 0.75 ? 1.6 : -0.5));
       if (!C.length) return;
@@ -16769,7 +16780,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         sp = 0;
       const d = Math.hypot(G.x - c.x, G.z - c.z);
       if (c.k == 'pat') {
-        c.s = (c.s + 9 * dt) % (2 * c.r.d);
+        c.s = (c.s + 6 * dt) % (2 * c.r.d);
         const bk = c.s > c.r.d,
           u = Math.min(0.999, Math.max(0.001, (bk ? 2 * c.r.d - c.s : c.s) / c.r.d)),
           p = c.r.c.getPointAt(u),
@@ -16778,7 +16789,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         c.x = p.x - q.z * 13;
         c.z = p.z + q.x * 13;
         c.a = -Math.atan2(q.z, q.x);
-        c.v = 9;
+        c.v = 6;
         if (room(c.x, c.z) < 3) {
           c.x = p.x;
           c.z = p.z;
@@ -16796,7 +16807,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           tz = q[1];
           if (Math.hypot(tx - c.x, tz - c.z) < 4) c.i++;
         }
-        sp = Math.min(56, Math.max(v + 7, 14) + Math.max(0, d - 25) * 0.35);
+        sp = Math.min(34, Math.max(v + 3.5, 9) + Math.max(0, d - 25) * 0.2);
         if (d < 9) sp = v + Math.hypot(tx - c.x, tz - c.z) * 2.2;
         if (c.t > 1 && (c.hl = (c.hl || 0) - dt) < 0 && d < 60) {
           c.hl = 4.2;
@@ -17008,7 +17019,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         c.z = q[1];
         const n = T0[c.i + 1] || [G.x + 1, G.z];
         c.a = -Math.atan2(n[1] - q[1], n[0] - q[0]);
-        c.v = 16;
+        c.v = 9;
       } else c.i = T0.length;
       Object.assign(c, { k: 'chase', t: 0, why, hl: 0.2 });
       c.sd = room(G.x + Math.sin(G.a) * 4, G.z + Math.cos(G.a) * 4) > room(G.x - Math.sin(G.a) * 4, G.z - Math.cos(G.a) * 4) ? 1 : -1;
@@ -17805,7 +17816,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
               n = document.createElement('b'),
               d = document.createElement('small'),
               v = document.createElement('i');
-            n.textContent = p.n;
+            n.textContent = p.n + (k == 'engine' || k == 'boat' ? ` · ${Math.round(kmh({ ...S.pick, [k]: i }))} km/h` : '');
             d.textContent = p.d;
             v.textContent = on ? 'On' : own ? 'Yours' : money(p.c);
             if (on) v.className = 'on';
@@ -18236,11 +18247,11 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     job(s) {
       if (s.job) return s.job;
       const r = G.row(s),
-        far = G.timed ? 1500 : 3400,
+        far = G.timed ? 1000 : 2400,
         ok = [];
       G.stops.forEach((q, i) => {
         if (q != s && !q.only && r[i] > 300 && r[i] < far)
-          for (let k = r[i] < 700 ? 2 : r[i] < 1500 ? 4 : r[i] < 2300 ? 2 : 1; k > 0; k--) ok.push(i);
+          for (let k = r[i] < 900 ? 4 : r[i] < 1600 ? 2 : 1; k > 0; k--) ok.push(i);
       });
       const i = ok.length ? pick1(ok) : 1,
         m = r[i] || 500,
@@ -18284,7 +18295,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.goal = [to];
       flood([[to.x, to.z]]);
       const k = cell(G.x, G.z),
-        tm = Math.max(6, (k < 0 || NV.d[k] >= 1e9 ? J.m * 0.8 : NV.d[k]) * 0.031);
+        tm = Math.max(6, (k < 0 || NV.d[k] >= 1e9 ? J.m * 0.8 : NV.d[k]) * PAR);
       G.pass = {
         to,
         crew,
@@ -18295,7 +18306,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         t: 0,
         nj: 0,
         bump: 0,
-        lim: 11 + Math.random() * 8,
+        lim: 20 + Math.random() * 14, // seconds under way without life jackets before the police notice
         each: J.each,
         m: J.m,
         say: 0,
@@ -18320,7 +18331,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         n = P.crew.length,
         e = $('fare');
       $('f1').textContent = `To ${P.to.n}`;
-      $('f2').textContent = `${kmT(P.m)} at ${money(RATE)} a km${P.each == MINFARE && P.m < 475 ? ', $1 minimum' : ''}`;
+      $('f2').textContent = `${kmT(P.m)} at ${money(RATE)} a km${P.each == MINFARE && P.m < 475 ? `, ${money(MINFARE)} minimum` : ''}`;
       $('f3').textContent = n > 1 ? `${n} passengers × ${money(P.each)}` : '1 passenger';
       $('f4').textContent = money(P.each * n);
       e.hidden = false;
@@ -18693,10 +18704,10 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       });
       const [n, o, a] = G.rivals;
       TX.all = [
-        D(n, 'nini', 'Nini Nitro', 25, '#ff7fb5'),
-        D(o, 'kopi', 'Abang Kopi', 13, '#c98a4e'),
-        D(a, 'ayam', 'Si Ayam Turbo', 19, '#ffd23f'),
-        (TX.pot = D(v, 'pot', 'Kapten Potong', 24, '#b06bff')),
+        D(n, 'nini', 'Nini Nitro', 12, '#ff7fb5'),
+        D(o, 'kopi', 'Abang Kopi', 8, '#c98a4e'),
+        D(a, 'ayam', 'Si Ayam Turbo', 10, '#ffd23f'),
+        (TX.pot = D(v, 'pot', 'Kapten Potong', 11, '#b06bff')),
       ];
       for (const d of TX.all) {
         const e = EL('div', 'drv', d.nm);
@@ -18963,7 +18974,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         r = room(d.x, d.z),
         rest = (P.length - 1 - d.i) * 4.8 + D,
         sp = Math.min(top, 6 + Math.max(0, r - 1.2) * 2.7, e > 1.1 ? 4 : e > 0.5 ? 10 : 99, 3.5 + rest * 0.6);
-      d.v += Math.max(-22 * dt, Math.min(10 * dt, sp - d.v));
+      d.v += Math.max(-12 * dt, Math.min(5 * dt, sp - d.v));
       const ta = Math.max(-2.6, Math.min(2.6, da * 3.4));
       d.a += ta * dt;
       d.tr = ta;
@@ -19123,7 +19134,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         }
       } else if (d.st == 'carry') {
         d.t += dt;
-        if (TX.drive(d, dt, pot ? Math.min(17, d.top) : d.top)) {
+        if (TX.drive(d, dt, pot ? Math.min(8.5, d.top) : d.top)) {
           d.st = 'dock2';
           TX.pull(d, d.job.to);
         } else if (d.br && d.t > d.br && d.crew.length) {
@@ -19167,7 +19178,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
                   ? 4.6
                   : -4.6)
             : 0;
-        const end = TX.drive(d, dt, Math.max(20, v + 15));
+        const end = TX.drive(d, dt, Math.max(11, v + 5));
         if (!d.bz && d.dp < 9) TX.soak(d);
         if (end || (d.bz && d.dp > 75) || (d.t += dt) > 30) {
           d.off = 0;
@@ -19543,8 +19554,8 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         const k = cell(G.x, G.z),
           s = k >= 0 && NV.d[k] < 1e9 && G.goal[NV.s[k]];
         if (!s?.crew || s.cl) return;
-        const me = NV.d[k] * 0.037;
-        if (me > 2.6 && me < 28 && !TX.heist(k, s, me)) TX.next = G.clock + 3;
+        const me = NV.d[k] * 0.1;
+        if (me > 7 && me < 60 && !TX.heist(k, s, me)) TX.next = G.clock + 3;
       } else if (G.pass && G.clock > TX.nb && v > 9 && G.pass.t > 7 && G.side > 5 && G.trail.length > 40 && G.far > 300 && !G.timed)
         TX.buzz();
     },
@@ -19552,7 +19563,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     heist(k0, s, me) {
       const d = TX.pot,
         id = NV.s[k0],
-        W = Math.max(90, (me + (SV.help ? 2.5 : 7.5) + Math.random() * 4 - 2 + TX.ease - 2.4) / 0.056);
+        W = Math.max(90, (me + (SV.help ? 2.5 : 7.5) + Math.random() * 6 - 3 + TX.ease - 2.4) / 0.115);
       let best = -1,
         bd = 1e9;
       for (let i = 0; i < 420; i++) {
@@ -19773,7 +19784,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       G.goal = [J.to];
       flood([[J.to.x, J.to.z]]);
       const k = cell(G.x, G.z),
-        tm = Math.max(6, (k < 0 || NV.d[k] >= 1e9 ? J.m * 0.8 : NV.d[k]) * 0.031);
+        tm = Math.max(6, (k < 0 || NV.d[k] >= 1e9 ? J.m * 0.8 : NV.d[k]) * PAR);
       G.pass = {
         to: J.to,
         crew: C,
@@ -20071,7 +20082,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         [1800, 1640],
       ],
       prize: [1200, 600, 200],
-      top: 44,
+      hp: 0.93,
     },
     {
       id: 'lane',
@@ -20091,7 +20102,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         [1420, 1000],
       ],
       prize: [2000, 1000, 300],
-      top: 33,
+      hp: 0.86,
     },
     {
       id: 'loop',
@@ -20117,7 +20128,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         [1180, 960],
       ],
       prize: [3500, 1500, 500],
-      top: 47,
+      hp: 0.96,
     },
     {
       id: 'isle',
@@ -20138,7 +20149,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         [1900, 2060],
       ],
       prize: [5000, 2200, 700],
-      top: 52,
+      hp: 1.03,
     },
   ];
   const RIVALS = [
@@ -20358,7 +20369,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       if (!G.on) G.start(false);
       G.clearRide();
       G.starts.forEach((s) => (s.g.visible = false));
-      G.race = { r, K, i: 0, g: 0, t: -3.9, cd: 4, fin: [], rank: 4, off: 0, done: 0, lim: K.len / 7 };
+      G.race = { r, K, i: 0, g: 0, t: -3.9, cd: 4, fin: [], rank: 4, off: 0, done: 0, top: TOP * r.hp * Math.sqrt(G.sp0.top), lim: K.len / 4.5 };
       G.timed = false;
       const p = P[2],
         lane = [-1.5, -0.5, 0.5, 1.5].map((o) => o * Math.min(4.6, (p.r - 2.2) / 1.5)),
@@ -20492,13 +20503,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           const lead = v.s - me,
             band = 1 + Math.max(-0.13, Math.min(0.16, -lead / 900)),
             a = P[Math.min(n, k + 3)];
-          sp = Math.min(a.v * 0.97, R.r.top * v.k * band * (1 + Math.sin(t * 0.31 + v.k * 40) * 0.03));
+          sp = Math.min(a.v * 0.97, R.top * v.k * band * (1 + Math.sin(t * 0.31 + v.k * 40) * 0.03));
           if (v.bk > 0) {
             v.bk -= dt;
             sp *= 0.55;
           }
         }
-        v.v += Math.max(-26 * dt, Math.min(13 * dt, sp - v.v));
+        v.v += Math.max(-12 * dt, Math.min(5 * dt, sp - v.v));
         v.s += v.v * dt;
         if (!v.f && v.s >= K.len - 1) {
           v.f = R.t;
@@ -20523,7 +20534,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         v.g.position.set(x, -0.03 + h + Math.min(0.22, v.v * 0.007), z);
         v.g.rotation.order = 'YXZ';
         v.g.rotation.set(
-          -turn * Math.min(1, v.v / 25) * 0.5 + Math.sin(t * 2 + v.k * 9) * 0.03,
+          -turn * Math.min(1, v.v / 13) * 0.5 + Math.sin(t * 2 + v.k * 9) * 0.03,
           a,
           Math.min(0.07, v.v * 0.002) + Math.sin(t * 5 + v.k * 7) * 0.012 * Math.min(1, v.v / 20),
         );
@@ -20555,7 +20566,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
             G.z += dz * e;
           }
           v.oo -= Math.sign(dx * Math.sin(a) + dz * Math.cos(a)) * dt * 9;
-          if (G.shake < 0.1 && Math.abs(G.sp1 - v.v) > 5) {
+          if (G.shake < 0.1 && Math.abs(G.sp1 - v.v) > 3) {
             G.shake = 0.3;
             v.bk = 0.5;
             G.hit(Math.min(12, Math.abs(G.sp1 - v.v) + 3), 0.5);

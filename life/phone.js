@@ -8,7 +8,7 @@
     at: [], // where we are: [[app, argument], ...]; empty is the home screen
 
     app(id, o) {
-      this.apps.push({ id, ...o });
+      this.apps.push(Object.defineProperties({ id }, Object.getOwnPropertyDescriptors(o))); // getters stay alive
       this[':' + id] = this.apps[this.apps.length - 1];
     },
     get can() {
@@ -86,6 +86,7 @@
       if (same && !A?.end) {
         if (key) v.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
       } else if (A?.end) v.querySelector('.abody').scrollTop = 1e6;
+      if (A?.end && !v.contains(document.activeElement) && !matchMedia('(pointer:coarse)').matches) v.querySelector('.write input')?.focus({ preventScroll: true });
       if (!v.contains(document.activeElement)) (v.querySelector('.abody button:not(:disabled), .afoot0 button:not(:disabled), .icons button') || $('phback')).focus({ preventScroll: true });
       this.t = 9;
       this.tick(0);
@@ -120,8 +121,10 @@
       if (LIFE.ui.open == 'phone') {
         // it shows up in the phone by itself
         const a = this.at[this.at.length - 1];
-        if (w && a?.[0] == 'messages' && a[1] == w) LIFE.people.read(w);
-        if (!a || a[0] == 'messages' || a[0] == 'tasks') this.draw();
+        if (w && a?.[0] == 'messages' && a[1] == w) {
+          LIFE.people.read(w);
+          this.app0.more(w); // only the talk is drawn again, so that a half written answer stays
+        } else if (!a || a[0] == 'messages' || a[0] == 'tasks') this.draw();
         G.ding([1047], 0.04);
         if (w) return;
       }
@@ -145,8 +148,25 @@
       $('phback').onclick = () => this.back();
       $('phhome').onclick = () => this.home();
       $('phoff').onclick = () => LIFE.ui.close();
+      // a keyboard on the glass covers the lower part of the page: the phone moves up and gets shorter
+      const vv = self.visualViewport,
+        fit = () => {
+          const k = Math.round(innerHeight - vv.height - vv.offsetTop),
+            on = k > 110 && document.activeElement?.tagName == 'INPUT';
+          this.keyboard(on ? k : 0, Math.round(vv.height));
+        };
+      vv?.addEventListener('resize', fit);
+      vv?.addEventListener('scroll', fit);
       LIFE.on('tasks', () => ['tasks', undefined].includes(this.at[this.at.length - 1]?.[0]) && this.draw());
       LIFE.on('pin', () => this.app0?.live?.());
+    },
+    keyboard(k, h) {
+      const s = document.body.style;
+      document.body.classList.toggle('kbd', !!k);
+      s.setProperty('--kb', k + 'px');
+      s.setProperty('--vh', h + 'px');
+      const b = document.querySelector('#phv .abody');
+      if (k && b && this.app0?.end) b.scrollTop = 1e6;
     },
     step(dt) {
       if (this.left > 0 && (this.left -= dt) <= 0) LIFE.k.$('toast').hidden = true;

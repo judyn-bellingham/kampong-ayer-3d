@@ -106,6 +106,10 @@
         row = (p) => h('button.li', { 'data-key': p.n, onclick: () => go(p) }, h('b', null, p.n, p.who ? h('small', null, LIFE.villagers.in(p.who) ? 'There now' : `From ${LIFE.clock.text(LIFE.villagers.F[p.who].h[0])}`) : null), h('span', null, this.far(p))),
         l = this.places();
       return [
+        LIFE.phone.find('Where to?', (q) => {
+          const f = l.filter((p) => p.n.toLowerCase().includes(q)).sort((a, b) => d(a) - d(b));
+          return f.length ? f.slice(0, 12).map(row) : h('p.empty', null, 'No place by that name.');
+        }),
         ...l.slice(0, 2).map(row),
         LIFE.phone.seg('', [['Sights', 'Sights'], ['People', 'People'], ['Houses', 'Houses'], ['Jetties', 'Jetties'], ['Workshops', 'Repairs']], this.kind, (v) => ((this.kind = v), LIFE.phone.draw())),
         ...l
