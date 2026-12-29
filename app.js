@@ -256,12 +256,15 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
     VH = window.innerHeight; // the size of the picture, kept up to date by size()
   const small = Math.min(VW, VH) < 600;
   // graphics built into a processor or phone get a lighter version of the same look
-  let weak = small;
+  let weak = small,
+    feeble = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2; // starts with the lightest picture
   try {
     const x = gl.getContext(),
       e = x.getExtension('WEBGL_debug_renderer_info'),
       n = e ? x.getParameter(e.UNMASKED_RENDERER_WEBGL) : '';
+    if (/swiftshader|basic render|llvmpipe|softpipe/i.test(n)) feeble = true; // no graphics chip at all: the processor draws
     weak =
+      feeble ||
       small ||
       (/intel|iris|mali|adreno|powervr|swiftshader|basic render|llvmpipe|radeon\(tm\) (graphics|vega)/i.test(n) && !/\barc\b/i.test(n));
   } catch (e) {}
@@ -288,6 +291,24 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
       C.lights_fragment_maps = C.lights_fragment_maps.replace(
         'radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',
         'if(material.roughness>.55)radiance+=iblIrradiance*.31831;else radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);',
+      );
+    // PLAIN: for devices that can hardly keep up, see plain(). Light falls on everything as before, only the shine is estimated.
+    // On wood, tin and concrete that is hard to see, and it is the dearest part of the picture
+    C.lights_fragment_maps =
+      '#ifndef PLAIN\n' +
+      C.lights_fragment_maps +
+      '\n#else\n' +
+      C.lights_fragment_maps.replace(/radiance \+= getIBLRadiance\([^;]*;|if\(material\.roughness>\.55\)[^;]*;else[^;]*;/g, '') +
+      '\n#endif';
+    C.lights_physical_pars_fragment = C.lights_physical_pars_fragment
+      .replace(/(reflectedLight\.directSpecular \+= irradiance \* BRDF_GGX\( directLight\.direction[^;]*;)/, '\n#ifndef PLAIN\n$1\n#endif\n')
+      .replace(
+        /(vec3 singleScattering = vec3\( 0\.0 \);)/,
+        `
+#ifdef PLAIN
+ reflectedLight.indirectDiffuse+=material.diffuseColor*irradiance*RECIPROCAL_PI;reflectedLight.indirectSpecular+=material.specularColor*irradiance*RECIPROCAL_PI*.8;return;
+#endif
+$1`,
       );
   }
   gl.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2));
@@ -329,10 +350,14 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
       const n = 256,
         d = new Uint8Array(n * n * 4),
         V = (p, s, o) => {
-          const h = (i, j) => {
-            const q = Math.sin((((i % p) + p) % p) * 127.1 + (((j % p) + p) % p) * 311.7 + s * 74.7) * 43758.5453;
-            return q - Math.floor(q);
-          };
+          // a pattern of p by p chance values, worked out once: they are looked up three million times
+          const e = new Float64Array(p * p);
+          for (let j = 0, k = 0; j < p; j++)
+            for (let i = 0; i < p; i++, k++) {
+              const q = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453;
+              e[k] = q - Math.floor(q);
+            }
+          const h = (i, j) => e[(((j % p) + p) % p) * p + (((i % p) + p) % p)];
           return (x, y) => {
             const i = Math.floor(x),
               j = Math.floor(y);
@@ -888,7 +913,6 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      depthTest: false,
       fog: false,
       toneMapped: false,
       uniforms: {
@@ -903,7 +927,9 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
         disc: { value: 1 },
         cv: { value: 0 }, // clouds: 0 as painted, 1 all over
       },
-      vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      // as far away as can be, so that its clouds are only worked out where nothing stands in front
+      vertexShader:
+        'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
       fragmentShader: `varying vec3 d;uniform vec3 top,low,glow,sd;uniform float t,nt,dim,cv;
  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -918,7 +944,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect)
  }`,
     }),
   );
-  sky.renderOrder = -9;
+  sky.renderOrder = 9; // after everything solid
   sky.frustumCulled = false;
   sc.add(sky);
   // ---------- river: silty brown, mirrors the village when detail is high
@@ -1074,10 +1100,18 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         '#include <normal_fragment_maps>',
         `
  // three sizes of ripple turned against each other so the pattern never repeats, with patches of breeze and streaks of silt
+ #ifdef EASY
+ // the same river with half the look-ups, see plain()
+ float ds=length(vViewPosition),ga=texture2D(nz,vQ*.0013+vec2(rT*.0011,0.)).r,gust=smoothstep(.36,.66,ga);
+ vec2 nu=vNormalMapUv,rp=((texture2D(normalMap,nu).xy-.5)*1.9*mix(1.,.3,smoothstep(90.,700.,ds))+(texture2D(normalMap,mat2(.8,-.6,.6,.8)*nu*.29+.37).xy-.5)*1.8*mix(1.,.45,smoothstep(500.,2200.,ds)))*mix(.5,1.2,gust);
+ normal=normalize(tbn*vec3(rp*.62*mix(1.,.4,smoothstep(250.,2400.,ds)),1.));roughnessFactor=mix(.1,.26,gust)+.14*smoothstep(150.,2600.,ds);
+ diffuseColor.rgb*=mix(vec3(.8,.85,.84),vec3(1.16,1.1,1.),ga);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.7),smoothstep(.3,.62,vH)*.35);
+ #else
  float ds=length(vViewPosition),ga=texture2D(nz,vQ*.0013+vec2(rT*.0011,0.)).r,gb=texture2D(nz,vQ*.0067-vec2(0.,rT*.0024)).g,gust=smoothstep(.3,.72,ga*.6+gb*.4);
  vec2 nu=vNormalMapUv,rp=((texture2D(normalMap,nu).xy-.5)*1.5*mix(1.,.3,smoothstep(90.,700.,ds))+(texture2D(normalMap,mat2(.8,-.6,.6,.8)*nu*.29+.37).xy-.5)*1.6*mix(1.,.45,smoothstep(500.,2200.,ds))${weak ? '' : '+(texture2D(normalMap,mat2(.28,.96,-.96,.28)*nu*.061+.11).xy-.5)*1.1*smoothstep(200.,1200.,ds)'}+(texture2D(normalMap,mat2(.6,.8,-.8,.6)*nu*3.3+rT*.021).xy-.5)*.85*smoothstep(110.,14.,ds))*mix(.5,1.2,gust);
  normal=normalize(tbn*vec3(rp*.62*mix(1.,.4,smoothstep(250.,2400.,ds)),1.));roughnessFactor=mix(.1,.26,gust)+.14*smoothstep(150.,2600.,ds);
- diffuseColor.rgb*=mix(vec3(.8,.85,.84),vec3(1.16,1.1,1.),texture2D(nz,vQ*.0031+gb*.05).r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.7),smoothstep(.24,.62,vH)*smoothstep(.45,.8,texture2D(nz,vQ*.09+rT*.02).r)*.75);`,
+ diffuseColor.rgb*=mix(vec3(.8,.85,.84),vec3(1.16,1.1,1.),texture2D(nz,vQ*.0031+gb*.05).r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.78,.7),smoothstep(.24,.62,vH)*smoothstep(.45,.8,texture2D(nz,vQ*.09+rT*.02).r)*.75);
+ #endif`,
       )
       .replace(
         '#include <opaque_fragment>',
@@ -1131,6 +1165,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     rm,
   );
   river.frustumCulled = false;
+  river.renderOrder = 8; // after the houses and walkways, so that water behind them is never worked out
   river.receiveShadow = true;
   sc.add(river);
   const mc = new T.PerspectiveCamera(),
@@ -1963,13 +1998,25 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     SHOPS.forEach(([x, y, a]) => rect(X(x) + Math.cos(a) * 0.6, Z(y) - Math.sin(a) * 0.6, a, 14.6, 12.4));
     for (let x = 0; x < w; x++) c[x] = c[(h - 1) * w + x] = 0;
     for (let y = 0; y < h; y++) c[y * w] = c[y * w + w - 1] = 0;
-    const m = Math.min;
+    let b, k; // written out rather than with Math.min: this runs over 13 million points at every start
     for (let y = 1; y < h - 1; y++)
       for (let i = y * w + 1, e = y * w + w - 1; i < e; i++)
-        if (c[i]) c[i] = m(c[i], c[i - 1] + 4, c[i - w] + 4, c[i - w - 1] + 6, c[i - w + 1] + 6);
+        if ((b = c[i])) {
+          if ((k = c[i - 1] + 4) < b) b = k;
+          if ((k = c[i - w] + 4) < b) b = k;
+          if ((k = c[i - w - 1] + 6) < b) b = k;
+          if ((k = c[i - w + 1] + 6) < b) b = k;
+          c[i] = b;
+        }
     for (let y = h - 2; y > 0; y--)
       for (let i = y * w + w - 2, e = y * w; i > e; i--)
-        if (c[i]) c[i] = m(c[i], c[i + 1] + 4, c[i + w] + 4, c[i + w + 1] + 6, c[i + w - 1] + 6);
+        if ((b = c[i])) {
+          if ((k = c[i + 1] + 4) < b) b = k;
+          if ((k = c[i + w] + 4) < b) b = k;
+          if ((k = c[i + w + 1] + 6) < b) b = k;
+          if ((k = c[i + w - 1] + 6) < b) b = k;
+          c[i] = b;
+        }
     // 4 px cells for finding the way; each remembers its roomiest point
     const cw = (NV.cw = w >> 2),
       ch = (NV.ch = h >> 2),
@@ -12254,8 +12301,13 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     fn = 0,
     good = 0,
     rest = 0;
+  // fewer: below the lowest picture the page only draws fewer points (the writing on the screen stays sharp)
+  let fewer = 0;
+  const LESS = [1, 0.85, 0.7];
   function quality(n) {
     lv = n;
+    if (n) fewer = 0;
+    plain(n == 0 || (plain_ && n == 1)); // one step up does not bring the costly light back, so the two are not swapped to and fro
     const q = QL[n];
     hi = q.m > 0;
     mU.on.value = hi ? 1 : 0;
@@ -12263,6 +12315,82 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     size();
     rest = 2;
     ft = fn = good = 0;
+  }
+  // The plain picture, for devices that can hardly keep up: estimated shine, a simpler river, and textures read once per point instead of twice
+  let plain_ = false;
+  function plain(on, again) {
+    if (plain_ === on && !again) return;
+    plain_ = on;
+    const l = new Set(),
+      tx = new Set();
+    sc.traverse((m) => {
+      if (m.isMesh) for (const q of [m.material].flat()) if (q.isMeshStandardMaterial) l.add(q);
+    });
+    for (const q of l) {
+      const k = q === rm ? 'EASY' : 'PLAIN';
+      if (on) (q.defines ??= {})[k] = '';
+      else delete q.defines[k];
+      q.needsUpdate = true;
+      for (const n of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (q[n]) tx.add(q[n]);
+    }
+    const e = gl.extensions.get('EXT_texture_filter_anisotropic'),
+      x = gl.getContext();
+    if (e)
+      for (const t of tx) {
+        const h = gl.properties.get(t).__webglTexture;
+        t.sharp ??= t.anisotropy;
+        t.anisotropy = on ? 1 : t.sharp;
+        if (!h) continue; // not on the graphics chip yet: it goes there with the new value
+        gl.state.bindTexture(x.TEXTURE_2D, h);
+        x.texParameterf(x.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, t.anisotropy);
+      }
+  }
+  // Things too small to see are not drawn: a villager a kilometre away is less than one point high. A quarter of the list is looked at
+  // in each frame. Layers are used, because `visible` belongs to whoever made the thing
+  const specks = { l: [], i: 0, off: 0 };
+  function specksFind() {
+    const b = new T.Box3(),
+      e = new T.Box3(),
+      z = new T.Vector3(),
+      unit = (o) => {
+        const m = [];
+        let own = false; // holds something that must be left alone
+        b.makeEmpty();
+        o.traverse((q) => {
+          if (q.isInstancedMesh || q.isPoints || q.isLight || q.isLine || q.frustumCulled === false) own = true;
+          else if (q.isMesh || q.isSprite) m.push(q);
+          if (q.isMesh && !own) {
+            if (!q.geometry.boundingBox) q.geometry.computeBoundingBox();
+            b.union(e.copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld));
+          }
+        });
+        if (!m.length || b.isEmpty()) return;
+        const R = b.getSize(z).length() / 2;
+        if (own || R > (o.isMesh ? 90 : 4)) {
+          if (!o.isMesh) o.children.forEach(unit);
+          return;
+        }
+        // all parts of a person or a cat go and come together, but each is followed on its own, for they may be moved apart
+        for (const q of m)
+          if (q.isMesh && q.matrixWorld.getMaxScaleOnAxis() > 0.3) specks.l.push({ m: q, R, c: q.geometry.boundingBox.getCenter(new T.Vector3()), on: true });
+      };
+    sc.updateMatrixWorld();
+    for (const c of sc.children) if (c !== sky && c !== river && c !== LIFE.player.p?.root) unit(c); // the player is hidden and shown elsewhere
+  }
+  function specksPick() {
+    const l = specks.l,
+      f = (VH * 0.5) / Math.tan((cam.fov * Math.PI) / 360), // points on the screen for one metre at one metre
+      min = [2.6, 2.2, 1.8, 1.3, 1][lv] * (small ? 0.8 : 1);
+    specks.i = (specks.i + 1) & 3;
+    for (let i = specks.i; i < l.length; i += 4) {
+      const u = l[i],
+        d = q2.copy(u.c).applyMatrix4(u.m.matrixWorld).distanceTo(cam.position),
+        on = u.R * f > d * (u.on ? min : min * 1.1);
+      if (on === u.on) continue;
+      u.on = on;
+      specks.off += on ? -1 : 1;
+      u.m.layers.mask = on ? 1 : 0;
+    }
   }
   // HD on: always the fullest picture. HD off: the page picks what this device can draw smoothly
   function detail(v) {
@@ -12275,7 +12403,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     probe = null;
     {
       const w = stored('ka-lv');
-      quality(v ? 4 : w !== '' && w != null && +w >= 0 && +w < 4 && small ? +w : weak ? 2 : 3);
+      quality(v ? 4 : w !== '' && w != null && +w >= 0 && +w < 4 && weak ? +w : feeble ? 0 : weak ? 2 : 3);
     }
   }
   let noteT = 0;
@@ -12325,6 +12453,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       cap = lv - 1;
       quality(Math.max(0, lv - (fps < 15 ? 2 : 1)));
       keepLv();
+    } else if (fps < (still ? 15 : 25) && !lv && fewer < LESS.length - 1) {
+      fewer++;
+      quality(0);
     } else if (!still && small && !held && !saver && fps < 46 && lv > 1) {
       good = 0;
       if (++slow > 1) {
@@ -12337,9 +12468,12 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       }
     } else {
       slow = 0;
-      if (!still && fps > 55 && lv < cap) {
+      if (!still && fps > 55 && (lv < cap || fewer)) {
         if (++good > 3) {
-          quality(lv + 1);
+          if (fewer) {
+            fewer--;
+            quality(0);
+          } else quality(lv + 1);
           keepLv();
         }
       } else good = 0;
@@ -12350,7 +12484,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
     VW = cv.clientWidth || window.innerWidth;
     VH = cv.clientHeight || window.innerHeight;
     dockY = null;
-    gl.setPixelRatio(Math.min(devicePixelRatio, QL[lv].r));
+    gl.setPixelRatio(Math.min(devicePixelRatio, QL[lv].r) * LESS[lv ? 0 : fewer]);
     const k = gl.getPixelRatio() * QL[lv].k;
     rt.setSize(Math.max(2, (VW * k) | 0), Math.max(2, (VH * k) | 0));
     gl.setSize(VW, VH, false);
@@ -22489,6 +22623,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       store('ka-q', v);
       if (v) {
         auto_ = false;
+        fewer = 0;
         cap = +v;
         quality(+v);
       } else detail(false);
@@ -22924,6 +23059,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       o.visible = !(far_ && o.tn) && q2.copy(b.center).distanceTo(cam.position) < b.radius + m * QL[lv].n;
     }
     if (LITE.l.length) LITE.pick();
+    specksPick();
     const L = small ? QL[lv].f - 420 : QL[lv].f;
     for (const [o, a, c, e] of far2) {
       const b = o.boundingSphere,
@@ -22950,6 +23086,9 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
   // ---------- lighter shapes (meshoptimizer), made in the background after the village is up
   // A worker joins repeated corners, stores directions and colours in fewer bytes, and makes simpler versions for when a thing is far away.
   // Each version is allowed to be wrong by less than about one pixel at the distance where it takes over.
+  const free = function () {
+    this.array = null; // the graphics chip has its copy. Out here, because a function made in there would hold on to the heavy shapes
+  };
   const LITE = {
     on: 0,
     l: [],
@@ -23144,11 +23283,15 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           }))
           .filter((j) => j.n >= 40 && !j.share)
           .sort((a, b) => b.n * b.s - a.n * a.s);
+        // these lists would keep every heavy shape in memory for as long as the game runs
+        users.clear();
+        by.clear();
         let i = 0;
         const v3 = new T.Vector3(),
           next = () => {
             const j = q[i];
             if (!j) {
+              q.length = 0;
               W.terminate();
               URL.revokeObjectURL(url);
               LITE.on = 2;
@@ -23195,9 +23338,6 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         W.onmessage = ({ data: d }) => {
           const j = q[d.id],
             g = j.g,
-            free = function () {
-              this.array = null;
-            },
             at = (a, n, norm) => {
               const b = norm ? new T.InterleavedBufferAttribute(new T.InterleavedBuffer(a, 4), 3, 0, true) : new T.BufferAttribute(a, n);
               (norm ? b.data : b).onUpload(free);
@@ -23246,6 +23386,7 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
           LITE.saved[0] += d.N;
           LITE.saved[1] += d.M;
           g.dispose();
+          q[d.id] = 0;
           dirty = 1;
           i++;
           setTimeout(next, small ? 24 : 8);
@@ -23558,20 +23699,22 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
       boats.forEach((b) => moveBoat(b, 0, 0));
       moveWalkers(0, 0);
       hideInMirror.push(lamps);
+      const chosen = stored('ka-q'); // detail() starts from the automatic picture and forgets it
       detail(stored('ka-hd') == '1');
       {
         const t = +stored('ka-time');
         setTime(t >= 0 && t < 24 && stored('ka-time') ? t : 17.6);
         $('time').value = hour;
-        const v = stored('ka-q');
-        if (v) TT.graphics(v);
+        if (chosen) TT.graphics(chosen);
       }
       clamp();
       await step1(0.86);
       G.init();
       G.init2();
       LIFE.ready();
+      if (plain_) plain(true, true); // what has been built since
       thrifty();
+      specksFind();
       slim();
       await step1(0.93, 'Nearly there…');
       TT.init();
@@ -23598,6 +23741,14 @@ float wv(vec2 p){float y=(.42*sin(.55*(p.x*.8+p.y*.6)+1.35*wT)+.3*sin(.83*(p.y*.
         stopRide,
         q: () => ({ lv, fps, weak, auto_ }),
         quality,
+        plain,
+        specks,
+        get fewer() {
+          return fewer;
+        },
+        get lv() {
+          return lv;
+        },
         tempo,
         PH,
         LITE,

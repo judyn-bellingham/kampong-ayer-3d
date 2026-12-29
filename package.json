@@ -1,6 +1,6 @@
 {
   "name": "kampong-ayer-3d",
-  "version": "29.1.0",
+  "version": "30.0.0",
   "private": true,
   "description": "An interactive 3D Kampong Ayer and a comic water taxi game",
   "type": "module",

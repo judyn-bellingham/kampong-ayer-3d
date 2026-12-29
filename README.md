@@ -55,6 +55,10 @@ The file appears in `dist/`.
 
 To put it online with GitHub Pages: Settings, Pages, deploy from the `main` branch, root folder.
 
+## On a slow phone or computer
+
+The picture adjusts itself while you play: it starts simple on weak devices and gets fuller when there is time to spare. In Settings, Graphics can be fixed at one level, and the choice is remembered. If it is still slow, close other tabs, and check that hardware acceleration is on in the browser's settings.
+
 ## Full screen on a phone
 
 - Android browsers: the first tap fills the screen and turns the game sideways. If the phone drops out of full screen the boat pauses, and the next tap fills the screen again. Settings, Screen changes this.
